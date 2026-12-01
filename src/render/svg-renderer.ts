@@ -31,6 +31,7 @@ export class SvgRenderer {
   private viewportHeight = 0;
   private readonly markerId = `lineage-viewer-arrow-${++rendererCount}`;
   private readonly nodeRenderer = new NodeRenderer();
+  private readonly hitAreasGroup = createSvgElement("g");
   private readonly edgesGroup: SVGGElement;
   private readonly motionLayer: SVGGElement;
   private readonly motionController: FlowMotionController;
@@ -77,12 +78,26 @@ export class SvgRenderer {
     this.motionLayer.setAttribute("class", "motion-layer");
     this.nodesGroup = createSvgElement("g");
     this.nodesGroup.setAttribute("class", "nodes");
-    this.sceneGroup.append(this.edgesGroup, this.motionLayer, this.labelsGroup, this.nodesGroup);
+    this.hitAreasGroup.addEventListener("pointerover", this.onHitAreaHover);
+    this.hitAreasGroup.addEventListener("pointerout", this.onHitAreaHover);
+    this.sceneGroup.append(
+      this.hitAreasGroup,
+      this.edgesGroup,
+      this.motionLayer,
+      this.labelsGroup,
+      this.nodesGroup,
+    );
     this.motionController = new FlowMotionController(this.motionLayer);
     this.viewportGroup.append(this.sceneGroup);
     this.svg.append(defs, this.viewportGroup);
     host.append(this.svg);
   }
+  private readonly onHitAreaHover = (event: PointerEvent): void => {
+    if (!(event.target instanceof SVGPathElement)) return;
+    const key = event.target.dataset["edgeKey"];
+    if (key !== undefined)
+      setFlag(this.edgeElements.get(key)?.path, "hovered", event.type === "pointerover");
+  };
   render(scene: RenderScene, options: ResolvedLineageViewerOptions): void {
     if (this.destroyed) return;
     this.hideTouchLabel();
@@ -109,7 +124,8 @@ export class SvgRenderer {
         elements.signature = signature;
         elements.item = item;
       }
-      this.edgesGroup.append(elements.hitArea, elements.path);
+      this.hitAreasGroup.append(elements.hitArea);
+      this.edgesGroup.append(elements.path);
     }
     for (const [key, elements] of this.edgeElements)
       if (!activeEdgeKeys.has(key)) {
@@ -182,6 +198,7 @@ export class SvgRenderer {
     this.hideTouchLabel();
     this.inspectEdge(null);
     this.motionController.stop();
+    this.hitAreasGroup.replaceChildren();
     this.edgesGroup.replaceChildren();
     this.labelsGroup.replaceChildren();
     this.nodesGroup.replaceChildren();

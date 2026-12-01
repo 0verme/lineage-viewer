@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Edge event fixture</title>
+    <style>
+      main {
+        width: 800px;
+        height: 500px;
+      }
+      main > div {
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <main></main>
+    <script type="module">
+      import "lineage-viewer/define";
+      const host = document.querySelector("main");
+      const params = new URLSearchParams(location.search);
+      const mode = params.get("mode") ?? "table";
+      const data = {
+        nodes: [
+          { id: "a", label: "Source" },
+          { id: "b", label: "Target" },
+        ],
+        edges: [{ id: "table", source: "a", target: "b" }],
+      };
+      if (mode !== "table") {
+        for (const node of data.nodes) node.fields = [{ id: "amount" }, { id: "total" }];
+        data.edges.push(
+          {
+            id: "sum",
+            source: "a",
+            target: "b",
+            sourceField: "amount",
+            targetField: "total",
+            transformType: "aggregate",
+            expression: "SUM(amount)",
+          },
+          { id: "copy", source: "a", target: "b", sourceField: "total", targetField: "amount" },
+        );
+      }
+      if (params.has("reverse")) {
+        for (const edge of data.edges) [edge.source, edge.target] = [edge.target, edge.source];
+      }
+      const options = { viewMode: mode, direction: params.get("direction") ?? "LR" };
+      host.style.setProperty("--lineage-color-scheme", params.get("theme") ?? "light");
+      window.edges = [];
+      window.callbacks = [];
+      host.addEventListener("lineage-edge-click", (e) => window.edges.push(e.detail));
+      if (params.has("react")) {
+        const { createElement } = await import("react");
+        const { createRoot } = await import("react-dom/client");
+        const { LineageViewerCanvas } = await import("../../../packages/react/src/index.tsx");
+        createRoot(host).render(
+          createElement(LineageViewerCanvas, {
+            data,
+            options,
+            onEdgeSelect: (detail) => window.callbacks.push(detail),
+          }),
+        );
+      } else {
+        const viewer = document.createElement("lineage-viewer");
+        host.append(viewer);
+        viewer.setOptions(options);
+        viewer.data = data;
+      }
+    </script>
+  </body>
+</html>

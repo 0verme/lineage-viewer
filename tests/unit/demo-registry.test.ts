@@ -44,6 +44,7 @@ describe("demo registry", () => {
       "simple-pipeline",
       "column-basic",
       "column-transform",
+      "lineage-flow",
     ]);
     expect(
       findDemo("column-transform")?.graph.edges.some(

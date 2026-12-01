@@ -6,11 +6,14 @@ import type {
 } from "lineage-viewer";
 import type { Language } from "./i18n.js";
 
+export type DemoCategory = "tables" | "fields" | "topology";
+
 export interface LineageDemoDefinition {
   readonly id: string;
   readonly title: string;
   readonly summary: string;
   readonly description: string;
+  readonly category: DemoCategory;
   readonly tags: readonly string[];
   readonly graph: LineageGraphData;
   readonly viewerOptions?: Partial<LineageViewerOptions>;
@@ -120,6 +123,7 @@ function columnBasicGraph(): LineageGraphData {
     nodes: [
       {
         id: "raw_orders",
+        type: "table",
         label: "RAW_ORDERS",
         subtitle: "Source",
         fields: [
@@ -130,6 +134,7 @@ function columnBasicGraph(): LineageGraphData {
       },
       {
         id: "stg_orders",
+        type: "table",
         label: "STG_ORDERS",
         subtitle: "Staging",
         fields: [
@@ -140,6 +145,7 @@ function columnBasicGraph(): LineageGraphData {
       },
       {
         id: "fct_orders",
+        type: "table",
         label: "FCT_ORDERS",
         subtitle: "Warehouse",
         fields: [
@@ -172,6 +178,7 @@ function columnTransformGraph(): LineageGraphData {
     nodes: [
       {
         id: "raw_payments",
+        type: "table",
         label: "RAW_PAYMENTS",
         fields: [
           { id: "payment_id", dataType: "string" },
@@ -181,6 +188,7 @@ function columnTransformGraph(): LineageGraphData {
       },
       {
         id: "fct_payments",
+        type: "table",
         label: "FCT_PAYMENTS",
         fields: [
           { id: "payment_key", dataType: "string" },
@@ -189,11 +197,13 @@ function columnTransformGraph(): LineageGraphData {
       },
       {
         id: "daily_revenue",
+        type: "table",
         label: "DAILY_REVENUE",
         fields: [{ id: "gross_revenue_usd", dataType: "decimal(18,2)" }],
       },
       {
         id: "raw_customers",
+        type: "table",
         label: "RAW_CUSTOMERS",
         fields: [
           { id: "first_name", dataType: "string" },
@@ -202,6 +212,7 @@ function columnTransformGraph(): LineageGraphData {
       },
       {
         id: "dim_customers",
+        type: "table",
         label: "DIM_CUSTOMERS",
         fields: [{ id: "full_name", dataType: "string" }],
       },
@@ -262,6 +273,7 @@ function flowAnimationGraph(): LineageGraphData {
     nodes: [
       {
         id: "raw_orders",
+        type: "table",
         label: "RAW_ORDERS",
         subtitle: "Order source",
         fields: [
@@ -271,6 +283,7 @@ function flowAnimationGraph(): LineageGraphData {
       },
       {
         id: "stg_orders",
+        type: "table",
         label: "STG_ORDERS",
         subtitle: "Cleaned orders",
         fields: [
@@ -280,18 +293,21 @@ function flowAnimationGraph(): LineageGraphData {
       },
       {
         id: "order_returns",
+        type: "table",
         label: "ORDER_RETURNS",
         subtitle: "Refunded orders",
         fields: [{ id: "refund_amount", dataType: "decimal" }],
       },
       {
         id: "raw_customers",
+        type: "table",
         label: "RAW_CUSTOMERS",
         subtitle: "Customer source",
         fields: [{ id: "customer_id", dataType: "bigint" }],
       },
       {
         id: "fact_sales",
+        type: "table",
         label: "FACT_SALES",
         subtitle: "Joined sales",
         fields: [
@@ -303,6 +319,8 @@ function flowAnimationGraph(): LineageGraphData {
       },
       {
         id: "sales_dashboard",
+        type: "custom",
+        metadata: { kind: "report" },
         label: "SALES_DASHBOARD",
         subtitle: "Business dashboard",
         fields: [{ id: "total_revenue", dataType: "decimal" }],
@@ -376,6 +394,7 @@ function mixedLineageGraph(): LineageGraphData {
     nodes: [
       {
         id: "ods_orders",
+        type: "table",
         label: "ODS_ORDERS",
         subtitle: "Source table",
         fields: [
@@ -386,6 +405,7 @@ function mixedLineageGraph(): LineageGraphData {
       },
       {
         id: "dwd_orders",
+        type: "table",
         label: "DWD_ORDERS",
         subtitle: "Detail model",
         fields: [
@@ -396,6 +416,7 @@ function mixedLineageGraph(): LineageGraphData {
       },
       {
         id: "dws_sales",
+        type: "table",
         label: "DWS_SALES",
         subtitle: "Aggregate model",
         fields: [{ id: "gross_sales", dataType: "decimal(18,2)" }],
@@ -445,6 +466,7 @@ export const demos: readonly LineageDemoDefinition[] = [
     title: "Simple warehouse pipeline",
     summary: "A minimal ODS to ADS lineage chain.",
     description: "A compact Quick Start scenario for inspecting the basic layered layout.",
+    category: "tables",
     tags: ["quick start", "layout"],
     featured: true,
     graph: {
@@ -468,6 +490,7 @@ export const demos: readonly LineageDemoDefinition[] = [
     summary: "Direct field mappings across raw, staging, and warehouse tables.",
     description:
       "Select any field to highlight its complete upstream and downstream column lineage.",
+    category: "fields",
     tags: ["columns", "field selection", "lineage"],
     featured: true,
     viewerOptions: { viewMode: "column", highlightMode: "both" },
@@ -478,6 +501,7 @@ export const demos: readonly LineageDemoDefinition[] = [
     title: "Column transformations",
     summary: "Rename, transform, and aggregate mappings with expressions.",
     description: "Inspect field-level transformation types, expressions, and labeled column edges.",
+    category: "fields",
     tags: ["columns", "transforms", "expressions"],
     featured: true,
     viewerOptions: {
@@ -493,6 +517,8 @@ export const demos: readonly LineageDemoDefinition[] = [
     summary: "Follow selected table and field lineage in either direction.",
     description:
       "Follow an order amount through sales and refunds to the dashboard. Select a table or field to trace its connections. This animation explains lineage, not live job activity or transfer speed.",
+    category: "fields",
+    featured: true,
     tags: ["motion", "upstream", "downstream"],
     viewerOptions: {
       viewMode: "mixed",
@@ -509,6 +535,7 @@ export const demos: readonly LineageDemoDefinition[] = [
     summary: "Table dependencies and field mappings in one graph.",
     description:
       "Switch between table, column, and mixed projections while preserving the source lineage data.",
+    category: "fields",
     tags: ["mixed lineage", "view modes", "columns"],
     viewerOptions: { viewMode: "mixed", highlightMode: "both" },
     graph: mixedLineageGraph(),
@@ -518,6 +545,7 @@ export const demos: readonly LineageDemoDefinition[] = [
     title: "Multiple sources converge",
     summary: "Three upstream sources join into a customer-trade model.",
     description: "Select the join model and use upstream highlighting to inspect its dependencies.",
+    category: "tables",
     tags: ["fan-in", "upstream"],
     graph: {
       schemaVersion: "1.0",
@@ -541,6 +569,7 @@ export const demos: readonly LineageDemoDefinition[] = [
     title: "One model serves multiple marts",
     summary: "A customer aggregate fans out to four business marts.",
     description: "Select the shared model and use downstream highlighting to inspect consumers.",
+    category: "tables",
     tags: ["fan-out", "downstream"],
     graph: {
       schemaVersion: "1.0",
@@ -564,6 +593,7 @@ export const demos: readonly LineageDemoDefinition[] = [
     title: "Multi-layer warehouse",
     summary: "A medium warehouse lineage graph across ODS, DWD, DWM/DWS, ADS and DWP.",
     description: "A realistic-sized synthetic warehouse showcasing fit, pan, zoom and metadata.",
+    category: "tables",
     tags: ["warehouse", "metadata", "zoom"],
     graph: { schemaVersion: "1.0", nodes: warehouseNodes, edges: warehouseEdges },
   },
@@ -573,6 +603,7 @@ export const demos: readonly LineageDemoDefinition[] = [
     summary: "Cycles, an SCC, and a preserved self-loop in one valid graph.",
     description:
       "Cyclic SCC members use deterministic mini-stack placement. This demo intentionally emits cycle diagnostics.",
+    category: "topology",
     tags: ["SCC", "diagnostics", "self-loop"],
     viewerOptions: { showSelfLoops: true },
     graph: {
@@ -604,6 +635,7 @@ export const demos: readonly LineageDemoDefinition[] = [
     title: "Disconnected graphs",
     summary: "Independent pipelines, an isolated node, and a small disconnected cycle.",
     description: "Weakly connected blocks are packed independently without overlap.",
+    category: "topology",
     tags: ["components", "packing"],
     graph: {
       schemaVersion: "1.0",
@@ -633,6 +665,7 @@ export const demos: readonly LineageDemoDefinition[] = [
     title: "Large deterministic graph",
     summary: "120 nodes and stable generated edges for browsing at showcase scale.",
     description: "This is a deterministic showcase scale, not a performance-limit claim.",
+    category: "topology",
     tags: ["120 nodes", "fit", "pan"],
     graph: largeGraph(),
   },

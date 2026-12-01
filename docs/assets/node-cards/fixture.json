@@ -1,0 +1,185 @@
+{
+  "schemaVersion": "1.0",
+  "nodes": [
+    {
+      "id": "raw_orders",
+      "label": "RAW_ORDERS",
+      "subtitle": "Order source",
+      "fields": [
+        {
+          "id": "order_id",
+          "dataType": "bigint"
+        },
+        {
+          "id": "amount",
+          "dataType": "decimal"
+        }
+      ],
+      "type": "table",
+      "layer": "raw"
+    },
+    {
+      "id": "stg_orders",
+      "label": "STG_ORDERS",
+      "subtitle": "Cleaned orders",
+      "fields": [
+        {
+          "id": "order_key",
+          "dataType": "bigint"
+        },
+        {
+          "id": "net_amount",
+          "dataType": "decimal"
+        }
+      ],
+      "type": "view",
+      "layer": "staging"
+    },
+    {
+      "id": "order_returns",
+      "label": "ORDER_RETURNS",
+      "subtitle": "退款明细 · Returns",
+      "fields": [
+        {
+          "id": "refund_amount",
+          "dataType": "decimal"
+        },
+        {
+          "id": "refund_settlement_reference",
+          "label": "退款清算参考编号 · settlement_reference",
+          "dataType": "varchar(128)",
+          "description": "Reference supplied by the settlement provider."
+        }
+      ],
+      "type": "table",
+      "layer": "staging",
+      "status": "warning"
+    },
+    {
+      "id": "raw_customers",
+      "label": "RAW_CUSTOMER_ACCOUNT_DIMENSION",
+      "subtitle": "Customer source",
+      "fields": [
+        {
+          "id": "customer_id",
+          "dataType": "bigint"
+        },
+        {
+          "id": "external_customer_reference",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "type": "table",
+      "layer": "raw"
+    },
+    {
+      "id": "fact_sales",
+      "label": "FACT_SALES",
+      "subtitle": "Joined sales",
+      "fields": [
+        {
+          "id": "order_id",
+          "dataType": "bigint"
+        },
+        {
+          "id": "customer_id",
+          "dataType": "bigint"
+        },
+        {
+          "id": "revenue",
+          "dataType": "decimal"
+        },
+        {
+          "id": "refunds",
+          "dataType": "decimal"
+        }
+      ],
+      "type": "table",
+      "layer": "warehouse"
+    },
+    {
+      "id": "sales_dashboard",
+      "label": "SALES_DASHBOARD",
+      "subtitle": "销售看板 · Revenue",
+      "fields": [
+        {
+          "id": "total_revenue",
+          "dataType": "decimal"
+        }
+      ],
+      "type": "custom",
+      "metadata": {
+        "kind": "report"
+      },
+      "layer": "analytics"
+    }
+  ],
+  "edges": [
+    {
+      "source": "raw_orders",
+      "target": "stg_orders"
+    },
+    {
+      "source": "raw_orders",
+      "target": "stg_orders",
+      "sourceField": "order_id",
+      "targetField": "order_key"
+    },
+    {
+      "source": "raw_orders",
+      "target": "stg_orders",
+      "sourceField": "amount",
+      "targetField": "net_amount"
+    },
+    {
+      "source": "stg_orders",
+      "target": "fact_sales"
+    },
+    {
+      "source": "stg_orders",
+      "target": "fact_sales",
+      "sourceField": "order_key",
+      "targetField": "order_id"
+    },
+    {
+      "source": "stg_orders",
+      "target": "fact_sales",
+      "sourceField": "net_amount",
+      "targetField": "revenue"
+    },
+    {
+      "source": "raw_orders",
+      "sourceField": "amount",
+      "target": "order_returns",
+      "targetField": "refund_amount"
+    },
+    {
+      "source": "order_returns",
+      "sourceField": "refund_amount",
+      "target": "fact_sales",
+      "targetField": "refunds"
+    },
+    {
+      "source": "fact_sales",
+      "sourceField": "refunds",
+      "target": "sales_dashboard",
+      "targetField": "total_revenue"
+    },
+    {
+      "source": "raw_customers",
+      "target": "fact_sales",
+      "sourceField": "customer_id",
+      "targetField": "customer_id"
+    },
+    {
+      "source": "fact_sales",
+      "target": "sales_dashboard"
+    },
+    {
+      "source": "fact_sales",
+      "target": "sales_dashboard",
+      "sourceField": "revenue",
+      "targetField": "total_revenue"
+    }
+  ]
+}

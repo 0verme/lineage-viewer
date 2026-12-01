@@ -12,6 +12,7 @@
 
 ## 实现机制
 
+- [节点与主题设计规范（英文文档）](./design.md)
 - [渲染机制（英文文档）](./rendering.md)：Shadow DOM、SVG 与渲染边界。
 - [布局机制（英文文档）](./layout.md)：SCC、分层与确定性布局。
 - [交互机制（英文文档）](./interactions.md)：视图、选择和高亮。

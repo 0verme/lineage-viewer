@@ -20,9 +20,9 @@ onMounted(() => {
   viewer.data = {
     schemaVersion: "1.0",
     nodes: [
-      { id: "orders", label: "Orders", subtitle: "Source table" },
-      { id: "clean-orders", label: "Clean orders", subtitle: "ETL transform" },
-      { id: "daily-sales", label: "Daily sales", subtitle: "Analytics dataset" },
+      { id: "orders", label: "Orders", type: "table", subtitle: "Source table" },
+      { id: "clean-orders", label: "Clean orders", type: "job", subtitle: "ETL transform" },
+      { id: "daily-sales", label: "Daily sales", type: "dataset", subtitle: "Analytics dataset" },
     ],
     edges: [
       { id: "orders-to-clean", source: "orders", target: "clean-orders", label: "clean" },

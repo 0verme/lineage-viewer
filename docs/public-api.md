@@ -122,4 +122,4 @@ All events are bubbling, composed, non-cancelable `CustomEvent`s.
 
 ## Styling boundary
 
-The element owns an open Shadow DOM. Give the host an explicit height. Supported CSS variables include background, node status, node selection/search, field, edge, `--lineage-flow-color` (animated particles and paths), dimming, and font variables declared on `:host`. Internal classes, SVG structure, generated IDs, and unlisted attributes are not compatibility guarantees.
+Give the custom element a height. Host CSS properties inherit through its open Shadow DOM. Set `--lineage-color-scheme: dark` on an enclosing panel to use the dark palette, or set individual `--lineage-*` properties on the viewer. `nodeWidth` and `nodeHeight` retain their existing meanings. Internal class names, SVG structure and generated IDs are implementation details. [Design tokens and embedding examples](./design.md)

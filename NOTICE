@@ -11,6 +11,10 @@ internal/gui/assets/plugins/routing/routing.css: shoulder-pivot wingbeat,
 far wing, belly and wing stripe. Adapted in src/render/flight-carrier.ts,
 src/render/flight-geometry.ts and src/element/styles.ts.
 
+The lineage card layout, asset glyphs and status marks are original to
+lineage-viewer. The routing UI at Magpie commit
+ffa6bd9f474db313018e1339db607314096c1ffd was a visual reference.
+
 MIT License
 
 Copyright (c) 2026 yetone

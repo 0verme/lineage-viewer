@@ -1,3 +1,4 @@
+import type { LineageViewerElement } from "../../src/index.js";
 import { expect, test } from "@playwright/test";
 
 test("gallery provides real viewer cards and stable demo navigation", async ({ page }) => {
@@ -7,10 +8,38 @@ test("gallery provides real viewer cards and stable demo navigation", async ({ p
   });
   await page.goto("/site/?lang=en");
   await expect(page.locator("lineage-viewer")).toBeVisible();
-  await expect(page.locator("lineage-viewer .node")).toHaveCount(3);
-  await expect(page.locator("lineage-viewer .field-row")).toHaveCount(9);
+  const viewer = page.locator("lineage-viewer");
+  await expect(viewer).toHaveCount(1);
+  await expect(viewer.locator(".node")).toHaveCount(6);
+  await expect(viewer.locator(".flow-flier")).toHaveCount(0);
   const showcase = page.locator(".showcase-controls");
-  await expect(showcase.getByRole("button")).toHaveCount(3);
+  await expect(showcase.getByRole("button")).toHaveCount(4);
+  await expect(showcase.getByRole("button", { name: "Lineage Flow animation" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Play trace" }).click();
+  await expect(viewer.locator(".flow-flier").first()).toBeVisible();
+  await page.getByRole("button", { name: "Replay trace" }).click();
+  await showcase.getByRole("button", { name: "Basic column lineage" }).click();
+  await expect(viewer.locator(".node")).toHaveCount(3);
+  await expect(viewer.locator(".field-row")).toHaveCount(9);
+  await expect(viewer.locator(".flow-flier")).toHaveCount(0);
+  expect(
+    await viewer.evaluate((el) => {
+      const { options, selectedField, selectedNodeId } = el as LineageViewerElement;
+      return { options, selectedField, selectedNodeId };
+    }),
+  ).toMatchObject({
+    options: {
+      flowAnimation: "off",
+      flowAnimationStyle: "particle",
+      layerGap: 72,
+      viewMode: "column",
+    },
+    selectedField: null,
+    selectedNodeId: null,
+  });
   await expect(showcase.getByRole("button", { name: "Basic column lineage" })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -20,6 +49,11 @@ test("gallery provides real viewer cards and stable demo navigation", async ({ p
   await expect(page.locator(".showcase-copy")).toContainText("Column transformations");
   const cards = page.locator("#demos article");
   await expect(cards).toHaveCount(11);
+  await expect(cards.locator('img[loading="lazy"]')).toHaveCount(11);
+  await page.getByRole("button", { name: "Graph layouts" }).click();
+  await expect(page.locator("#demos article:visible")).toHaveCount(3);
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await expect(page.locator("#demos article:visible")).toHaveCount(11);
   await expect(cards.first()).toContainText("nodes");
   await expect(
     cards.getByRole("heading", { name: "Basic column lineage", exact: true }),

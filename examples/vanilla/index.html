@@ -12,21 +12,11 @@
         :root {
           color-scheme: dark;
         }
-        lineage-viewer {
-          --lineage-background: #101722;
-          --lineage-node-background: #1c2836;
-          --lineage-node-text: #e5eef5;
-          --lineage-node-subtitle: #a5b4c4;
-          --lineage-node-border: #485767;
-          --lineage-edge-color: #8093a4;
+        /* These tokens cascade from the parent through the component's Shadow DOM. */
+        main {
+          --lineage-color-scheme: dark;
           --lineage-edge-highlight-color: #83b4ce;
           --lineage-node-selected-border: #83b4ce;
-          --lineage-node-selected-shadow: #486178;
-          --lineage-flow-color: #ffc17c;
-          --lineage-field-text: #d7e2ee;
-          --lineage-field-type: #b3c0ce;
-          --lineage-field-highlight-background: #233d50;
-          --lineage-field-border: #374652;
         }
       }
     </style>

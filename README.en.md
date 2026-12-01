@@ -10,7 +10,7 @@ lineage-viewer is an embeddable data lineage viewer built with native Web Compon
 
 [Live demo](https://lineage.overme.cn) · [Transformation demo](https://lineage.overme.cn/demo.html?id=column-transform&lang=en) · [JSON Playground](https://lineage.overme.cn/playground.html?lang=en) · [Quick start](#quick-start) · [中文文档](./README.md)
 
-![Interactive column-level lineage with transformation expressions](docs/assets/column-lineage.png)
+[![Interactive lineage gallery and real graph previews](docs/assets/demo-gallery.en.png)](https://lineage.overme.cn/?lang=en)
 
 ## Features
 
@@ -28,7 +28,7 @@ Column edges can carry `passthrough`, `rename`, `transform`, or `aggregate` meta
 
 ## Demo
 
-[lineage.overme.cn](https://lineage.overme.cn/?lang=en) provides switchable table, column, and transformation showcases plus a local-only [JSON Playground](https://lineage.overme.cn/playground.html?lang=en).
+The gallery starts on the order amount. Play its trace through sales and refunds to dashboard revenue. All 11 examples have real graph previews and links to a live demo and JSON Playground. [Demo Gallery](https://lineage.overme.cn/?lang=en) · [Card design and host themes](./docs/design.md)
 
 - [Table lineage](https://lineage.overme.cn/demo.html?id=simple-pipeline&lang=en)
 - [Column lineage](https://lineage.overme.cn/demo.html?id=column-basic&lang=en)

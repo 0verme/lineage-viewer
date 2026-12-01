@@ -8,7 +8,13 @@ The Demo site defaults to Simplified Chinese. Use the `中文 | English` control
 
 ## Scenarios
 
-The shared registry supplies `simple-pipeline`, `fan-in-join`, `fan-out-marts`, `warehouse-layers`, `cycles`, `disconnected-components`, and `large-graph`. The last scenario has 120 deterministic nodes; it is a browsing showcase, not a performance-limit claim.
+The default featured graph shows the order amount's downstream path. **Play trace** runs one pass. Switching examples creates a fresh viewer with the selected registry entry's options. The library provides one lazy-loaded real graph thumbnail per example in the visitor's language.
+
+| Category          | Registered examples                                                       |
+| ----------------- | ------------------------------------------------------------------------- |
+| Tables            | Simple pipeline, fan-in join, fan-out marts, warehouse layers             |
+| Fields and motion | Basic column lineage, column transformations, Lineage Flow, mixed lineage |
+| Graph layouts     | Cycles, disconnected components, the deterministic 120-node graph         |
 
 The `lineage-flow` demo opens on the order amount field. Trace it through sales and refunds to dashboard revenue, or choose the dashboard field and trace upstream. Use **Motion style** to compare Magpie and Classic particle, and **Replay trace** to repeat the selected traversal. The animation toggle also works with the current selection. [Watch the downstream and upstream passes](./assets/lineage-flow/flight.webm).
 
@@ -20,8 +26,7 @@ Each stable URL has the form `demo.html?id=<demo-id>`. The detail page exposes t
 
 Run `npm run build:site` to produce `site-dist/`, then `npm run preview:site` to inspect it. Vite uses a relative asset base so the generated multi-page site works under a custom domain and `demo.html` refreshes without an SPA fallback. `.github/workflows/cloudflare.yml` builds the site and deploys it as Cloudflare Workers Static Assets on `main` pushes and manual dispatch.
 
-Run `npm run screenshot:gallery` only when intentionally updating
-`docs/assets/column-lineage.png`.
+Run `npm run screenshot:gallery` after changing card geometry, the registry or gallery presentation. It opens Chromium, regenerates both languages in `site/previews/` and updates the documented gallery and column-lineage screenshots. Vite includes the resulting images as hashed static assets. [Website presentation and themes](./design.md)
 
 ## Standalone column lineage examples
 

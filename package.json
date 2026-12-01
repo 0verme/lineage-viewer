@@ -43,6 +43,9 @@
     "README.en.md",
     "README.zh-CN.md",
     "docs/assets/column-lineage.png",
+    "docs/assets/demo-gallery.png",
+    "docs/assets/demo-gallery.en.png",
+    "docs/design.md",
     "docs/production-integration.md",
     "LICENSE",
     "NOTICE"

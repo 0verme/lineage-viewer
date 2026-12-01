@@ -7,6 +7,7 @@ The repository's primary documentation entry points are the [Simplified Chinese 
 - [Data schema and diagnostics](./data-schema.md)
 - [Column lineage guide](./column-lineage.md)
 - [Public API and events](./public-api.md)
+- [Card design and host themes](./design.md)
 - [Rendering](./rendering.md)
 - [Layout](./layout.md)
 - [Interactions](./interactions.md)

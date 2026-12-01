@@ -3,6 +3,7 @@ import type { InteractionState } from "../interactions/index.js";
 import { fieldReferenceKey } from "../interactions/index.js";
 import type { SearchState } from "../search/index.js";
 import type { ViewportTransform } from "../interactions/viewport-types.js";
+import { metadataString } from "./asset-icon.js";
 import { NodeRenderer } from "./node-renderer.js";
 import { FlowMotionController, type DirectedFlowEdge } from "./flow-motion.js";
 import { createSvgElement } from "./svg-dom.js";
@@ -29,7 +30,7 @@ export class SvgRenderer {
   private viewportWidth = 0;
   private viewportHeight = 0;
   private readonly markerId = `lineage-viewer-arrow-${++rendererCount}`;
-  private readonly nodeRenderer = new NodeRenderer(this.markerId);
+  private readonly nodeRenderer = new NodeRenderer();
   private readonly edgesGroup: SVGGElement;
   private readonly motionLayer: SVGGElement;
   private readonly motionController: FlowMotionController;
@@ -38,6 +39,8 @@ export class SvgRenderer {
   private readonly edgeElements = new Map<string, EdgeElements>();
   private readonly nodeElements = new Map<string, NodeElement>();
   private fieldElements = new Map<string, SVGGElement>();
+  private touchLabel: HTMLElement | null = null;
+  private inspectedEdge: EdgeElements | null = null;
   private interactionState: InteractionState | null = null;
   private searchState: SearchState | null = null;
   private interactionDirty = true;
@@ -53,13 +56,14 @@ export class SvgRenderer {
     const marker = createSvgElement("marker");
     marker.setAttribute("id", this.markerId);
     marker.setAttribute("viewBox", "0 0 10 10");
-    marker.setAttribute("refX", "9");
+    marker.setAttribute("markerUnits", "userSpaceOnUse");
+    marker.setAttribute("refX", "15");
     marker.setAttribute("refY", "5");
     marker.setAttribute("markerWidth", "7");
     marker.setAttribute("markerHeight", "7");
     marker.setAttribute("orient", "auto-start-reverse");
     const arrow = createSvgElement("path");
-    arrow.setAttribute("d", "M 0 0 L 10 5 L 0 10 z");
+    arrow.setAttribute("d", "M 1 1 L 9 5 L 1 9 z");
     arrow.setAttribute("class", "arrow");
     marker.append(arrow);
     defs.append(marker);
@@ -81,6 +85,8 @@ export class SvgRenderer {
   }
   render(scene: RenderScene, options: ResolvedLineageViewerOptions): void {
     if (this.destroyed) return;
+    this.hideTouchLabel();
+    this.inspectEdge(null);
     this.svg.setAttribute("data-view-mode", options.viewMode);
     const activeEdgeKeys = new Set<string>();
     for (const item of scene.edges) {
@@ -114,13 +120,13 @@ export class SvgRenderer {
       }
 
     const activeNodeIds = new Set<string>();
-    for (const [index, item] of scene.nodes.entries()) {
+    for (const item of scene.nodes) {
       activeNodeIds.add(item.id);
       const signature = nodeSignature(item);
       let element = this.nodeElements.get(item.id);
       if (element === undefined || element.signature !== signature) {
         element?.group.remove();
-        element = { group: this.nodeRenderer.render(item, index), signature };
+        element = { group: this.nodeRenderer.render(item), signature };
         this.nodeElements.set(item.id, element);
       }
       this.nodesGroup.append(element.group);
@@ -147,7 +153,34 @@ export class SvgRenderer {
   stopFlowAnimation(): void {
     this.motionController.stop();
   }
+  showTouchLabel(target: Element): void {
+    const row = target.closest(".field-row");
+    const copy = row
+      ? row.querySelector<HTMLElement>(".field-columns")
+      : target.closest(".node")?.querySelector<HTMLElement>(".node-heading");
+    if (!copy || !Array.from(copy.children).some((line) => line.scrollWidth > line.clientWidth))
+      return;
+    const label = document.createElement("div");
+    label.className = "touch-label";
+    label.setAttribute("role", "status");
+    label.textContent = copy.title;
+    this.svg.after(label);
+    this.touchLabel = label;
+  }
+  hideTouchLabel(): void {
+    this.touchLabel?.remove();
+    this.touchLabel = null;
+  }
+  inspectEdge(key: string | null): void {
+    const next = key === null ? null : (this.edgeElements.get(key) ?? null);
+    if (this.inspectedEdge === next) return;
+    setEdgeFlag(this.inspectedEdge, "inspected", false);
+    setEdgeFlag(next, "inspected", true);
+    this.inspectedEdge = next;
+  }
   clear(): void {
+    this.hideTouchLabel();
+    this.inspectEdge(null);
     this.motionController.stop();
     this.edgesGroup.replaceChildren();
     this.labelsGroup.replaceChildren();
@@ -173,6 +206,10 @@ export class SvgRenderer {
       label.setAttribute("x", String(elements.item.labelX));
       label.setAttribute("y", String(elements.item.labelY));
       label.textContent = elements.item.edge.label;
+      if (!elements.label) {
+        for (const state of ["highlighted", "dimmed", "search-dimmed", "inspected"])
+          setFlag(label, state, elements.path.hasAttribute(`data-${state}`));
+      }
       elements.label = label;
       this.labelsGroup.append(label);
     }
@@ -284,9 +321,12 @@ function nodeSignature(item: RenderNode): string {
     item.node.label,
     item.node.subtitle,
     item.node.type,
+    item.node.layer,
+    metadataString(item.node, "schema"),
+    metadataString(item.node, "kind"),
     item.node.status,
-    metadataString(item.node.metadata, "fullLabel"),
-    metadataString(item.node.metadata, "fullSubtitle"),
+    metadataString(item.node, "fullLabel"),
+    metadataString(item.node, "fullSubtitle"),
     item.node.fields?.map((field) => [field.id, field.label, field.dataType, field.description]),
   ]);
 }
@@ -360,11 +400,17 @@ function updateEdgeFlags(
   next: ReadonlySet<string>,
 ): void {
   if (previous === undefined) {
-    for (const [key, value] of elements) setFlag(value.path, name, next.has(key));
+    for (const [key, value] of elements) setEdgeFlag(value, name, next.has(key));
     return;
   }
-  for (const key of previous) if (!next.has(key)) setFlag(elements.get(key)?.path, name, false);
-  for (const key of next) if (!previous.has(key)) setFlag(elements.get(key)?.path, name, true);
+  for (const key of previous) if (!next.has(key)) setEdgeFlag(elements.get(key), name, false);
+  for (const key of next) if (!previous.has(key)) setEdgeFlag(elements.get(key), name, true);
+}
+
+function setEdgeFlag(edge: EdgeElements | null | undefined, name: string, active: boolean): void {
+  if (!edge) return;
+  setFlag(edge.path, name, active);
+  if (edge.label) setFlag(edge.label, name, active);
 }
 
 function elementFrom(value: Element | NodeElement | undefined): Element | undefined {
@@ -374,14 +420,6 @@ function elementFrom(value: Element | NodeElement | undefined): Element | undefi
 function setOptionalAttribute(element: Element, name: string, value: string | undefined): void {
   if (value === undefined) element.removeAttribute(name);
   else element.setAttribute(name, value);
-}
-
-function metadataString(
-  metadata: Record<string, unknown> | undefined,
-  key: string,
-): string | undefined {
-  const value = metadata?.[key];
-  return typeof value === "string" ? value : undefined;
 }
 
 function setFlag(element: Element | undefined, name: string, active: boolean): void {

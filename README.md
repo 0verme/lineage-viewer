@@ -10,7 +10,7 @@ lineage-viewer 是一个轻量、无框架依赖、可嵌入的数据血缘查�
 
 [在线演示](https://lineage.overme.cn) · [字段转换示例](https://lineage.overme.cn/demo.html?id=column-transform) · [JSON Playground](https://lineage.overme.cn/playground.html) · [快速开始](#快速开始) · [英文文档](./README.en.md)
 
-![lineage-viewer 字段级血缘与转换表达式演示](docs/assets/column-lineage.png)
+[![官网精选喜鹊追溯与案例缩略图](docs/assets/demo-gallery.png)](https://lineage.overme.cn/)
 
 ## Features
 
@@ -28,7 +28,7 @@ lineage-viewer 是一个轻量、无框架依赖、可嵌入的数据血缘查�
 
 ## Demo
 
-[lineage.overme.cn](https://lineage.overme.cn) 提供可切换的表级、字段级和 Transformation 展示，以及只在浏览器本地处理数据的 [JSON Playground](https://lineage.overme.cn/playground.html)。
+首页默认选中订单金额，点击“播放追溯”可查看它如何经销售和退款分支流向看板。11 个案例均有真实图谱预览，并可打开独立演示或 JSON Playground。[在线画廊](https://lineage.overme.cn/) · [节点规范与浅深主题](./docs/design.md)
 
 - [Table lineage](https://lineage.overme.cn/demo.html?id=simple-pipeline)
 - [Column lineage](https://lineage.overme.cn/demo.html?id=column-basic)

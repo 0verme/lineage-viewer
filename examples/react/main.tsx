@@ -1,15 +1,15 @@
 import { StrictMode, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import "lineage-viewer/define";
-import type { LineageViewerElement } from "lineage-viewer";
+import type { LineageViewerElement, LineageGraphData } from "lineage-viewer";
 import "./style.css";
 
-const data = {
-  schemaVersion: "1.0" as const,
+const data: LineageGraphData = {
+  schemaVersion: "1.0",
   nodes: [
-    { id: "orders", label: "Orders", subtitle: "Source table" },
-    { id: "clean-orders", label: "Clean orders", subtitle: "ETL transform" },
-    { id: "daily-sales", label: "Daily sales", subtitle: "Analytics dataset" },
+    { id: "orders", label: "Orders", type: "table", subtitle: "Source table" },
+    { id: "clean-orders", label: "Clean orders", type: "job", subtitle: "ETL transform" },
+    { id: "daily-sales", label: "Daily sales", type: "dataset", subtitle: "Analytics dataset" },
   ],
   edges: [
     { id: "orders-to-clean", source: "orders", target: "clean-orders", label: "clean" },
@@ -34,7 +34,10 @@ function App() {
     viewer.data = data;
     host.append(viewer);
 
-    return () => viewer.destroy();
+    return () => {
+      viewer.destroy();
+      viewer.remove();
+    };
   }, []);
 
   return <div ref={hostRef} className="viewer-host" />;

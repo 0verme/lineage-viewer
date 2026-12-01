@@ -1,6 +1,9 @@
-import { defineLineageViewer } from "lineage-viewer";
-import type { LineageViewerElement } from "lineage-viewer";
-import { cloneGraph, getLocalizedDemoData } from "./demo-registry.js";
+import {
+  defineLineageViewer,
+  type LineageViewerElement,
+  type LineageViewerOptions,
+} from "lineage-viewer";
+import { cloneGraph, getLocalizedDemoData, type LineageDemoDefinition } from "./demo-registry.js";
 import { append, element, installStyles, link, siteFooter, siteNavigation } from "./dom.js";
 import { buildLocalizedUrl, getLanguage, languageSwitcher, localizeDocument, t } from "./i18n.js";
 import { styles } from "./styles.js";
@@ -10,133 +13,186 @@ installStyles(styles);
 localizeDocument("Gallery");
 const app = document.querySelector("#app");
 if (!app) throw new Error("Gallery root is missing.");
-const demos = getLocalizedDemoData(getLanguage());
+const language = getLanguage();
+const demos = getLocalizedDemoData(language);
+const previews = import.meta.glob<string>("../previews/*/*.png", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
 const shell = element("div");
-shell.className = "shell";
+shell.className = "shell gallery-shell";
 const header = element("header");
 append(
   header,
   link(buildLocalizedUrl("./"), "lineage-viewer", "brand"),
-  link("#quick-start", t("quickStart")),
+  link("#demos", t("gallery")),
+  link(buildLocalizedUrl("./playground.html"), t("playground")),
+  link("#quick-start", t("quickStartHeading")),
   siteNavigation(languageSwitcher()),
 );
+
 const hero = element("section");
 hero.className = "hero";
-const eyebrow = element("span", t("status"));
-eyebrow.className = "status";
-const title = element("h1", t("homeTitle"));
-const lead = element("p", t("homeLead"));
-lead.className = "lead";
-const actions = element("div");
-actions.className = "actions";
-append(
-  actions,
-  link("#demos", t("explore"), "primary"),
-  link(buildLocalizedUrl("./playground.html"), t("tryJson")),
-  link("#quick-start", t("quickStart")),
-);
-const showcaseDemos = demos.filter((demo) => demo.featured);
-const initialDemo = showcaseDemos.find((demo) => demo.id === "column-basic") ?? showcaseDemos[0]!;
-const showcaseLabel = element("p", t("showcase"));
-showcaseLabel.className = "eyebrow";
-const showcaseHint = element("p", t("showcaseHint"));
-showcaseHint.className = "muted";
-const showcaseControls = element("div");
-showcaseControls.className = "showcase-controls";
-const showcaseTitle = element("h2", initialDemo.title);
-const showcaseSummary = element("p", initialDemo.summary);
-showcaseSummary.className = "muted";
+const introduction = element("div");
+introduction.className = "introduction";
+append(introduction, element("h1", t("homeTitle")), element("p", t("homeLead")));
+const stage = element("div");
+stage.className = "showcase-stage";
+const rail = element("div");
+rail.className = "showcase-rail";
+const controls = element("div");
+controls.className = "showcase-controls";
+controls.setAttribute("role", "group");
+controls.setAttribute("aria-label", t("showcase"));
+append(rail, element("h2", t("showcase")), controls);
+const workspace = element("div");
+workspace.className = "showcase-workspace";
+const bar = element("div");
+bar.className = "showcase-copy";
+const heading = element("h2");
+const replay = element("button", t("playTrace"));
+replay.className = "trace-button";
+const open = link("", t("openDemo"));
 const viewerCard = element("div");
 viewerCard.className = "viewer-card";
-const viewer = document.createElement("lineage-viewer") as LineageViewerElement;
-viewer.data = cloneGraph(initialDemo.graph);
-viewer.setOptions({ fitOnLoad: true, ...initialDemo.viewerOptions });
-viewerCard.append(viewer);
-const openShowcase = link(
-  buildLocalizedUrl(`./demo.html?id=${encodeURIComponent(initialDemo.id)}`),
-  t("openDemo"),
-);
-for (const demo of showcaseDemos) {
-  const control = element("button", demo.title);
-  control.type = "button";
-  control.dataset["demoId"] = demo.id;
-  control.setAttribute("aria-pressed", String(demo.id === initialDemo.id));
-  control.addEventListener("click", () => {
-    viewer.clearSelection();
-    viewer.data = cloneGraph(demo.graph);
-    viewer.setOptions({
-      viewMode: "mixed",
-      highlightMode: "connected",
-      showEdgeLabels: false,
-      showSelfLoops: false,
-      ...demo.viewerOptions,
-    });
-    showcaseTitle.textContent = demo.title;
-    showcaseSummary.textContent = demo.summary;
-    openShowcase.href = buildLocalizedUrl(`./demo.html?id=${encodeURIComponent(demo.id)}`);
-    for (const button of showcaseControls.querySelectorAll("button"))
-      button.setAttribute("aria-pressed", String(button === control));
-  });
-  showcaseControls.append(control);
+let viewer: LineageViewerElement;
+let current: LineageDemoDefinition;
+const mobile = matchMedia("(max-width:600px)");
+function stageLayout(demo: LineageDemoDefinition): Partial<LineageViewerOptions> {
+  return mobile.matches
+    ? { direction: "TB", layerGap: 28, nodeGap: 12 }
+    : {
+        direction: demo.viewerOptions?.direction ?? "LR",
+        layerGap: demo.viewerOptions?.layerGap ?? 72,
+        nodeGap: 32,
+      };
 }
-const showcaseCopy = element("div");
-showcaseCopy.className = "showcase-copy";
-append(showcaseCopy, showcaseTitle, showcaseSummary, openShowcase);
-append(
-  hero,
-  eyebrow,
-  title,
-  lead,
-  actions,
-  showcaseLabel,
-  showcaseHint,
-  showcaseControls,
-  viewerCard,
-  showcaseCopy,
-);
+function fitMobile() {
+  if (mobile.matches)
+    viewer.fitNodes(
+      current.graph.nodes.map((node) => node.id),
+      { padding: 8, maxScale: 1 },
+    );
+}
+function show(demo: LineageDemoDefinition) {
+  // A fresh instance restores every option, selection, search and viewport default.
+  viewer?.destroy();
+  viewer = document.createElement("lineage-viewer") as LineageViewerElement;
+  current = demo;
+  const flight = demo.viewerOptions?.flowAnimationStyle === "flight";
+  viewer.setOptions({ ...demo.viewerOptions, ...stageLayout(demo), flowAnimation: "off" });
+  viewer.data = cloneGraph(demo.graph);
+  viewerCard.replaceChildren(viewer);
+  if (flight) viewer.selectField("raw_orders", "amount");
+  fitMobile();
+  replay.hidden = !flight;
+  replay.textContent = t("playTrace");
+  viewer.addEventListener("lineage-selection-change", () => {
+    if (flight && (viewer.selectedField || viewer.selectedNodeId)) enableFlight();
+    else replay.textContent = t("playTrace");
+  });
+  heading.textContent = demo.title;
+  open.href = demoUrl(demo);
+  for (const button of controls.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset["demoId"] === demo.id));
+  }
+}
+function enableFlight() {
+  if (viewer.options.flowAnimation === "off") viewer.setOptions({ flowAnimation: "selection" });
+  replay.textContent = t("replayTrace");
+}
+replay.addEventListener("click", () => {
+  if (!viewer.selectedField && !viewer.selectedNodeId) viewer.selectField("raw_orders", "amount");
+  else if (viewer.options.flowAnimation === "off") enableFlight();
+  else viewer.replayFlowAnimation();
+});
+mobile.addEventListener("change", () => {
+  viewer.setOptions(stageLayout(current));
+  fitMobile();
+});
+// The component observes the same bounds and fits its scene on resize. Crop
+// the outer layout padding after that update on narrow screens.
+new ResizeObserver(() => requestAnimationFrame(fitMobile)).observe(viewerCard);
+const featured = demos.filter((demo) => demo.featured);
+const initial = featured.find((demo) => demo.id === "lineage-flow")!;
+for (const demo of [initial, ...featured.filter((demo) => demo !== initial)]) {
+  const button = element("button", demo.title);
+  button.dataset["demoId"] = demo.id;
+  button.addEventListener("click", () => {
+    if (current !== demo) show(demo);
+  });
+  controls.append(button);
+}
+append(bar, heading, replay, open);
+append(workspace, bar, viewerCard);
+append(stage, rail, workspace);
+append(hero, introduction, stage);
+
+function demoUrl(demo: LineageDemoDefinition) {
+  return buildLocalizedUrl(`./demo.html?id=${encodeURIComponent(demo.id)}`);
+}
 const gallery = element("section");
 gallery.id = "demos";
-append(gallery, element("p", t("gallery")), element("h2", t("galleryHeading")));
+const galleryBar = element("div");
+galleryBar.className = "gallery-bar";
+const galleryTitle = element("h2", t("galleryHeading"));
+const total = element("span", String(demos.length));
+galleryTitle.append(total);
+const filters = element("div");
+filters.className = "gallery-filters";
+filters.setAttribute("role", "group");
+filters.setAttribute("aria-label", t("categories"));
 const grid = element("div");
 grid.className = "grid";
 for (const demo of demos) {
   const card = element("article");
   card.className = "card";
-  const tags = element("p");
-  for (const tag of demo.tags) {
-    const badge = element("span", tag);
-    badge.className = "tag";
-    tags.append(badge, document.createTextNode(" "));
-  }
+  card.dataset["category"] = demo.category;
+  const preview = element("img");
+  preview.alt = "";
+  preview.width = 720;
+  preview.height = 300;
+  preview.loading = "lazy";
+  preview.decoding = "async";
+  preview.src = previews[`../previews/${language}/${demo.id}.png`]!;
+  const body = element("div");
+  body.className = "card-body";
   const counts = element(
     "div",
     `${demo.graph.nodes.length} ${t("nodes")} · ${demo.graph.edges.length} ${t("edges")}`,
   );
   counts.className = "counts";
+  const links = element("div");
+  links.className = "card-links";
   append(
-    card,
-    element("h3", demo.title),
-    element("p", demo.summary),
-    counts,
-    tags,
-    link(
-      buildLocalizedUrl(`./demo.html?id=${encodeURIComponent(demo.id)}`),
-      t("openDemo"),
-      "primary",
-    ),
-    link(
-      buildLocalizedUrl(`./playground.html?demo=${encodeURIComponent(demo.id)}`),
-      t("openPlayground"),
-    ),
+    links,
+    link(demoUrl(demo), t("openDemo")),
+    link(buildLocalizedUrl(`./playground.html?demo=${demo.id}`), t("playground")),
   );
+  append(body, counts, element("h3", demo.title), element("p", demo.summary), links);
+  append(card, preview, body);
   grid.append(card);
 }
-gallery.append(grid);
+for (const category of ["all", ...new Set(demos.map((demo) => demo.category))] as const) {
+  const button = element("button", t(category));
+  button.setAttribute("aria-pressed", String(category === "all"));
+  button.addEventListener("click", () => {
+    for (const choice of filters.querySelectorAll("button"))
+      choice.setAttribute("aria-pressed", String(choice === button));
+    for (const card of grid.querySelectorAll("article"))
+      card.hidden = category !== "all" && card.dataset["category"] !== category;
+    total.textContent = String(grid.querySelectorAll("article:not([hidden])").length);
+  });
+  filters.append(button);
+}
+append(galleryBar, galleryTitle, filters);
+append(gallery, galleryBar, grid);
 const quick = element("section");
 quick.id = "quick-start";
-append(quick, element("p", t("quickStartHeading")), element("h2", "Embed the viewer in any app"));
 const pre = element("pre");
 pre.append(element("code", "npm install lineage-viewer"));
-quick.append(pre);
+append(quick, element("h2", t("quickStartHeading")), pre);
 append(shell, header, hero, gallery, quick, siteFooter());
 app.append(shell);
+show(initial);

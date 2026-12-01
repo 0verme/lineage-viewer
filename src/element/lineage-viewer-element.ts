@@ -491,6 +491,7 @@ export class LineageViewerElement extends ElementBase {
     this.viewport?.zoom(point, Math.exp(-event.deltaY * 0.002));
   };
   private readonly onPointerDown = (event: PointerEvent): void => {
+    this.suppressClick = false;
     this.touchPress = event.pointerType === "touch";
     this.renderer?.hideTouchLabel();
     if (
@@ -500,9 +501,9 @@ export class LineageViewerElement extends ElementBase {
     )
       return;
     this.drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
-    // Capture an edge press on its hit area so a stationary release still clicks the edge.
+    // Keep native click targeted at the painted stroke or its wider hit area.
     const capture =
-      (event.target instanceof Element && event.target.closest(".edge-hit-area")) ||
+      (event.target instanceof Element && event.target.closest("[data-edge-key]")) ||
       this.renderer?.svg;
     capture?.setPointerCapture(event.pointerId);
     this.renderer?.svg.setAttribute("data-panning", "");
@@ -511,7 +512,9 @@ export class LineageViewerElement extends ElementBase {
     if (!this.drag || event.pointerId !== this.drag.pointerId) return;
     const x = event.clientX - this.drag.x;
     const y = event.clientY - this.drag.y;
-    if (Math.abs(x) + Math.abs(y) > 3) this.drag.moved = true;
+    // Until the pan starts, measure from the press, including small successive moves.
+    if (!this.drag.moved && Math.abs(x) + Math.abs(y) <= 3) return;
+    this.drag.moved = true;
     this.drag.x = event.clientX;
     this.drag.y = event.clientY;
     this.viewport?.pan(x, y);

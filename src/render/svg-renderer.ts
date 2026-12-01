@@ -1,4 +1,4 @@
-import type { ResolvedLineageViewerOptions } from "../public-api/options.js";
+import type { FlowAnimationStyle, ResolvedLineageViewerOptions } from "../public-api/options.js";
 import type { InteractionState } from "../interactions/index.js";
 import { fieldReferenceKey } from "../interactions/index.js";
 import type { SearchState } from "../search/index.js";
@@ -33,6 +33,7 @@ export class SvgRenderer {
   private readonly edgesGroup: SVGGElement;
   private readonly motionLayer: SVGGElement;
   private readonly motionController: FlowMotionController;
+  private readonly labelsGroup = createSvgElement("g");
   private readonly nodesGroup: SVGGElement;
   private readonly edgeElements = new Map<string, EdgeElements>();
   private readonly nodeElements = new Map<string, NodeElement>();
@@ -72,7 +73,7 @@ export class SvgRenderer {
     this.motionLayer.setAttribute("class", "motion-layer");
     this.nodesGroup = createSvgElement("g");
     this.nodesGroup.setAttribute("class", "nodes");
-    this.sceneGroup.append(this.edgesGroup, this.motionLayer, this.nodesGroup);
+    this.sceneGroup.append(this.edgesGroup, this.motionLayer, this.labelsGroup, this.nodesGroup);
     this.motionController = new FlowMotionController(this.motionLayer);
     this.viewportGroup.append(this.sceneGroup);
     this.svg.append(defs, this.viewportGroup);
@@ -134,13 +135,14 @@ export class SvgRenderer {
     this.searchDirty = true;
     this.setEdgeLabels(options.showEdgeLabels);
   }
-  setFlowAnimation(edges: readonly DirectedFlowEdge[]): void {
+  setFlowAnimation(edges: readonly DirectedFlowEdge[], style: FlowAnimationStyle): void {
     if (this.destroyed) return;
     const paths = edges.flatMap((edge) => {
       const path = this.edgeElements.get(edge.key)?.path;
       return path === undefined ? [] : [{ ...edge, path }];
     });
-    this.motionController.play(paths);
+    if (paths.length !== edges.length) this.motionController.stop();
+    else this.motionController.play(paths, style);
   }
   stopFlowAnimation(): void {
     this.motionController.stop();
@@ -148,6 +150,7 @@ export class SvgRenderer {
   clear(): void {
     this.motionController.stop();
     this.edgesGroup.replaceChildren();
+    this.labelsGroup.replaceChildren();
     this.nodesGroup.replaceChildren();
     this.edgeElements.clear();
     this.nodeElements.clear();
@@ -171,7 +174,7 @@ export class SvgRenderer {
       label.setAttribute("y", String(elements.item.labelY));
       label.textContent = elements.item.edge.label;
       elements.label = label;
-      this.edgesGroup.append(label);
+      this.labelsGroup.append(label);
     }
   }
   setViewportSize(width: number, height: number): void {

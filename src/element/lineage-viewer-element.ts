@@ -139,6 +139,7 @@ export class LineageViewerElement extends ElementBase {
     const viewModeChanged = previous.viewMode !== this.resolvedOptions.viewMode;
     const flowOptionsChanged =
       previous.flowAnimation !== this.resolvedOptions.flowAnimation ||
+      previous.flowAnimationStyle !== this.resolvedOptions.flowAnimationStyle ||
       previous.highlightMode !== this.resolvedOptions.highlightMode;
     if (viewModeChanged && this.resolvedOptions.viewMode === "table")
       this.updateFieldSelection(null, "api");
@@ -153,7 +154,7 @@ export class LineageViewerElement extends ElementBase {
     else if (previous.showEdgeLabels !== this.resolvedOptions.showEdgeLabels && this.initialized)
       this.renderer?.setEdgeLabels(this.resolvedOptions.showEdgeLabels);
     this.applyInteractionState();
-    if (flowOptionsChanged && !normalizationChanged) this.applyFlowAnimation();
+    if (flowOptionsChanged && !normalizationChanged) this.replayFlowAnimation();
   }
   getDiagnostics(): readonly LineageDiagnostic[] {
     return [...this.diagnostics];
@@ -302,7 +303,7 @@ export class LineageViewerElement extends ElementBase {
       this.updateFieldSelection(null, "data");
     this.refreshSearch();
     this.renderCurrent(true);
-    if (animateSelection) this.applyFlowAnimation();
+    if (animateSelection) this.replayFlowAnimation();
     if (emitEvents && this.isConnected) this.emitDiagnostics();
     this.dispatchReadyIfPossible();
   }
@@ -361,8 +362,12 @@ export class LineageViewerElement extends ElementBase {
       ),
     );
   }
-  private applyFlowAnimation(): void {
-    if (this.resolvedOptions.flowAnimation !== "selection") {
+  replayFlowAnimation(): void {
+    if (
+      !this.isConnected ||
+      this.state !== "rendered" ||
+      this.resolvedOptions.flowAnimation !== "selection"
+    ) {
       this.renderer?.stopFlowAnimation();
       return;
     }
@@ -372,7 +377,7 @@ export class LineageViewerElement extends ElementBase {
       this.selectedFieldRef,
       this.resolvedOptions.highlightMode,
     );
-    this.renderer?.setFlowAnimation(edges);
+    this.renderer?.setFlowAnimation(edges, this.resolvedOptions.flowAnimationStyle);
   }
   private refreshSearch(): void {
     this.currentSearchResults =
@@ -402,7 +407,7 @@ export class LineageViewerElement extends ElementBase {
     this.selectedId = next;
     this.selectedFieldRef = null;
     this.applyInteractionState();
-    this.applyFlowAnimation();
+    this.replayFlowAnimation();
     const node = next === null ? null : (this.graph?.nodeById.get(next) ?? null);
     this.emitSelectionChange(
       previousSelectedNodeId,
@@ -427,7 +432,7 @@ export class LineageViewerElement extends ElementBase {
     this.selectedId = null;
     this.selectedFieldRef = next;
     this.applyInteractionState();
-    this.applyFlowAnimation();
+    this.replayFlowAnimation();
     const match = next === null ? null : this.findField(next);
     this.emitSelectionChange(
       previousSelectedNodeId,

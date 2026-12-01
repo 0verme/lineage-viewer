@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in magpie flight with selection-rooted table and field propagation, bounded branching and `replayFlowAnimation()`. The bilingual Lineage Flow demo compares flight with classic particles.
+
 ## [1.1.0] - 2026-07-25
 
 ### Added

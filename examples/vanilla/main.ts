@@ -42,6 +42,14 @@ if (viewer instanceof HTMLElement && "data" in viewer) {
     ],
   };
   document
+    .querySelector<HTMLInputElement>('[data-action="flight"]')
+    ?.addEventListener("change", (event) => {
+      lineageViewer.setOptions({
+        flowAnimation: (event.currentTarget as HTMLInputElement).checked ? "selection" : "off",
+        flowAnimationStyle: "flight",
+      });
+    });
+  document
     .querySelector<HTMLButtonElement>('[data-action="fit"]')
     ?.addEventListener("click", () => lineageViewer.fitView());
   document

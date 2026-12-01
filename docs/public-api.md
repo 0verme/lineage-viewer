@@ -33,7 +33,8 @@ Reading `options` returns a resolved snapshot. Setting it accepts a partial `Lin
 | `layerGap` / `nodeGap`     | positive `number`, `72` / `32`                                                 | Recalculates layout.                                                                                   |
 | `highlightMode`            | `"connected" \| "both" \| "upstream" \| "downstream" \| "none"`, `"connected"` | Controls recursive selection highlighting. `connected` is a compatibility alias for `both` for fields. |
 | `viewMode`                 | `"table" \| "column" \| "mixed"`, `"mixed"`                                    | Chooses visible relation types.                                                                        |
-| `flowAnimation`            | `"off" \| "selection"`, `"off"`                                                | Opts in to finite particle passes on selection or flow/highlight option changes.                       |
+| `flowAnimation`            | `"off" \| "selection"`, `"off"`                                                | Opts in to finite traversal passes on selection or flow/highlight option changes.                      |
+| `flowAnimationStyle`       | `"particle" \| "flight"`, `"particle"`                                         | Selects classic circles or a magpie that carries a packet from hop to hop.                             |
 
 Read-only properties:
 
@@ -51,17 +52,23 @@ Changing the mode rebuilds visible adjacency, cycle groups, layout, and interact
 
 ## Lineage Flow motion
 
-Motion is opt-in and does not alter graph, schema, or layout behavior:
+Select a starting field or table, then replay the same trace from a host control.
 
 ```ts
-viewer.setOptions({ flowAnimation: "selection", highlightMode: "downstream" });
-viewer.selectNode("orders");
-// Or: viewer.selectField("orders", "order_id");
+viewer.setOptions({
+  flowAnimation: "selection",
+  flowAnimationStyle: "flight",
+  highlightMode: "downstream",
+});
+viewer.selectField("orders", "amount");
+replayButton.onclick = () => viewer.replayFlowAnimation();
 ```
 
-A pointer selection or changed API selection plays one finite pass over the selected table- or field-level lineage subgraph. Enabling motion or changing `highlightMode` with an active selection also plays the current paths. `downstream` travels source-to-target; `upstream` travels target-to-source; `both` and `connected` spread out from the selected item (forward on downstream edges and backward on upstream edges). Each edge in a cycle is visited at most once. The animation does not loop; clear selection and select again to replay it.
+`flowAnimation` defaults to `"off"`. Hosts that already set it to `"selection"` retain the classic particle style. Changing the style, highlight mode or animation switch applies to the current selection immediately. Replaying preserves selection, viewport and selection events.
 
-The animation reuses cached SVG edge paths and adds only non-interactive particle circles. Each viewer caps animation at 48 paths/particles; oversized selections keep the existing static highlight. It stops on selection clearing, data or layout updates, disconnection, destruction, hidden documents, or `prefers-reduced-motion`. Flow/highlight option changes restart the pass for the current selection. The effect communicates lineage relationships, not live execution or data transfer. No runtime dependency is added.
+Flight follows the rendered table or field mapping. At each first arrival, the next outgoing legs become eligible, with up to three birds in flight. Upstream traces travel toward the source while the dependency arrows continue to point toward the target. Both-direction traces spread outward from the selection. The explanation represents lineage only. ETL progress, throughput and scheduling are outside its scope.
+
+Both styles fall back to static highlights for traces over 48 edges, unavailable geometry, hidden documents or reduced motion. Clearing selection, replacing the graph, changing layout or view, disconnecting or destroying the element cancels the pass.
 
 ## Methods
 
@@ -78,6 +85,7 @@ The animation reuses cached SVG edge paths and adds only non-interactive particl
 | `zoomBy(factor)`               | Zooms around the viewport center.                                     |
 | `selectNode(nodeId)`           | Selects an existing table node.                                       |
 | `selectField(nodeId, fieldId)` | Selects an existing visible field. No-op in `table` mode.             |
+| `replayFlowAnimation()`        | Replays the current selection when animation is enabled.              |
 | `clearSelection()`             | Clears node or field selection.                                       |
 | `search(query, filter?)`       | Searches table/field IDs and labels, optionally filtering `dataType`. |
 | `search(options)`              | Searches with `{ query?, dataType? }`.                                |

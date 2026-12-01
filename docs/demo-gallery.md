@@ -10,6 +10,8 @@ The Demo site defaults to Simplified Chinese. Use the `中文 | English` control
 
 The shared registry supplies `simple-pipeline`, `fan-in-join`, `fan-out-marts`, `warehouse-layers`, `cycles`, `disconnected-components`, and `large-graph`. The last scenario has 120 deterministic nodes; it is a browsing showcase, not a performance-limit claim.
 
+The `lineage-flow` demo opens on the order amount field. Trace it through sales and refunds to dashboard revenue, or choose the dashboard field and trace upstream. Use **Motion style** to compare Magpie and Classic particle, and **Replay trace** to repeat the selected traversal. The animation toggle also works with the current selection. [Watch the downstream and upstream passes](./assets/lineage-flow/flight.webm).
+
 ## Interaction
 
 Each stable URL has the form `demo.html?id=<demo-id>`. The detail page exposes the public fit, reset, selection, direction, highlight, edge-label and self-loop controls. It also shows safe node details, bounded in-memory event history, public diagnostics, and formatted read-only JSON with Clipboard API feedback. Unknown IDs show a static Not Found page.

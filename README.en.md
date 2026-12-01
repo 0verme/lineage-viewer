@@ -33,7 +33,7 @@ Column edges can carry `passthrough`, `rename`, `transform`, or `aggregate` meta
 - [Table lineage](https://lineage.overme.cn/demo.html?id=simple-pipeline&lang=en)
 - [Column lineage](https://lineage.overme.cn/demo.html?id=column-basic&lang=en)
 - [Transformation](https://lineage.overme.cn/demo.html?id=column-transform&lang=en)
-- [Lineage Flow motion](https://lineage.overme.cn/demo.html?id=lineage-flow&lang=en) — try table/field-level upstream and downstream particle tracing.
+- [Lineage Flow motion](https://lineage.overme.cn/demo.html?id=lineage-flow&lang=en) — follow a magpie along table and field mappings, compare classic particles, or replay a trace.
 
 Each demo exposes its input JSON, field selection, path highlighting, diagnostics, and component events. Lineage Flow explains lineage relationships; it does not indicate live job execution.
 
@@ -227,7 +227,7 @@ Mouse-wheel zoom is anchored at the pointer; drag blank canvas to pan. Clicking 
 
 ### Lineage Flow motion
 
-Motion is off by default. Explicitly opt in with `viewer.setOptions({ flowAnimation: "selection" })`; selecting a node or field plays one short particle pass over the highlighted lineage subgraph. Enabling motion or changing `highlightMode` with an existing selection also plays the newly selected paths. `downstream` follows edge direction, `upstream` travels against it, and `both` / `connected` spreads outward from the selection. The animation does not loop; clear the selection before selecting again to replay it. Turn motion off with `{ flowAnimation: "off" }`.
+Motion is off by default. Set `{ flowAnimation: "selection", flowAnimationStyle: "flight" }` for a magpie carrying a packet along the selected lineage. Branches depart when the previous leg arrives, with up to three birds in flight. Existing hosts opting in with `flowAnimation` alone keep classic particles. Choose `upstream`, `downstream`, or `both` with `highlightMode`. Call `viewer.replayFlowAnimation()` to replay the current selection.
 
 The effect reuses existing SVG edge paths and does not change layout or lineage data. It describes lineage relationships, not live data transfer or job state. Each viewer animates at most 48 paths and 48 particles; larger selections retain static highlighting. Motion stops for `prefers-reduced-motion`, hidden pages, cleared selections, data or layout changes, disconnection, and destruction. Try the [Lineage Flow demo](https://lineage.overme.cn/demo.html?id=lineage-flow&lang=en).
 

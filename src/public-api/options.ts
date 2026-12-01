@@ -3,6 +3,8 @@ import type { ValidationMode } from "../schema/types.js";
 export type LineageViewMode = "table" | "column" | "mixed";
 export type FlowAnimationMode = "off" | "selection";
 
+export type FlowAnimationStyle = "particle" | "flight";
+
 export interface LineageViewerOptions {
   direction?: "LR" | "RL" | "TB" | "BT";
   fitOnLoad?: boolean;
@@ -17,6 +19,7 @@ export interface LineageViewerOptions {
   highlightMode?: "connected" | "both" | "upstream" | "downstream" | "none";
   viewMode?: LineageViewMode;
   flowAnimation?: FlowAnimationMode;
+  flowAnimationStyle?: FlowAnimationStyle;
 }
 
 export interface ResolvedLineageViewerOptions {
@@ -33,6 +36,7 @@ export interface ResolvedLineageViewerOptions {
   readonly highlightMode: "connected" | "both" | "upstream" | "downstream" | "none";
   readonly viewMode: LineageViewMode;
   readonly flowAnimation: FlowAnimationMode;
+  readonly flowAnimationStyle: FlowAnimationStyle;
 }
 
 export const defaultLineageViewerOptions: ResolvedLineageViewerOptions = {
@@ -49,6 +53,7 @@ export const defaultLineageViewerOptions: ResolvedLineageViewerOptions = {
   highlightMode: "connected",
   viewMode: "mixed",
   flowAnimation: "off",
+  flowAnimationStyle: "particle",
 };
 
 export function resolveOptions(
@@ -81,6 +86,10 @@ export function resolveOptions(
       ? values["highlightMode"]
       : current.highlightMode,
     viewMode: isViewMode(values["viewMode"]) ? values["viewMode"] : current.viewMode,
+    flowAnimationStyle:
+      values["flowAnimationStyle"] === "flight" || values["flowAnimationStyle"] === "particle"
+        ? values["flowAnimationStyle"]
+        : current.flowAnimationStyle,
     flowAnimation:
       values["flowAnimation"] === "off" || values["flowAnimation"] === "selection"
         ? values["flowAnimation"]

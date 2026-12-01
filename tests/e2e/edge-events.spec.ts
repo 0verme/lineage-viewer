@@ -25,7 +25,7 @@ function pointOn(path: Locator, fraction = 0.5, offset = 0) {
 
 function records(page: Page) {
   return page.evaluate(() => {
-    const { edges, callbacks } = window as Window & {
+    const { edges, callbacks } = window as unknown as {
       edges: LineageEdgeClickEventDetail[];
       callbacks: LineageEdgeClickEventDetail[];
     };

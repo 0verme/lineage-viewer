@@ -108,7 +108,9 @@ test("demo controls, JSON and diagnostics are interactive", async ({ page }) => 
   await page.goto("/site/demo.html?id=cycles&lang=en");
   const viewer = page.locator("lineage-viewer");
   await expect(viewer.locator(".node")).toHaveCount(7);
+  await page.getByText("Display settings", { exact: true }).click();
   await page.getByLabel("Direction").selectOption("TB");
+  await page.getByText("Display settings", { exact: true }).click();
   await expect(page.locator(".summary")).toContainText("Direction: TB");
   await viewer.locator('.node[data-node-id="model_a"]').click();
   await expect(page.locator("aside")).toContainText("model_a");

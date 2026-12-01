@@ -192,7 +192,15 @@ const quick = element("section");
 quick.id = "quick-start";
 const pre = element("pre");
 pre.append(element("code", "npm install lineage-viewer"));
-append(quick, element("h2", t("quickStartHeading")), pre);
+append(
+  quick,
+  element("h2", t("quickStartHeading")),
+  pre,
+  link(
+    "https://github.com/0verme/lineage-viewer/blob/main/docs/production-integration.md",
+    t("integrationGuide"),
+  ),
+);
 append(shell, header, hero, gallery, quick, siteFooter());
 app.append(shell);
 show(initial);

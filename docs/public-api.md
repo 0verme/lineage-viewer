@@ -72,26 +72,27 @@ Both styles fall back to static highlights for traces over 48 edges, unavailable
 
 ## Methods
 
-| Method                         | Behavior                                                              |
-| ------------------------------ | --------------------------------------------------------------------- |
-| `setData(data)`                | Sets and normalizes graph data.                                       |
-| `setOptions(options)`          | Applies an options patch.                                             |
-| `getDiagnostics()`             | Returns the latest diagnostic snapshot.                               |
-| `fitView()` / `resetView()`    | Fits the scene or restores its baseline.                              |
-| `fitBounds(bounds, options?)`  | Fits an arbitrary scene rectangle.                                    |
-| `fitNodes(nodeIds, options?)`  | Fits existing nodes.                                                  |
-| `focusNode(nodeId)`            | Centers an existing node.                                             |
-| `focusField(nodeId, fieldId)`  | Centers the table containing an existing field.                       |
-| `zoomBy(factor)`               | Zooms around the viewport center.                                     |
-| `selectNode(nodeId)`           | Selects an existing table node.                                       |
-| `selectField(nodeId, fieldId)` | Selects an existing visible field. No-op in `table` mode.             |
-| `replayFlowAnimation()`        | Replays the current selection when animation is enabled.              |
-| `clearSelection()`             | Clears node or field selection.                                       |
-| `search(query, filter?)`       | Searches table/field IDs and labels, optionally filtering `dataType`. |
-| `search(options)`              | Searches with `{ query?, dataType? }`.                                |
-| `searchFields(keyword)`        | Finds fields by field/table/type and focuses the first result.        |
-| `clearSearch()`                | Clears search highlighting and results.                               |
-| `destroy()`                    | Idempotently disables the instance and releases resources.            |
+| Method                         | Behavior                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `setData(data)`                | Sets and normalizes graph data.                                                                                  |
+| `setOptions(options)`          | Applies an options patch.                                                                                        |
+| `getDiagnostics()`             | Returns the latest diagnostic snapshot.                                                                          |
+| `fitView()` / `resetView()`    | Fits the scene or restores its baseline.                                                                         |
+| `fitBounds(bounds, options?)`  | Fits an arbitrary scene rectangle.                                                                               |
+| `fitNodes(nodeIds, options?)`  | Fits existing nodes.                                                                                             |
+| `focusNode(nodeId)`            | Centers an existing node.                                                                                        |
+| `focusField(nodeId, fieldId)`  | Centers the table containing an existing field.                                                                  |
+| `getViewportTransform()`       | Returns a snapshot of the applied scale and translations, or `null` before initialization and after destruction. |
+| `zoomBy(factor)`               | Zooms around the viewport center.                                                                                |
+| `selectNode(nodeId)`           | Selects an existing table node.                                                                                  |
+| `selectField(nodeId, fieldId)` | Selects an existing visible field. No-op in `table` mode.                                                        |
+| `replayFlowAnimation()`        | Replays the current selection when animation is enabled.                                                         |
+| `clearSelection()`             | Clears node or field selection.                                                                                  |
+| `search(query, filter?)`       | Searches table/field IDs and labels, optionally filtering `dataType`.                                            |
+| `search(options)`              | Searches with `{ query?, dataType? }`.                                                                           |
+| `searchFields(keyword)`        | Finds fields by field/table/type and focuses the first result.                                                   |
+| `clearSearch()`                | Clears search highlighting and results.                                                                          |
+| `destroy()`                    | Idempotently disables the instance and releases resources.                                                       |
 
 Search is case-insensitive. Name matching is substring-based; `dataType` filtering is an exact case-insensitive match. Empty criteria clear search.
 
@@ -111,14 +112,15 @@ position any other result.
 
 All events are bubbling, composed, non-cancelable `CustomEvent`s.
 
-| Event                               | Detail                                                                                                  |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `lineage-ready`                     | `{ nodeCount, edgeCount, state }`                                                                       |
-| `lineage-error` / `lineage-warning` | `{ diagnostics, hasErrors }`                                                                            |
-| `lineage-node-click`                | `{ nodeId, node }`                                                                                      |
-| `lineage-field-click`               | `{ nodeId, fieldId, node, field }`                                                                      |
-| `lineage-edge-click`                | `{ edgeKey, edge, source, target, transformType, expression }`                                          |
-| `lineage-selection-change`          | `{ selectedNodeId, previousSelectedNodeId, selectedField, previousSelectedField, node, field, source }` |
+| Event                               | Detail                                                                                                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lineage-viewport-change`           | `ViewportTransform` with `scale`, `translateX` and `translateY`, emitted after each applied transform including resize, fit, wheel and pan. |
+| `lineage-ready`                     | `{ nodeCount, edgeCount, state }`                                                                                                           |
+| `lineage-error` / `lineage-warning` | `{ diagnostics, hasErrors }`                                                                                                                |
+| `lineage-node-click`                | `{ nodeId, node }`                                                                                                                          |
+| `lineage-field-click`               | `{ nodeId, fieldId, node, field }`                                                                                                          |
+| `lineage-edge-click`                | `{ edgeKey, edge, source, target, transformType, expression }`                                                                              |
+| `lineage-selection-change`          | `{ selectedNodeId, previousSelectedNodeId, selectedField, previousSelectedField, node, field, source }`                                     |
 
 ## Styling boundary
 

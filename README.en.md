@@ -12,6 +12,8 @@ lineage-viewer is an embeddable data lineage viewer built with native Web Compon
 
 [![Interactive lineage gallery and real graph previews](docs/assets/demo-gallery.en.png)](https://lineage.overme.cn/?lang=en)
 
+The demos and JSON Playground share a lineage workbench. Find an asset or field, trace its dependencies, and click a connection to inspect its transformation. Counts describe the loaded graph. [Watch the workflow](./docs/assets/workbench/analysis.webm) · [Production host reference](./examples/production-host-min/README.md)
+
 ## Features
 
 - Table lineage

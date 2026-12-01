@@ -110,3 +110,7 @@ M1 polish ──► M2 production host shell ──► M4 large graph / export
                      ▼
               M5 / M6 on demand
 ```
+
+## Workbench progress
+
+The M2 read-only UI and synthetic root-neighborhood path are implemented in the [production reference](../examples/production-host-min/). The gallery demos and Playground share bilingual host controls. Broader subgraph contracts, fixture coverage and release/exit reviews remain tracked in the M2 backlog.

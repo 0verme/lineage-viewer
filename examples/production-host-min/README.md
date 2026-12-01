@@ -19,5 +19,11 @@ npm run dev
 ```
 
 Open the local Vite URL, then select a node, field, or edge to update the detail panel. In a real
-host, replace `domainGraph` with the host's subgraph fetch and keep the adapter mapping, canvas,
+host, replace `fetchSubgraph` with the host's subgraph fetch and keep the adapter mapping, canvas,
 and event callbacks at the UI boundary.
+
+## Explore the synthetic subgraph
+
+Use the depth selector to compare a truncated neighborhood with the full three-asset fixture. Search for `amount_cents`, inspect the aggregate wire, open its evidence, and use **Root neighborhood** to return. Append `?lang=zh-CN` for Chinese. The example follows the system color scheme.
+
+`src/subgraph.ts` owns `fetchSubgraph(rootId, depth)`. Replace that function when wiring a service. The returned root, requested depth and truncation flag stay in the host. Domain nodes and edges go through the adapter. The React ref delegates search, selection, focus and fit to the element. Within the repository, `npm run dev` also serves this example at `/examples/production-host-min/`.

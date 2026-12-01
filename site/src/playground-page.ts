@@ -1,13 +1,10 @@
+import "./workbench.css";
+import { createWorkbench } from "./workbench.js";
+import { button, checkbox, disclosure } from "./workbench-controls.js";
 import { defineLineageViewer } from "lineage-viewer";
-import type {
-  LineageDiagnostic,
-  LineageGraphData,
-  LineageNode,
-  LineageViewerElement,
-  LineageViewerOptions,
-} from "lineage-viewer";
+import type { LineageDiagnostic, LineageGraphData, LineageViewerElement } from "lineage-viewer";
 
-import { cloneGraph, getLocalizedDemoData } from "./demo-registry.js";
+import { cloneGraph, getLocalizedDemoData, workbenchOptions } from "./demo-registry.js";
 import { append, element, installStyles, link, siteFooter, siteNavigation } from "./dom.js";
 import { parseJson, type JsonParseResult } from "./playground-utils.js";
 import { styles } from "./styles.js";
@@ -23,8 +20,6 @@ if (!app) throw new Error("Playground root is missing.");
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const demos = getLocalizedDemoData(getLanguage());
-type Direction = NonNullable<LineageViewerOptions["direction"]>;
-type HighlightMode = NonNullable<LineageViewerOptions["highlightMode"]>;
 type Source = "demo" | "file" | "manual";
 interface PlaygroundState {
   rawText: string;
@@ -52,7 +47,7 @@ let timer: number | undefined;
 let hasPreview = false;
 
 const shell = element("main");
-shell.className = "shell playground";
+shell.className = "wb-shell playground";
 const header = element("header");
 append(
   header,
@@ -63,12 +58,7 @@ append(
 );
 const heading = element("section");
 heading.className = "playground-heading";
-append(
-  heading,
-  element("p", t("playground")),
-  element("h1", t("playgroundTitle")),
-  element("p", t("playgroundLead")),
-);
+append(heading, element("h1", t("playgroundTitle")));
 if (queryDemoId && !demos.some((demo) => demo.id === queryDemoId)) {
   const notice = element("p", t("unknownDemo"));
   notice.className = "notice";
@@ -121,60 +111,39 @@ append(
 append(editorPanel, toolbar, textarea, parseStatus);
 
 const previewPanel = panel(t("preview"));
-const viewerCard = element("div");
-viewerCard.className = "viewer-card playground-viewer";
 const viewer = document.createElement("lineage-viewer") as LineageViewerElement;
-viewerCard.append(viewer);
+const defaults = viewer.options;
+let pendingSample: typeof initialDemo | undefined = initialDemo;
+const wb = createWorkbench(viewer);
+// Validate candidates offscreen with the same normalization rules as the displayed viewer.
+const validator = document.createElement("lineage-viewer") as LineageViewerElement;
+let validationMode: "lenient" | "strict" = "lenient";
+let rejected: readonly LineageDiagnostic[] = [];
 const previewStatus = element("p", t("previewCurrent"));
 previewStatus.className = "notice";
 previewStatus.setAttribute("aria-live", "polite");
-const controls = element("div");
-controls.className = "controls";
-append(
-  controls,
-  button(t("fitView"), () => viewer.fitView()),
-  button(t("resetView"), () => viewer.resetView()),
-  button(t("clearSelection"), () => viewer.clearSelection()),
-  select(t("direction"), ["LR", "RL", "TB", "BT"], "LR", (value) =>
-    viewer.setOptions({ direction: value as Direction }),
-  ),
-  select(t("highlight"), ["connected", "upstream", "downstream", "none"], "connected", (value) =>
-    viewer.setOptions({ highlightMode: value as HighlightMode }),
-  ),
-  checkbox(t("showEdgeLabels"), false, (checked) => viewer.setOptions({ showEdgeLabels: checked })),
-  checkbox(t("showSelfLoops"), Boolean(initialDemo.viewerOptions?.showSelfLoops), (checked) =>
-    viewer.setOptions({ showSelfLoops: checked }),
-  ),
-  checkbox(t("strict"), false, (checked) => {
-    viewer.setOptions({ validationMode: checked ? "strict" : "lenient" });
+toolbar.append(
+  checkbox(t("strict"), false, (value) => {
+    validationMode = value ? "strict" : "lenient";
     apply();
   }),
 );
-append(previewPanel, controls, viewerCard, previewStatus);
+previewPanel.append(wb.root, previewStatus);
 const layout = element("div");
 layout.className = "playground-layout";
-append(layout, editorPanel, previewPanel);
-
-const diagnosticPanel = panel(t("diagnostics", { count: 0 }));
+layout.append(editorPanel, previewPanel);
 const diagnostics = element("div");
-diagnosticPanel.append(diagnostics);
-const eventPanel = panel(t("events"));
-const events = element("div");
-eventPanel.append(events);
-const nodePanel = panel(t("selectedNode"));
-const nodeDetails = element("p", t("noSelectedNode"));
-nodeDetails.className = "muted";
-nodePanel.append(nodeDetails);
-const details = element("div");
-details.className = "playground-details";
-append(details, diagnosticPanel, eventPanel, nodePanel);
-append(shell, header, heading, layout, details, siteFooter());
+const diagnosticPanel = disclosure(t("diagnostics", { count: 0 }), diagnostics);
+append(shell, header, heading, layout, diagnosticPanel, siteFooter());
 app.append(shell);
 
 function setText(value: string, source: Source): void {
   textarea.value = value;
   state.rawText = value;
+  state.parseResult = null;
+  rejected = [];
   state.source = source;
+  if (source !== "demo") pendingSample = undefined;
   state.revision++;
   schedule();
 }
@@ -184,13 +153,14 @@ function schedule(): void {
   const revision = state.revision;
   timer = window.setTimeout(() => {
     timer = undefined;
-    if (revision === state.revision) apply();
+    if (state.autoRender && revision === state.revision) apply();
   }, 350);
   updatePreviewStatus();
 }
 function apply(): void {
   if (timer !== undefined) window.clearTimeout(timer);
   timer = undefined;
+  rejected = [];
   state.parseResult = parseJson(state.rawText);
   if (state.parseResult === null) {
     parseStatus.textContent = t("inputHint");
@@ -207,7 +177,24 @@ function apply(): void {
     renderDiagnostics();
     return;
   }
+  const options = pendingSample ? workbenchOptions(defaults, pendingSample) : viewer.options;
+  validator.setOptions({ validationMode, showSelfLoops: options.showSelfLoops ?? false });
+  validator.setData(state.parseResult.value as LineageGraphData);
+  if (!validator.data) {
+    rejected = validator.getDiagnostics();
+    if (!rejected.length)
+      rejected = [{ level: "error", code: "INVALID_GRAPH_DATA", message: t("inputHint") }];
+    parseStatus.textContent = rejected[0]?.message ?? t("inputHint");
+    updatePreviewStatus();
+    renderDiagnostics();
+    return;
+  }
+  if (pendingSample) viewer.clearSelection();
+  viewer.setOptions({ ...options, validationMode });
   viewer.setData(state.parseResult.value as LineageGraphData);
+  wb.refresh();
+  if (pendingSample?.id === "lineage-flow") viewer.selectField("raw_orders", "amount");
+  pendingSample = undefined;
   state.appliedRevision = state.revision;
   hasPreview = true;
   parseStatus.textContent = t("parsed");
@@ -217,10 +204,10 @@ function apply(): void {
 function updatePreviewStatus(): void {
   if (!state.rawText.trim()) {
     previewStatus.textContent = hasPreview ? t("lastSuccess") : t("noPreview");
-  } else if (!state.autoRender && state.revision !== state.appliedRevision) {
-    previewStatus.textContent = t("unapplied");
-  } else if (state.parseResult && !state.parseResult.ok) {
+  } else if (rejected.length || (state.parseResult && !state.parseResult.ok)) {
     previewStatus.textContent = t("lastSuccess");
+  } else if (state.revision !== state.appliedRevision) {
+    previewStatus.textContent = t("unapplied");
   } else previewStatus.textContent = t("previewCurrent");
 }
 function transform(spacing?: number): void {
@@ -258,8 +245,8 @@ function resetSample(): void {
   const demo = demos.find((item) => item.id === sample.value);
   if (!demo) return;
   state.selectedDemoId = demo.id;
-  events.replaceChildren();
-  viewer.clearSelection();
+  pendingSample = demo;
+  wb.events.replaceChildren();
   setText(JSON.stringify(cloneGraph(demo.graph), null, 2), "demo");
 }
 textarea.addEventListener("input", () => setText(textarea.value, "manual"));
@@ -271,7 +258,7 @@ textarea.addEventListener("keydown", (event) => {
 });
 auto.addEventListener("change", () => {
   state.autoRender = auto.checked;
-  if (state.autoRender && state.revision !== state.appliedRevision) schedule();
+  if (state.revision !== state.appliedRevision) schedule();
   else updatePreviewStatus();
 });
 sample.addEventListener("change", resetSample);
@@ -292,29 +279,15 @@ async function importFile(): Promise<void> {
     parseStatus.textContent = t("fileError");
   }
 }
-for (const name of [
-  "lineage-ready",
-  "lineage-node-click",
-  "lineage-selection-change",
-  "lineage-error",
-  "lineage-warning",
-] as const) {
-  viewer.addEventListener(name, (event) => {
-    const row = element("div", `${name}: ${safeJson((event as CustomEvent).detail)}`);
-    row.className = "event";
-    events.prepend(row);
-    while (events.children.length > 20) events.lastElementChild?.remove();
-  });
-}
-viewer.addEventListener("lineage-selection-change", (event) =>
-  renderNode(nodeDetails, (event as CustomEvent<{ node: LineageNode | null }>).detail.node),
-);
 function renderDiagnostics(): void {
   diagnostics.replaceChildren();
   if (state.parseResult && !state.parseResult.ok) {
     diagnostics.append(element("div", t("parseError", { message: state.parseResult.message })));
   }
-  const values = viewer.getDiagnostics();
+  const values = rejected.length ? rejected : viewer.getDiagnostics();
+  diagnosticPanel.querySelector("summary")!.textContent = t("diagnostics", {
+    count: values.length + Number(Boolean(state.parseResult && !state.parseResult.ok)),
+  });
   if (!values.length && (!state.parseResult || state.parseResult.ok))
     diagnostics.append(element("p", t("viewerDiagnostics")));
   for (const item of values) renderDiagnostic(item);
@@ -324,71 +297,15 @@ function renderDiagnostic(item: LineageDiagnostic): void {
   row.className = `diagnostic ${item.level}`;
   diagnostics.append(row);
 }
-function renderNode(target: HTMLElement, node: LineageNode | null): void {
-  target.replaceChildren();
-  if (!node) return void (target.textContent = t("noSelectedNode"));
-  for (const [key, value] of [
-    [t("id"), node.id],
-    [t("label"), node.label],
-    [t("metadata"), JSON.stringify(node.metadata ?? {})],
-  ]) {
-    const row = element("div");
-    row.className = "detail";
-    append(row, element("strong", key), element("span", value));
-    target.append(row);
-  }
-}
 function panel(title: string): HTMLElement {
   const value = element("section");
   value.className = "panel";
   value.append(element("h2", title));
   return value;
 }
-function button(text: string, listener: () => void): HTMLButtonElement {
-  const value = element("button", text);
-  value.type = "button";
-  value.addEventListener("click", listener);
-  return value;
-}
 function labelWith(text: string, input: HTMLInputElement): HTMLLabelElement {
   const value = element("label");
   append(value, input, text);
   return value;
-}
-function checkbox(
-  text: string,
-  checked: boolean,
-  listener: (value: boolean) => void,
-): HTMLLabelElement {
-  const input = element("input");
-  input.type = "checkbox";
-  input.checked = checked;
-  input.addEventListener("change", () => listener(input.checked));
-  return labelWith(text, input);
-}
-function select(
-  text: string,
-  values: readonly string[],
-  initial: string,
-  listener: (value: string) => void,
-): HTMLLabelElement {
-  const input = element("select");
-  for (const value of values) {
-    const option = element("option", value);
-    option.value = value;
-    option.selected = value === initial;
-    input.append(option);
-  }
-  input.addEventListener("change", () => listener(input.value));
-  const label = element("label", text);
-  label.append(input);
-  return label;
-}
-function safeJson(value: unknown): string {
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return "[unserializable detail]";
-  }
 }
 apply();

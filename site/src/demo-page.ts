@@ -39,7 +39,8 @@ if (!demo) {
 function render(current: LineageDemoDefinition): void {
   document.title = `${current.title} — ${t("titleDemo")}`;
   const shell = element("div");
-  shell.className = "shell";
+  const flowDemo = current.id === "lineage-flow";
+  shell.className = flowDemo ? "shell flow-demo" : "shell";
   const header = element("header");
   append(
     header,
@@ -56,21 +57,43 @@ function render(current: LineageDemoDefinition): void {
   );
   const viewer = document.createElement("lineage-viewer") as LineageViewerElement;
   viewer.data = cloneGraph(current.graph);
-  viewer.setOptions({ fitOnLoad: true, ...current.viewerOptions });
+  viewer.setOptions({
+    fitOnLoad: true,
+    ...current.viewerOptions,
+    ...(flowDemo && matchMedia("(max-width: 600px)").matches
+      ? { direction: "TB", nodeGap: 18, layerGap: 66 }
+      : {}),
+  });
   const controls = element("section");
   controls.className = "controls panel";
   const setOptions = (options: Partial<LineageViewerOptions>) => {
     viewer.setOptions(options);
     directionSummary.textContent = `${t("direction")}: ${viewer.options.direction}`;
+    if (flowDemo) updateReplay();
     queueMicrotask(refreshDiagnostics);
   };
-  const directionSummary = element("span", `${t("direction")}: LR`);
+  const directionSummary = element("span", `${t("direction")}: ${viewer.options.direction}`);
+  const highlight = select(
+    t("highlight"),
+    ["connected", "both", "upstream", "downstream", "none"],
+    current.viewerOptions?.highlightMode ?? "connected",
+    (v) => setOptions({ highlightMode: v as NonNullable<LineageViewerOptions["highlightMode"]> }),
+    flowDemo
+      ? [
+          t("connectedTrace"),
+          t("bothTrace"),
+          t("upstreamTrace"),
+          t("downstreamTrace"),
+          t("noneTrace"),
+        ]
+      : undefined,
+  );
   append(
     controls,
     button(t("fitView"), () => viewer.fitView()),
     button(t("resetView"), () => viewer.resetView()),
     button(t("clearSelection"), () => viewer.clearSelection()),
-    select(t("direction"), ["LR", "RL", "TB", "BT"], "LR", (v) =>
+    select(t("direction"), ["LR", "RL", "TB", "BT"], viewer.options.direction, (v) =>
       setOptions({ direction: v as NonNullable<LineageViewerOptions["direction"]> }),
     ),
     select(
@@ -79,12 +102,7 @@ function render(current: LineageDemoDefinition): void {
       current.viewerOptions?.viewMode ?? "mixed",
       (v) => setOptions({ viewMode: v as NonNullable<LineageViewerOptions["viewMode"]> }),
     ),
-    select(
-      t("highlight"),
-      ["connected", "both", "upstream", "downstream", "none"],
-      current.viewerOptions?.highlightMode ?? "connected",
-      (v) => setOptions({ highlightMode: v as NonNullable<LineageViewerOptions["highlightMode"]> }),
-    ),
+    highlight,
     checkbox(t("showEdgeLabels"), Boolean(current.viewerOptions?.showEdgeLabels), (v) =>
       setOptions({ showEdgeLabels: v }),
     ),
@@ -92,14 +110,36 @@ function render(current: LineageDemoDefinition): void {
       setOptions({ showSelfLoops: v }),
     ),
   );
-  if (current.id === "lineage-flow")
-    controls.append(
+  const replay = button(t("replayTrace"), () => viewer.replayFlowAnimation());
+  const updateReplay = () => {
+    replay.disabled =
+      viewer.options.flowAnimation === "off" ||
+      viewer.options.highlightMode === "none" ||
+      (!viewer.selectedField && !viewer.selectedNodeId);
+  };
+  if (flowDemo) {
+    const transport = element("div");
+    transport.className = "flow-transport";
+    replay.className = "primary";
+    transport.append(
+      replay,
+      highlight,
+      select(
+        t("flightStyle"),
+        ["flight", "particle"],
+        "flight",
+        (v) => setOptions({ flowAnimationStyle: v === "flight" ? "flight" : "particle" }),
+        [t("magpie"), t("particle")],
+      ),
       checkbox(
         t("flowAnimation"),
         current.viewerOptions?.flowAnimation === "selection",
         (enabled) => setOptions({ flowAnimation: enabled ? "selection" : "off" }),
       ),
     );
+    controls.prepend(transport);
+    viewer.addEventListener("lineage-selection-change", updateReplay);
+  }
   const card = element("div");
   card.className = "viewer-card demo-viewer";
   card.append(viewer);
@@ -202,6 +242,7 @@ function render(current: LineageDemoDefinition): void {
     selected.textContent = `${detail.source.label} → ${detail.target.label}`;
     renderEdgeDetail(nodeContent, detail);
   });
+  if (flowDemo) viewer.selectField("raw_orders", "amount");
   queueMicrotask(refreshDiagnostics);
 }
 function button(text: string, listener: () => void): HTMLButtonElement {
@@ -215,11 +256,12 @@ function select(
   values: readonly string[],
   initial: string,
   listener: (value: string) => void,
+  captions: readonly string[] = values,
 ): HTMLLabelElement {
   const result = element("label", label);
   const input = element("select");
-  for (const value of values) {
-    const option = element("option", value);
+  for (const [index, value] of values.entries()) {
+    const option = element("option", captions[index]);
     option.value = value;
     option.selected = value === initial;
     input.append(option);

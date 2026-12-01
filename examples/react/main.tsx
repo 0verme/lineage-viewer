@@ -25,7 +25,12 @@ function App() {
     if (!host) return;
 
     const viewer = document.createElement("lineage-viewer") as LineageViewerElement;
-    viewer.options = { fitOnLoad: true, direction: "LR" };
+    viewer.options = {
+      fitOnLoad: true,
+      direction: "LR",
+      flowAnimation: "selection",
+      flowAnimationStyle: "flight",
+    };
     viewer.data = data;
     host.append(viewer);
 

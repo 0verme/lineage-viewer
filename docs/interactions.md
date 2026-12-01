@@ -22,6 +22,8 @@ Clicking an edge emits `lineage-edge-click`. Its detail includes normalized sour
 locations plus `transformType` and `expression`, so applications can render transformation
 details without looking the edge up again.
 
+With flight enabled, the first arrival at a table or mapped field releases its next legs. Each oriented edge departs once, including at joins and cycles. `replayFlowAnimation()` restarts the trace without emitting a selection change. Calling `selectNode` or `selectField` again with the same selection keeps its existing behavior.
+
 ## Search
 
 `search()` matches table/field IDs and labels without case sensitivity. A `dataType` filter is an exact case-insensitive field filter. Search highlighting is separate from selection, so searching does not discard the current selection.

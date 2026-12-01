@@ -279,6 +279,12 @@ function flowAnimationGraph(): LineageGraphData {
         ],
       },
       {
+        id: "order_returns",
+        label: "ORDER_RETURNS",
+        subtitle: "Refunded orders",
+        fields: [{ id: "refund_amount", dataType: "decimal" }],
+      },
+      {
         id: "raw_customers",
         label: "RAW_CUSTOMERS",
         subtitle: "Customer source",
@@ -292,6 +298,7 @@ function flowAnimationGraph(): LineageGraphData {
           { id: "order_id", dataType: "bigint" },
           { id: "customer_id", dataType: "bigint" },
           { id: "revenue", dataType: "decimal" },
+          { id: "refunds", dataType: "decimal" },
         ],
       },
       {
@@ -327,6 +334,24 @@ function flowAnimationGraph(): LineageGraphData {
         target: "fact_sales",
         sourceField: "net_amount",
         targetField: "revenue",
+      },
+      {
+        source: "raw_orders",
+        sourceField: "amount",
+        target: "order_returns",
+        targetField: "refund_amount",
+      },
+      {
+        source: "order_returns",
+        sourceField: "refund_amount",
+        target: "fact_sales",
+        targetField: "refunds",
+      },
+      {
+        source: "fact_sales",
+        sourceField: "refunds",
+        target: "sales_dashboard",
+        targetField: "total_revenue",
       },
       {
         source: "raw_customers",
@@ -467,12 +492,14 @@ export const demos: readonly LineageDemoDefinition[] = [
     title: "Lineage Flow animation",
     summary: "Follow selected table and field lineage in either direction.",
     description:
-      "Enable selection flow, choose upstream or downstream, then select a table or field. Particles explain lineage relationships; they do not indicate live job execution.",
+      "Follow an order amount through sales and refunds to the dashboard. Select a table or field to trace its connections. This animation explains lineage, not live job activity or transfer speed.",
     tags: ["motion", "upstream", "downstream"],
     viewerOptions: {
       viewMode: "mixed",
       highlightMode: "downstream",
       flowAnimation: "selection",
+      flowAnimationStyle: "flight",
+      layerGap: 116,
     },
     graph: flowAnimationGraph(),
   },
@@ -645,7 +672,7 @@ const chineseDemoText: Record<
     title: "Lineage Flow 动态追踪",
     summary: "沿上游或下游方向查看选中的表级与字段级血缘。",
     description:
-      "开启选中路径动效，选择上游或下游，再点击表或字段。粒子仅用于说明血缘关系，不代表实时作业执行状态。",
+      "跟随一笔订单金额，沿销售和退款两条路径追踪到看板。点击表或字段可更换追踪起点。动效仅用于解释血缘关系，不代表实时作业状态或传输速度。",
     tags: ["动态血缘", "上游", "下游"],
   },
   "mixed-lineage": {
@@ -697,6 +724,7 @@ const chineseNames: Record<string, [string, string]> = {
   stg_orders: ["STG_订单", "清洗后的订单"],
   raw_customers: ["RAW_客户", "客户来源"],
   fact_sales: ["FACT_销售", "关联后的销售明细"],
+  order_returns: ["订单退款", "已退款订单"],
   sales_dashboard: ["SALES_看板", "业务销售看板"],
   dwd_orders: ["DWD_订单明细", "标准订单明细"],
   dws_trade: ["DWS_交易汇总", "交易主题汇总"],

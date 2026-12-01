@@ -1,141 +1,42 @@
-import type { NormalizedLineageGraph } from "../graph/types.js";
-import { fieldReferenceKey, traverseFieldLineage } from "../interactions/field-traversal.js";
-import type { FieldReference } from "../interactions/field-traversal.js";
+import type { FlowAnimationStyle } from "../public-api/options.js";
+import { createFlier } from "./flight-carrier.js";
+import { flightPose, measureFlightPath, pointAt, type FlightGeometry } from "./flight-geometry.js";
+import {
+  FlightQueue,
+  MAX_FLIERS,
+  isFlowWithinPathLimit,
+  type DirectedFlowEdge,
+} from "./flight-plan.js";
 import { createSvgElement } from "./svg-dom.js";
 
-export const MAX_FLOW_PATHS = 48;
-export const MAX_FLOW_PARTICLES = 48;
-const PARTICLE_DURATION_MS = 1_800;
-const PARTICLE_STAGGER_MS = 16;
-
-type HighlightMode = "connected" | "both" | "upstream" | "downstream" | "none";
-export type FlowDirection = "forward" | "reverse";
-
-export interface DirectedFlowEdge {
-  readonly key: string;
-  readonly direction: FlowDirection;
-}
+export {
+  getDirectedFlowEdges,
+  isFlowWithinPathLimit,
+  MAX_FLOW_PATHS,
+  MAX_FLOW_PARTICLES,
+  type DirectedFlowEdge,
+  type FlowDirection,
+} from "./flight-plan.js";
 
 interface FlowPath extends DirectedFlowEdge {
   readonly path: SVGPathElement;
 }
-interface ActiveParticle {
-  readonly circle: SVGCircleElement;
-  readonly path: SVGPathElement;
-  readonly length: number;
-  readonly direction: FlowDirection;
-  readonly delay: number;
+interface MeasuredLeg extends FlowPath {
+  readonly geometry: FlightGeometry;
+}
+interface ActiveLeg {
+  readonly leg: MeasuredLeg;
+  readonly carrier: SVGGElement | SVGCircleElement;
+  readonly start: number;
+  readonly duration: number;
+  readonly mirror: number;
 }
 
-/** Build a cycle-safe walk from the selected table or field. */
-export function getDirectedFlowEdges(
-  graph: NormalizedLineageGraph | null,
-  selectedNodeId: string | null,
-  selectedField: FieldReference | null,
-  mode: HighlightMode,
-): readonly DirectedFlowEdge[] {
-  if (graph === null || mode === "none") return [];
-  const traversalMode = mode === "connected" ? "both" : mode;
-  if (selectedField !== null) return walkFieldEdges(graph, selectedField, traversalMode);
-  if (selectedNodeId === null || !graph.nodeById.has(selectedNodeId)) return [];
-  return walkNodeEdges(graph, selectedNodeId, traversalMode);
-}
-
-export function isFlowWithinPathLimit(edges: readonly DirectedFlowEdge[]): boolean {
-  return edges.length <= MAX_FLOW_PATHS && edges.length <= MAX_FLOW_PARTICLES;
-}
-
-function walkNodeEdges(
-  graph: NormalizedLineageGraph,
-  start: string,
-  mode: Exclude<HighlightMode, "none" | "connected">,
-): readonly DirectedFlowEdge[] {
-  const queue = [start];
-  const visitedNodes = new Set([start]);
-  const visitedEdges = new Set<string>();
-  const result: DirectedFlowEdge[] = [];
-  const follow = (edge: NormalizedLineageGraph["edges"][number], direction: FlowDirection) => {
-    if (visitedEdges.has(edge.key)) return;
-    visitedEdges.add(edge.key);
-    result.push({ key: edge.key, direction });
-    const next = direction === "forward" ? edge.target : edge.source;
-    if (!visitedNodes.has(next)) {
-      visitedNodes.add(next);
-      queue.push(next);
-    }
-  };
-
-  for (let index = 0; index < queue.length; index += 1) {
-    const current = queue[index]!;
-    if (mode !== "upstream")
-      for (const edge of graph.outgoingByNodeId.get(current) ?? []) follow(edge, "forward");
-    if (mode !== "downstream")
-      for (const edge of graph.incomingByNodeId.get(current) ?? []) follow(edge, "reverse");
-  }
-  return result;
-}
-
-function walkFieldEdges(
-  graph: NormalizedLineageGraph,
-  start: FieldReference,
-  mode: Exclude<HighlightMode, "none" | "connected">,
-): readonly DirectedFlowEdge[] {
-  const traversal = traverseFieldLineage(graph, start, mode);
-  if (traversal.edgeKeys.size === 0) return [];
-  const incoming = new Map<string, NormalizedLineageGraph["edges"][number][]>();
-  const outgoing = new Map<string, NormalizedLineageGraph["edges"][number][]>();
-  for (const edge of graph.edges) {
-    if (
-      !traversal.edgeKeys.has(edge.key) ||
-      edge.sourceField === undefined ||
-      edge.targetField === undefined
-    )
-      continue;
-    append(outgoing, fieldReferenceKey({ nodeId: edge.source, fieldId: edge.sourceField }), edge);
-    append(incoming, fieldReferenceKey({ nodeId: edge.target, fieldId: edge.targetField }), edge);
-  }
-
-  const startKey = fieldReferenceKey(start);
-  const queue = [startKey];
-  const visitedFields = new Set([startKey]);
-  const visitedEdges = new Set<string>();
-  const result: DirectedFlowEdge[] = [];
-  const follow = (edge: NormalizedLineageGraph["edges"][number], direction: FlowDirection) => {
-    if (visitedEdges.has(edge.key)) return;
-    visitedEdges.add(edge.key);
-    result.push({ key: edge.key, direction });
-    const next = fieldReferenceKey(
-      direction === "forward"
-        ? { nodeId: edge.target, fieldId: edge.targetField! }
-        : { nodeId: edge.source, fieldId: edge.sourceField! },
-    );
-    if (!visitedFields.has(next)) {
-      visitedFields.add(next);
-      queue.push(next);
-    }
-  };
-
-  for (let index = 0; index < queue.length; index += 1) {
-    const current = queue[index]!;
-    if (mode !== "upstream")
-      for (const edge of outgoing.get(current) ?? []) follow(edge, "forward");
-    if (mode !== "downstream")
-      for (const edge of incoming.get(current) ?? []) follow(edge, "reverse");
-  }
-  return result;
-}
-
-function append<K, V>(map: Map<K, V[]>, key: K, value: V): void {
-  const values = map.get(key);
-  if (values) values.push(value);
-  else map.set(key, [value]);
-}
-
-/** Plays one finite, non-interactive particle pass over the renderer's existing edge paths. */
 export class FlowMotionController {
   private readonly particlesLayer: SVGGElement;
-  private readonly activePaths = new Set<SVGPathElement>();
-  private particles: ActiveParticle[] = [];
+  private readonly waiting = new Set<SVGPathElement>();
+  private queue: FlightQueue<MeasuredLeg> | null = null;
+  private active: ActiveLeg[] = [];
   private frameId: number | null = null;
   private startTime: number | null = null;
   private mediaQuery: MediaQueryList | null = null;
@@ -150,7 +51,7 @@ export class FlowMotionController {
     parent.append(this.particlesLayer);
   }
 
-  play(paths: readonly FlowPath[]): void {
+  play(paths: readonly FlowPath[], style: FlowAnimationStyle): void {
     this.stop();
     if (
       this.destroyed ||
@@ -162,37 +63,28 @@ export class FlowMotionController {
     )
       return;
 
-    const validPaths: Array<{ path: SVGPathElement; direction: FlowDirection; length: number }> =
-      [];
+    const legs: MeasuredLeg[] = [];
     for (const item of paths) {
-      try {
-        const length = item.path.getTotalLength();
-        if (Number.isFinite(length) && length > 0)
-          validPaths.push({ path: item.path, direction: item.direction, length });
-      } catch {
-        // Unsupported or malformed SVG path geometry falls back to static highlighting.
-      }
+      const geometry = measureFlightPath(item.path);
+      // A broken leg cannot hand a packet to its successor.
+      if (!geometry) return;
+      legs.push({ ...item, geometry });
     }
-    if (validPaths.length === 0) return;
-
-    validPaths.forEach((item, index) => {
-      item.path.setAttribute("data-flowing", "");
-      this.activePaths.add(item.path);
-      const circle = createSvgElement("circle");
-      circle.setAttribute("class", "flow-particle");
-      circle.setAttribute("r", "4");
-      circle.setAttribute("opacity", "0");
-      circle.setAttribute("data-flow-edge-key", item.path.dataset["edgeKey"] ?? "");
-      circle.setAttribute("data-flow-direction", item.direction);
-      this.particlesLayer.append(circle);
-      this.particles.push({
-        circle,
-        path: item.path,
-        length: item.length,
-        direction: item.direction,
-        delay: index * PARTICLE_STAGGER_MS,
+    if (style === "flight") {
+      for (const { path } of legs) {
+        path.setAttribute("data-flight-pending", "");
+        this.waiting.add(path);
+      }
+      this.queue = new FlightQueue(legs);
+      this.launchReady(0);
+    } else {
+      legs.forEach((leg, index) => {
+        const circle = createSvgElement("circle");
+        circle.setAttribute("class", "flow-particle");
+        circle.setAttribute("r", "4");
+        this.launch(leg, circle, index * 16, 1800);
       });
-    });
+    }
     this.listenForEnvironmentChanges();
     this.frameId = globalThis.requestAnimationFrame(this.animate);
   }
@@ -202,9 +94,11 @@ export class FlowMotionController {
       globalThis.cancelAnimationFrame(this.frameId);
     this.frameId = null;
     this.startTime = null;
-    for (const path of this.activePaths) path.removeAttribute("data-flowing");
-    this.activePaths.clear();
-    this.particles = [];
+    for (const { leg } of this.active) leg.path.removeAttribute("data-flowing");
+    this.active = [];
+    this.queue = null;
+    for (const path of this.waiting) path.removeAttribute("data-flight-pending");
+    this.waiting.clear();
     this.particlesLayer.replaceChildren();
     this.stopListeningForEnvironmentChanges();
   }
@@ -216,39 +110,66 @@ export class FlowMotionController {
     this.destroyed = true;
   }
 
+  private launch(
+    leg: MeasuredLeg,
+    carrier: ActiveLeg["carrier"],
+    start: number,
+    duration: number,
+  ): void {
+    if (this.waiting.delete(leg.path)) leg.path.removeAttribute("data-flight-pending");
+    leg.path.setAttribute("data-flowing", this.queue ? "flight" : "");
+    carrier.setAttribute("opacity", "0");
+    carrier.dataset["flowEdgeKey"] = leg.key;
+    carrier.dataset["flowDirection"] = leg.direction;
+    this.particlesLayer.append(carrier);
+    // Keep the back uppermost on leftward legs. Fix roll for the whole leg so a
+    // near-vertical tangent or a self-loop can turn without a mid-flight flip.
+    const points = leg.geometry.points;
+    const dx = points[points.length - 1]!.x - points[0]!.x;
+    const mirror = (leg.direction === "reverse" ? -dx : dx) < 0 ? -1 : 1;
+    this.active.push({ leg, carrier, start, duration, mirror });
+  }
+
+  private launchReady(elapsed: number): void {
+    while (this.active.length < MAX_FLIERS) {
+      const leg = this.queue?.depart();
+      if (!leg) break;
+      const duration = Math.max(820, Math.min(1480, 500 + leg.geometry.length * 3));
+      this.launch(leg, createFlier(), elapsed, duration);
+    }
+  }
+
   private readonly animate = (timestamp: number): void => {
     this.frameId = null;
-    if (this.destroyed) return;
     this.startTime ??= timestamp;
     const elapsed = timestamp - this.startTime;
-    let unfinished = false;
-    for (const particle of this.particles) {
-      const localTime = elapsed - particle.delay;
-      if (localTime < 0) {
-        unfinished = true;
+    for (let i = this.active.length - 1; i >= 0; i--) {
+      const { leg, carrier, start, duration, mirror } = this.active[i]!;
+      const progress = (elapsed - start) / duration;
+      if (progress < 0) continue;
+      if (progress >= 1) {
+        carrier.remove();
+        leg.path.removeAttribute("data-flowing");
+        this.active.splice(i, 1);
+        this.queue?.arrive(leg.to);
         continue;
       }
-      if (localTime >= PARTICLE_DURATION_MS) continue;
-      unfinished = true;
-      const progress = localTime / PARTICLE_DURATION_MS;
-      const distance =
-        particle.length * (particle.direction === "forward" ? progress : 1 - progress);
-      try {
-        const point = particle.path.getPointAtLength(distance);
-        particle.circle.setAttribute("cx", String(point.x));
-        particle.circle.setAttribute("cy", String(point.y));
-        const fade = Math.min(1, progress * 8, (1 - progress) * 8);
-        particle.circle.setAttribute("opacity", String(Math.max(0, fade)));
-      } catch {
-        particle.circle.setAttribute("opacity", "0");
+      const reverse = leg.direction === "reverse";
+      if (this.queue) {
+        const { x, y, heading } = flightPose(leg.geometry, progress, reverse);
+        carrier.setAttribute(
+          "transform",
+          `translate(${x} ${y}) rotate(${heading}) scale(1 ${mirror})`,
+        );
+      } else {
+        const { x, y } = pointAt(leg.geometry, reverse ? 1 - progress : progress);
+        carrier.setAttribute("cx", String(x));
+        carrier.setAttribute("cy", String(y));
       }
+      carrier.setAttribute("opacity", String(Math.min(1, progress * 8, (1 - progress) * 8)));
     }
-    if (!unfinished) {
-      this.stop();
-      return;
-    }
-    if (typeof globalThis.requestAnimationFrame === "function")
-      this.frameId = globalThis.requestAnimationFrame(this.animate);
+    if (this.queue) this.launchReady(elapsed);
+    if (this.active.length) this.frameId = globalThis.requestAnimationFrame(this.animate);
     else this.stop();
   };
 

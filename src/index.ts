@@ -27,6 +27,7 @@ export type {
   LineageViewerEventName,
   LineageViewerEventDetailMap,
   FlowAnimationMode,
+  FlowAnimationStyle,
   LineageViewerOptions,
   LineageViewMode,
 } from "./public-api/index.js";

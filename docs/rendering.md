@@ -14,4 +14,10 @@ Before layout, the view projection selects visible relations:
 
 The SVG renderer updates selection and search attributes without rebuilding graph data. Internal attributes such as `data-selected`, `data-highlighted`, `data-search-match`, and dimming flags are implementation details, not public DOM API.
 
+## Selection flight
+
+The motion controller uses the visible graph’s table adjacency or field-mapping index to orient each edge outward from the selection. The walk stops at the 49th edge. Eligible traces use a queue of departures keyed by the exact table or field, with three concurrent birds and one animation frame callback per viewer. The first arrival unlocks that vertex once. A later arrival at a join still flies its own leg.
+
+The packet follows the rendered path by arc length. Positions and tangents interpolate cached samples spaced about six SVG units apart, up to 257 per edge. A changed path `d` invalidates its samples. A bird’s roll stays consistent through vertical tangents. Its wingbeat pivots at the shoulder and its packet eases into each port. Labels and nodes paint above the non-interactive carrier layer. Pending, flying and settled edges use the existing highlight, flow and background theme colors. Wing nodes and the frame callback are released when the pass ends.
+
 There is no obstacle avoidance, node dragging, editable connection routing, or virtualized field list.

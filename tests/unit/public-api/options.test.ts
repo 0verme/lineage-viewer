@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FlowAnimationMode, LineageViewMode } from "../../../src/index.js";
+import type { FlowAnimationMode, FlowAnimationStyle, LineageViewMode } from "../../../src/index.js";
 import { defaultLineageViewerOptions, resolveOptions } from "../../../src/public-api/options.js";
 
 describe("view mode options", () => {
@@ -16,6 +16,16 @@ describe("view mode options", () => {
     expect(
       resolveOptions(defaultLineageViewerOptions, { flowAnimation: "always" }).flowAnimation,
     ).toBe("off");
+  });
+
+  it("preserves classic motion unless a host chooses flight", () => {
+    expect(defaultLineageViewerOptions.flowAnimationStyle).toBe("particle");
+    const style: FlowAnimationStyle = "flight";
+    const flight = resolveOptions(defaultLineageViewerOptions, { flowAnimationStyle: style });
+    expect(flight.flowAnimation).toBe("off");
+    expect(resolveOptions(flight, { flowAnimationStyle: "invalid" }).flowAnimationStyle).toBe(
+      style,
+    );
   });
 
   it("accepts every public mode and ignores invalid values", () => {

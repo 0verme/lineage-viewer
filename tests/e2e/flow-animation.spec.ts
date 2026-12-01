@@ -336,6 +336,8 @@ test("Lineage Flow demo exposes both directions and works at mobile width", asyn
 }, testInfo) => {
   await page.goto("/site/demo.html?id=lineage-flow&lang=en");
   await expect(page.getByLabel("Animate selected lineage paths")).toBeChecked();
+  await expect(page.getByLabel("Motion style")).toHaveValue("flight");
+  await page.getByLabel("Motion style").selectOption("particle");
   const viewer = page.locator(".demo-viewer lineage-viewer");
   await page.getByLabel("Highlight").selectOption("upstream");
   await viewer

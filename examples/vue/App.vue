@@ -11,7 +11,12 @@ onMounted(() => {
   if (!host.value) return;
 
   viewer = document.createElement("lineage-viewer") as LineageViewerElement;
-  viewer.options = { fitOnLoad: true, direction: "LR" };
+  viewer.options = {
+    fitOnLoad: true,
+    direction: "LR",
+    flowAnimation: "selection",
+    flowAnimationStyle: "flight",
+  };
   viewer.data = {
     schemaVersion: "1.0",
     nodes: [

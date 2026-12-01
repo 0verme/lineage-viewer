@@ -3,6 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      lineage-viewer {
+        height: 65vh;
+        min-height: 320px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+        }
+        lineage-viewer {
+          --lineage-background: #101722;
+          --lineage-node-background: #1c2836;
+          --lineage-node-text: #e5eef5;
+          --lineage-node-subtitle: #a5b4c4;
+          --lineage-node-border: #485767;
+          --lineage-edge-color: #8093a4;
+          --lineage-edge-highlight-color: #83b4ce;
+          --lineage-node-selected-border: #83b4ce;
+          --lineage-node-selected-shadow: #486178;
+          --lineage-flow-color: #ffc17c;
+          --lineage-field-text: #d7e2ee;
+          --lineage-field-type: #b3c0ce;
+          --lineage-field-highlight-background: #233d50;
+          --lineage-field-border: #374652;
+        }
+      }
+    </style>
     <title>lineage-viewer Phase 5 preview</title>
   </head>
   <body>
@@ -13,6 +40,7 @@
         <button data-action="fit">Fit view</button><button data-action="reset">Reset view</button
         ><button data-action="focus">Focus DWD_ORDER</button
         ><button data-action="clear">Clear selection</button>
+        <label><input type="checkbox" data-action="flight" /> Animate lineage flight</label>
         <label
           >Highlight
           <select data-action="highlight">

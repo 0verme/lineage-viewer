@@ -67,7 +67,7 @@ export function traverseFieldLineage(
   return result;
 }
 
-function getFieldTraversalIndex(graph: NormalizedLineageGraph): FieldTraversalIndex {
+export function getFieldTraversalIndex(graph: NormalizedLineageGraph): FieldTraversalIndex {
   const cached = indexes.get(graph);
   if (cached !== undefined) return cached;
   const fieldKeys = new Set<string>();

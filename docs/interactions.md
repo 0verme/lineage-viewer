@@ -34,3 +34,11 @@ names, and data types, returns `{ nodeId, fieldId, label }`, and focuses the fir
 In `table` mode, a matching field highlights its owning table even though field rows are hidden. In `column` and `mixed` modes, matching rows are also marked. `clearSearch()` removes all search attributes and results.
 
 There is no node drag, edge editing, multi-select, keyboard navigation, minimap, pinch zoom, or export.
+
+## Host analysis and search
+
+The workbench uses `search(query, { dataType })` for table/field labels and IDs and the exact, case-insensitive type filter. Arrow keys move the active result. Enter selects it and Escape clears the query and search highlighting. Choosing a field in table view switches to mixed mode. Search navigation uses selection-only highlighting so keystrokes and result activation do not replay a path. Choose a traversal direction to highlight it and play enabled motion.
+
+A node summary counts distinct other assets reachable upstream or downstream over all normalized, loaded relationships. A field summary follows explicit field mappings using the pair (asset ID, field ID) as identity. Each direction is traversed independently. Direct means shortest distance one, indirect means distance two or more. A cycle never counts the starting asset/field, and parallel edges and converging paths do not multiply destinations. The status strip counts actual normalized relationships, including parallel mappings with distinct identities. Projection changes the drawing; the scope label refers to the loaded graph.
+
+Click a wire to inspect its event payload. In table projection a derived relationship has asset endpoints. Open a field mapping in column or mixed view to inspect its expression. Endpoint links select and focus the corresponding asset or field. Metadata and recent events open on demand.

@@ -20,6 +20,20 @@ export interface LineageDemoDefinition {
   readonly featured?: boolean;
 }
 
+export function workbenchOptions(
+  defaults: LineageViewerOptions,
+  demo: LineageDemoDefinition,
+): LineageViewerOptions {
+  return {
+    ...defaults,
+    flowAnimationStyle: "flight",
+    ...demo.viewerOptions,
+    ...(matchMedia("(max-width:600px)").matches
+      ? { direction: "TB", nodeGap: 18, layerGap: 66 }
+      : {}),
+  };
+}
+
 const node = (
   id: string,
   layer: string,

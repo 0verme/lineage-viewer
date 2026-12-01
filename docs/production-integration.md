@@ -71,3 +71,9 @@ const rootNeighborhood = getRootNeighborhoodNodeIds(domainGraph);
 
 The host can keep its own controls and call `fitView`, `fitNodes`, `zoomBy`, and focus methods
 through the component ref.
+
+## Read-only host reference
+
+Run the [standalone React example](../examples/production-host-min/README.md). The synthetic `fetchSubgraph(rootId, depth)` in [subgraph.ts](../examples/production-host-min/src/subgraph.ts) returns `rootId`, `depth`, `truncated`, domain nodes and domain edges. At depth one the orders neighborhood contains two assets. At depth two it also contains the report. The host shows the scope before the viewer and fits the root and its immediate neighbors after loading. Replace that function with your own data source and preserve the response boundary.
+
+The adapter maps node kinds and keeps supplied evidence in edge metadata. The example promotes its own aggregate expression to the viewer's expression field. Its own toolbar searches with the element returned by the React ref. It consumes node, field and relationship payloads for details and navigation. The workbench's optional styles and its path-summary presentation remain host code. For direction, field identity and counting rules see [Interactions](./interactions.md#host-analysis-and-search).

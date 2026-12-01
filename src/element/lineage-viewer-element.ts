@@ -8,6 +8,7 @@ import type {
   SceneBounds,
   ViewportFitOptions,
   ViewportSize,
+  ViewportTransform,
 } from "../interactions/viewport-types.js";
 import { unionBounds } from "../interactions/viewport-math.js";
 import {
@@ -160,6 +161,9 @@ export class LineageViewerElement extends ElementBase {
   getDiagnostics(): readonly LineageDiagnostic[] {
     return [...this.diagnostics];
   }
+  getViewportTransform(): ViewportTransform | null {
+    return this.viewport?.getTransform() ?? null;
+  }
   fitView(): void {
     if (this.state !== "destroyed") this.viewport?.fit();
   }
@@ -268,9 +272,16 @@ export class LineageViewerElement extends ElementBase {
     container.className = "root";
     this.root.append(style, container);
     this.renderer = new SvgRenderer(this.root);
-    this.viewport = new ViewportController((transform) =>
-      this.renderer?.setViewportTransform(transform),
-    );
+    this.viewport = new ViewportController((transform) => {
+      this.renderer?.setViewportTransform(transform);
+      this.dispatchEvent(
+        new CustomEvent<ViewportTransform>("lineage-viewport-change", {
+          detail: { ...transform },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    });
     this.renderer.svg.addEventListener("wheel", this.onWheel, { passive: false });
     this.renderer.svg.addEventListener("pointerdown", this.onPointerDown);
     this.renderer.svg.addEventListener("pointermove", this.onPointerMove);

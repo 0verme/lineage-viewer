@@ -12,6 +12,8 @@ lineage-viewer 是一个轻量、无框架依赖、可嵌入的数据血缘查�
 
 [![官网精选喜鹊追溯与案例缩略图](docs/assets/demo-gallery.png)](https://lineage.overme.cn/)
 
+独立 Demo 和 JSON Playground 共用血缘分析工作台。可按表名、字段名、ID 和类型定位资产，沿真实方向追溯，在连线上查看转换表达式。路径统计仅覆盖已加载图谱。[操作录屏](./docs/assets/workbench/analysis.webm) · [生产宿主参考](./examples/production-host-min/README.md)
+
 ## Features
 
 - Table lineage

@@ -20,7 +20,7 @@ The `lineage-flow` demo opens on the order amount field. Trace it through sales 
 
 ## Interaction
 
-Each stable URL has the form `demo.html?id=<demo-id>`. The detail page exposes the public fit, reset, selection, direction, highlight, edge-label and self-loop controls. It also shows safe node details, bounded in-memory event history, public diagnostics, and formatted read-only JSON with Clipboard API feedback. Unknown IDs show a static Not Found page.
+Each stable URL has the form `demo.html?id=<demo-id>`. Each case opens in the full-width Lineage Workbench. Search assets and fields, choose the traversal direction, then select a wire to inspect its endpoints and expression. All cases have the same fit, reset, selection, projection and motion controls. It also shows safe node details, bounded in-memory event history, public diagnostics, and formatted read-only JSON with Clipboard API feedback. Unknown IDs show a static Not Found page.
 
 ## Development and deployment
 
@@ -45,3 +45,7 @@ These examples are intentionally separate from the hosted Gallery registry and u
 ## Phase 7 boundary
 
 The Gallery does not edit, parse, import, persist, or encode user JSON. Phase 7 can reuse the registry while keeping editor state separate from the most recently successful render, preserving the prior graph on parse errors and separating parse errors from schema diagnostics.
+
+## Browser evidence
+
+The [before](./assets/workbench/before.png) and [after](./assets/workbench/after.png) images use the English column transformations fixture, 1440 × 1024 viewport and selected `fct_payments.amount_usd` field. [Watch a complete field analysis](./assets/workbench/analysis.webm), from asset search to downstream flight, relationship inspection and upstream navigation.

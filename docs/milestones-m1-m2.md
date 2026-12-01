@@ -231,22 +231,22 @@ Hosts own pagination, truncation, and neighborhood expansion, but the expected p
 
 **Work**
 
-- [ ] Read-only shell with:
+- [x] Read-only shell with:
   - Toolbar: direction, `viewMode`, `highlightMode`, search
   - Canvas: `LineageViewerCanvas` (or equivalent) with root-neighborhood initial fit
   - Side panel: selected node / field / edge detail including transform + evidence when present
-- [ ] Swap fixtures via a simple selector (no network required).
-- [ ] Optional stub `fetchSubgraph(rootId, depth)` that reads local fixtures to show the extension point.
-- [ ] README: architecture diagram in text, what to replace, and non-goals.
+- [ ] Swap fixtures via a simple selector (no network required). The current depth selector returns two neighborhoods of the same synthetic fixture.
+- [x] Optional stub `fetchSubgraph(rootId, depth)` that reads local fixtures to show the extension point.
+- [x] README: architecture diagram in text, what to replace, and non-goals.
 
 **Acceptance**
 
-- [ ] Cold start shows a readable root neighborhood (not a tiny full-graph fit unless fixture is tiny).
-- [ ] Changing view mode and highlight mode updates the graph without reload.
-- [ ] Search focuses or lists matches as supported by the public API.
-- [ ] Selecting node/field/edge fills the side panel from event payloads / metadata.
-- [ ] Truncated fixture shows an explicit host-level banner or panel note.
-- [ ] No edits to graph topology in the UI.
+- [x] Cold start shows a readable root neighborhood (not a tiny full-graph fit unless fixture is tiny).
+- [x] Changing view mode and highlight mode updates the graph without reload.
+- [x] Search focuses or lists matches as supported by the public API.
+- [x] Selecting node/field/edge fills the side panel from event payloads / metadata.
+- [x] Truncated fixture shows an explicit host-level banner or panel note.
+- [x] No edits to graph topology in the UI.
 
 ---
 

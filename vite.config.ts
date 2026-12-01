@@ -5,6 +5,11 @@ import { defineConfig } from "vite";
 export default defineConfig({
   resolve: {
     alias: {
+      "@lineage-viewer/react": resolve(import.meta.dirname, "packages/react/src/index.tsx"),
+      "@lineage-viewer/domain-adapter": resolve(
+        import.meta.dirname,
+        "packages/domain-adapter/src/index.ts",
+      ),
       "lineage-viewer/define": resolve(import.meta.dirname, "src/define.ts"),
       "lineage-viewer": resolve(import.meta.dirname, "src/index.ts"),
     },

@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Bilingual Lineage Workbench for demos and the JSON Playground, with keyboard asset search, directed path summaries, a relationship inspector and synchronized viewport controls.
+- Additive viewport snapshots and change events. The production React reference demonstrates bounded host-side loading, root fit and evidence inspection.
+
 - Opt-in magpie flight with selection-rooted table and field propagation, bounded branching and `replayFlowAnimation()`. The bilingual Lineage Flow demo compares flight with classic particles.
 - Asset glyphs, business status marks, CSS-driven light and dark host palettes, and responsive field typography with full-value hints.
 - Registry-backed gallery categories and bilingual previews. The default featured example supports manual magpie playback and replay.

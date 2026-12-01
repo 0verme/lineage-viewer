@@ -35,9 +35,9 @@ function App() {
   const data = useMemo(() => {
     const mapped = toViewerGraph(graph, { nodeTypes: { dataset: "table", view: "view" } });
     for (const edge of mapped.edges) {
-      if (edge.metadata?.kind === "aggregate") {
+      if (edge.metadata?.["kind"] === "aggregate") {
         edge.transformType = "aggregate";
-        edge.expression = String(edge.metadata.evidence);
+        edge.expression = String(edge.metadata["evidence"]);
       } else edge.transformType = "rename";
     }
     return mapped;

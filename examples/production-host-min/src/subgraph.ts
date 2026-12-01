@@ -1,6 +1,4 @@
-import type { DomainLineageGraph } from "@lineage-viewer/domain-adapter";
-
-const catalog: DomainLineageGraph = {
+const catalog = {
   nodes: [
     {
       id: "raw_orders",

@@ -9,6 +9,8 @@
     "baseUrl": ".",
     "ignoreDeprecations": "6.0",
     "paths": {
+      "@lineage-viewer/domain-adapter": ["./packages/domain-adapter/src/index.ts"],
+      "@lineage-viewer/react": ["./packages/react/src/index.tsx"],
       "lineage-viewer": ["./src/index.ts"],
       "lineage-viewer/define": ["./src/define.ts"]
     },
@@ -34,6 +36,7 @@
     "site/**/*.ts",
     "tests/**/*.ts",
     "examples/**/*.ts",
+    "examples/production-host-min/src/**/*.tsx",
     "*.config.ts",
     "vite.config.ts"
   ]

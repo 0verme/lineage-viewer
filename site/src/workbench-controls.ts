@@ -1,6 +1,7 @@
 import { element } from "./dom.js";
 
 const icons = {
+  download: "M12 3v12 m-5-5 5 5 5-5 M4 16v5h16v-5",
   play: "m8 5 11 7-11 7z",
   panel: "M3 4h18v16H3z M15 4v16",
   close: "m6 6 12 12 M18 6 6 18",

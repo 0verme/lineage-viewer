@@ -57,10 +57,10 @@ lineage-viewer 专注于：
 
 ## 快速开始
 
-源码当前准备发布 `1.1.0`；确认该版本已出现在官方 npm Registry 后，再固定版本安装：
+npm 当前公开版本是 `0.1.0-alpha.2`。可以固定安装该版本。图谱导出和 React 工作区包请使用本分支构建的 tarball 验证。[图谱导出指南](docs/export.md)
 
 ```sh
-npm install --save-exact lineage-viewer@1.1.0
+npm install --save-exact lineage-viewer@0.1.0-alpha.2
 ```
 
 ```html
@@ -102,7 +102,7 @@ import "lineage-viewer/define";
 从 npm 安装：
 
 ```sh
-npm install --save-exact lineage-viewer@1.1.0
+npm install --save-exact lineage-viewer@0.1.0-alpha.2
 ```
 
 ```html
@@ -211,7 +211,7 @@ npm ci
 npm run check
 ```
 
-Playwright 在新环境中可能需要先执行 `npx playwright install chromium`。
+Playwright 在新环境中可能需要先执行 `npx playwright install chromium webkit firefox`。
 
 ## 构建命令
 

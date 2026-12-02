@@ -14,7 +14,8 @@ const forbidden = [
   /(?:^|\/)playwright-report(?:\/|$)/u,
   /(?:^|\/)test-results(?:\/|$)/u,
   /(?:^|\/)\.env(?:\.|$)/u,
-  /\.py$/u,
+  /\.(?:py|webm|mp4|tgz)$/u,
+  /^docs\/evidence\//u,
 ];
 for (const packageName of packages) {
   const result = spawnSync(
@@ -50,6 +51,7 @@ for (const packageName of packages) {
           "docs/assets/demo-gallery.png",
           "docs/assets/demo-gallery.en.png",
           "docs/design.md",
+          "docs/export.md",
           "docs/production-integration.md",
           "dist/define.d.ts",
           "dist/define.js",
@@ -57,7 +59,7 @@ for (const packageName of packages) {
           "dist/lineage-viewer.js",
           "package.json",
         ]
-      : ["README.md", "dist/index.d.ts", "dist/index.js", "package.json"];
+      : ["LICENSE", "NOTICE", "README.md", "dist/index.d.ts", "dist/index.js", "package.json"];
   const missing = required.filter((path) => !paths.includes(path));
   if (missing.length > 0) {
     throw new Error(`${packageName} is missing required package files: ${missing.join(", ")}`);

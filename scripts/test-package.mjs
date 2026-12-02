@@ -152,6 +152,19 @@ try {
   )
     throw new Error("Vanilla consumer did not render the expected SVG nodes.");
 
+  const decoded = await page.locator("lineage-viewer").evaluate(async (viewer) => {
+    const size = viewer.getExportSize({ scope: "scene", scale: 2 });
+    const image = await globalThis.createImageBitmap(
+      await viewer.exportPng({ scope: "scene", scale: 2 }),
+    );
+    try {
+      return image.width === size.width && image.height === size.height;
+    } finally {
+      image.close();
+    }
+  });
+  if (!decoded) throw new Error("Packed PNG has incorrect pixel dimensions.");
+
   const reactPort = await allocatePort();
   const reactPreview = spawn(
     process.execPath,
@@ -189,6 +202,11 @@ try {
       .querySelector("[data-testid='detail']")
       ?.textContent?.startsWith("selected:"),
   );
+  await reactPage.getByRole("button", { name: "Export" }).click();
+  await reactPage.waitForFunction(() => {
+    const text = globalThis.document.querySelector("[data-testid=detail]")?.textContent ?? "";
+    return text.includes("Source") && text.includes("Target");
+  });
   reactPreview.kill();
   await once(reactPreview, "exit");
   previews.splice(previews.indexOf(reactPreview), 1);

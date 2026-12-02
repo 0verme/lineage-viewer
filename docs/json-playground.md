@@ -11,3 +11,7 @@ Run `npm run build:site` to build all static pages, `npm run preview:site` to in
 ## Preview scope
 
 Search, viewport controls and path statistics operate on the currently applied, normalized graph. The editor validates a candidate using a detached viewer before replacing the preview. A parse error, rejected strict-mode input or an unapplied edit keeps the last successful graph and selection available. The diagnostic panel describes the attempted input. The graph status strip continues to describe the displayed data.
+
+## Graph image download
+
+Use Image export in the Workbench toolbar to capture the last applied graph and its current selection. Use the JSON editor download for the editor buffer, including unapplied changes. [Image options](./export.md)

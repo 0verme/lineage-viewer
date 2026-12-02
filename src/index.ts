@@ -47,3 +47,5 @@ export type {
 } from "./schema/index.js";
 
 export type { LineageScope, SceneOverview, FlowStatus } from "./public-api/scene.js";
+
+export * from "./public-api/export.js";

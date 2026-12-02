@@ -89,3 +89,7 @@ The desktop inspector shares a grid row with the canvas and scrolls independentl
 In a compact projection the footer gives the number of mounted rows, total fields and hidden fields. A square port at each end of the footer represents the hidden rows. The ordinary round ports still identify individual fields. Expand a card to inspect an overlapping mapping, or choose a field from search. Card heights follow the projected rows. Changing one card keeps its header in the same screen position while its neighbors reflow.
 
 Semantic zoom is opt-in. At a distance the table title and topology take precedence. At the middle level the asset context and field names return. At close range types and edge labels return when enabled. Selection and search matches keep their field name at every level. Zoom changes presentation on the existing geometry. Field density controls which rows occupy space.
+
+## Static image layout
+
+The export surface uses the same card CSS and field-column widths to measure text. Native SVG text carries a measured baseline and bounded advance. Status glyphs and shared field ports keep their scene coordinates. [Font and paint policy](./export.md)

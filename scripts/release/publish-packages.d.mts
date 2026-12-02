@@ -30,3 +30,7 @@ export function createPublishPlan(
   action: "publish" | "skip";
   integrity?: string;
 }[];
+
+export function viewMetadata(
+  name: string,
+): Promise<{ versions: Record<string, { dist?: { integrity?: string } }> } | null>;

@@ -13,3 +13,7 @@ const ref = useRef<LineageViewerCanvasHandle>(null);
   onNodeSelect={({ nodeId }) => setSelectedId(nodeId)}
 />;
 ```
+
+## Image export
+
+Inside a host click handler, obtain `const viewer = ref.current?.getElement()`. If mounted, `await viewer.exportPng({ scope: "viewport", scale: 2 })` returns an image Blob. The host supplies the download and file name.

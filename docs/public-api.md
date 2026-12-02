@@ -163,3 +163,7 @@ Explicitly calling `setLineageScope(null)` restores the selection saved when the
 `lineage-flow-status` fires synchronously. A `playing` listener may call `stopFlowAnimation()`, replace the data or call `destroy()`. This cancels the pending animation frame and removes the carriers and pending path markers before the call returns. Every listener receives transitions in order, including listeners registered after the one that interrupted the pass. The interrupted pass reports `stopped` and cannot later report `finished`. Stopping alone keeps the static selection and its highlighted edges.
 
 The package exports `FieldDensity`, `SemanticZoomThresholds`, `LineageScope`, `SceneOverview` and `FlowStatus` as types. Existing hosts start with all fields, semantic zoom disabled and motion off. Field metadata supplied as an object is available on field selection and in the data snapshot.
+
+## Image export
+
+A rendered element exposes `exportSvg(options?): Promise<Blob>`, `exportPng(options?): Promise<Blob>` and synchronous `getExportSize(options?): ExportSize`. Import `SvgExportOptions`, `PngExportOptions`, `ExportScope`, `ExportBackground`, `ExportSize`, `ExportErrorCode`, `LineageExportError` and `pngExportLimits` from the root entry. [Options, defaults and examples](./export.md)

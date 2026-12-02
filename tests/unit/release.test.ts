@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
 import {
@@ -14,6 +14,7 @@ import {
   createPublishPlan,
   integrityForBytes,
   publicPackages,
+  viewMetadata,
 } from "../../scripts/release/publish-packages.mjs";
 
 describe("release helpers", () => {
@@ -100,6 +101,29 @@ describe("release helpers", () => {
         metadata: { versions: { "1.1.0": { dist: { integrity: "sha512-different" } } } },
       }),
     ).toThrow(/refusing to publish/u);
+  });
+
+  it("reads historical integrity from the registry and fails closed on manifest-shaped responses", async () => {
+    const request = vi.spyOn(globalThis, "fetch");
+    try {
+      request.mockResolvedValueOnce(
+        Response.json({
+          name: "example",
+          versions: { "1.0.0": { dist: { integrity: "sha512-old" } } },
+        }),
+      );
+      expect((await viewMetadata("example"))?.versions["1.0.0"]?.dist?.integrity).toBe(
+        "sha512-old",
+      );
+      request.mockResolvedValueOnce(Response.json({ name: "example", versions: ["1.0.0"] }));
+      await expect(viewMetadata("example")).rejects.toThrow(/Invalid registry version metadata/u);
+      request.mockResolvedValueOnce(new Response(null, { status: 403 }));
+      await expect(viewMetadata("example")).rejects.toThrow(/HTTP 403/u);
+      request.mockResolvedValueOnce(new Response(null, { status: 404 }));
+      expect(await viewMetadata("@scope/missing")).toBeNull();
+    } finally {
+      request.mockRestore();
+    }
   });
 
   it("plans all aligned packages before publishing any of them", () => {

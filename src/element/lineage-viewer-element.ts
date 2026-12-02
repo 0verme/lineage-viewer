@@ -1,3 +1,12 @@
+import {
+  LineageExportError,
+  type ExportSize,
+  type SvgExportOptions,
+  type PngExportOptions,
+} from "../public-api/export.js";
+import { exportFrame } from "../export/geometry.js";
+import { standaloneSvg } from "../export/svg.js";
+import { rasterize } from "../export/png.js";
 import { fieldIndex } from "../graph/field-index.js";
 import type { FieldDensity } from "../public-api/options.js";
 import type { FlowStatus, LineageScope, SceneOverview } from "../public-api/scene.js";
@@ -198,6 +207,48 @@ export class LineageViewerElement extends ElementBase {
       this.renderer?.setEdgeLabels(this.resolvedOptions.showEdgeLabels);
     this.applyInteractionState();
     if (flowOptionsChanged && !normalizationChanged) this.replayFlowAnimation();
+  }
+  private pngPending = false;
+  private prepareExport(options: PngExportOptions) {
+    if (!this.isConnected || !this.scene || !this.renderer || !this.viewport)
+      throw new LineageExportError(
+        "unavailable",
+        "A connected viewer with a rendered scene is required.",
+      );
+    const svg = this.renderer.svg;
+    return {
+      svg,
+      frame: exportFrame(
+        svg,
+        this.scene,
+        this.viewport.getTransform(),
+        this.scope !== null,
+        options,
+      ),
+    };
+  }
+  getExportSize(options: PngExportOptions = {}): ExportSize {
+    const { width, height, withinPngBudget } = this.prepareExport(options).frame;
+    return { width, height, withinPngBudget };
+  }
+  async exportSvg(options: SvgExportOptions = {}): Promise<Blob> {
+    const { svg, frame } = this.prepareExport({ ...options, scale: 1 });
+    return Promise.resolve(standaloneSvg(svg, frame, options.background));
+  }
+  async exportPng(options: PngExportOptions = {}): Promise<Blob> {
+    if (this.pngPending) throw new LineageExportError("busy", "A PNG export is already running.");
+    const { svg, frame } = this.prepareExport(options);
+    if (!frame.withinPngBudget)
+      throw new LineageExportError(
+        "size",
+        "PNG exceeds the pixel budget. Lower the scale, export the viewport or use SVG.",
+      );
+    this.pngPending = true;
+    try {
+      return await rasterize(standaloneSvg(svg, frame, options.background), frame);
+    } finally {
+      this.pngPending = false;
+    }
   }
   getSceneOverview(): SceneOverview | null {
     return this.overview;

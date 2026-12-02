@@ -19,20 +19,20 @@ No phase has a release-date commitment. Version numbers below are planning label
 | Deferred  | Phase 11: Streamlit component                      |
 | Deferred  | Phase 12: PyWebIO recipe                           |
 
-Phases 1–9 shipped the stable `lineage-viewer` kernel (1.0) plus demo surfaces. Phases 10–12 stay deferred until a host needs those embed targets.
+Phases 1–9 implemented the 1.0 source baseline and demo surfaces. Public package versions are tracked in the [readiness audit](./release-readiness.md). Phases 10–12 stay deferred until a host needs those embed targets.
 
 ## Post-1.0: ecosystem and production hosts
 
 After 1.0, work focuses on **getting data in**, **embedding in real hosts**, and **making production graphs usable**—not on turning the viewer into a governance platform.
 
-| Status   | Milestone | Theme                                                 | Target label         |
-| -------- | --------- | ----------------------------------------------------- | -------------------- |
-| Current  | M1        | Ecosystem publish polish and consistency              | `1.1.x`              |
-| Planned  | M2        | Production host reference shell                       | `1.2.0`              |
-| Planned  | M3        | Adapter depth and distribution                        | adapters / `1.2–1.3` |
-| Planned  | M4        | Large-graph usability and export                      | `1.3.0`              |
-| Planned  | M5        | Accessibility and interaction polish                  | `1.4.0`              |
-| Deferred | M6        | Extra embed surfaces (iframe API, Streamlit, PyWebIO) | demand-driven        |
+| Status      | Milestone | Theme                                                 | Target label         |
+| ----------- | --------- | ----------------------------------------------------- | -------------------- |
+| Current     | M1        | Ecosystem publish polish and consistency              | `1.1.x`              |
+| Planned     | M2        | Production host reference shell                       | `1.2.0`              |
+| Planned     | M3        | Adapter depth and distribution                        | adapters / `1.2–1.3` |
+| In progress | M4        | Large-graph usability and export                      | `1.3.0`              |
+| Planned     | M5        | Accessibility and interaction polish                  | `1.4.0`              |
+| Deferred    | M6        | Extra embed surfaces (iframe API, Streamlit, PyWebIO) | demand-driven        |
 
 Issue-level tasks and acceptance criteria for the active slice: [M1 + M2 backlog](./milestones-m1-m2.md).
 
@@ -68,7 +68,7 @@ Address documented limits without becoming a general graph editor.
 
 - Host-side size thresholds and truncation guidance
 - Field-density strategies (related-fields expand preferred over full virtualization first)
-- SVG / PNG export in a separate follow-up covering foreignObject, fonts and theme fidelity
+- Implemented: static SVG / PNG export with native text, local fonts and bounded raster sizes. [Acceptance evidence](./evidence/export/README.md)
 - Constrained layout improvements only when fixtures justify them
 
 ### M5 — Accessibility and interaction polish (`1.4.0`)

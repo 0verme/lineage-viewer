@@ -53,3 +53,7 @@ The [before](./assets/workbench/before.png) and [after](./assets/workbench/after
 ## Large graph walkthrough
 
 Open `demo.html?id=large-graph` and search for `model_001.net_revenue_30d` by its field name `net_revenue_30d`. Select the first match, switch to related fields, then choose two downstream hops. Replay the magpie, use the MiniMap to locate the next table, expand its fields and return to the full graph. Selecting the asset `model_002` and tracing downstream in mixed view exercises the 48-path fallback. The bilingual `wide-revenue` case has five 200-field commerce models and three reporting views. Both cases use deterministic synthetic data. [Full interaction recording](./evidence/large-graph/walkthrough.webm)
+
+## Downloading the displayed lineage
+
+Open Image export in the Demo toolbar, select SVG or PNG and review the dimensions before downloading. Local scope becomes available when a bounded trace is active. [Scope and background choices](./export.md)

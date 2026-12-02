@@ -50,3 +50,7 @@ Search the loaded graph and choose an asset or field. Switch the field density n
 Choose a local upstream, downstream or both-direction scope. **Display settings → Depth** controls the hop limit. The status line names the root, direction, depth, visible assets and loaded assets. Inspector path summaries continue to describe the loaded graph. **Full loaded graph** restores the entry selection if the current view supports it. It restores the exact prior viewport when the full scene and host dimensions still match, and fits the current full scene when they have changed. Search lists matches from the loaded graph. Activating an in-scope result stays local. Activating an outside result opens the full graph and centers that result.
 
 MiniMap outlines the scene and viewport, including empty space outside the nodes. Click to center or drag the frame to pan. It opens on desktop for large graphs and wide tables. The summary toggles it on smaller screens. **Replay trace** plays the current scope. **Stop trace** releases carriers and keeps the static selection. A status message reports completion, interruption or the reason for static fallback.
+
+## Snapshot during playback
+
+Export reads the current projected selection and search states. Its independent measurement tree strips pending and flowing styles and omits the motion layer. Snapshots emit no lifecycle, viewport or selection events. The core takes the PNG snapshot before yielding to its decoder. [Export lifecycle](./export.md)

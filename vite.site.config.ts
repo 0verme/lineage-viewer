@@ -7,6 +7,7 @@ export default defineConfig({
   base: "./",
   resolve: {
     alias: {
+      "lineage-viewer/minimap": resolve(import.meta.dirname, "src/minimap.ts"),
       "lineage-viewer/define": resolve(import.meta.dirname, "src/define.ts"),
       "lineage-viewer": resolve(import.meta.dirname, "src/index.ts"),
     },

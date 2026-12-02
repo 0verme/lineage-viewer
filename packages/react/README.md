@@ -17,3 +17,7 @@ const ref = useRef<LineageViewerCanvasHandle>(null);
 ## Image export
 
 Inside a host click handler, obtain `const viewer = ref.current?.getElement()`. If mounted, `await viewer.exportPng({ scope: "viewport", scale: 2 })` returns an image Blob. The host supplies the download and file name.
+
+## Workbench MiniMap
+
+In the 1.4.0 candidate, call `mountMiniMap(panel, viewer)` from `lineage-viewer/minimap` once both the panel and the element from `ref.current?.getElement()` are mounted. Return the handle’s `destroy` method from the effect cleanup. [React integration example](https://github.com/0verme/lineage-viewer/tree/main/examples/react)

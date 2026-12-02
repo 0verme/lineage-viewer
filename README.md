@@ -68,7 +68,7 @@ import "lineage-viewer/define";
 
 ## 项目状态
 
-npm 当前正式版为 `1.3.1`。源码中的 `1.3.2` 正在准备发布，新增按关系 ID 检查与定位、平行关系独立命中和小画布全图适配。[公共 API](docs/public-api.md#relationship-inspection)
+npm 当前正式版为 `1.3.1`。源码中的 `1.4.0` 正在准备发布，新增按关系 ID 检查与定位、平行关系独立命中和小画布全图适配，也可从 `lineage-viewer/minimap` 导入 `mountMiniMap`，在 React 或 Vanilla 宿主中使用官网同款小地图。[公共 API](docs/public-api.md#workbench-minimap)
 
 公开 Schema、导出类型、组件属性、方法和事件遵循语义化版本；破坏性变更只在新的主版本中发布。
 

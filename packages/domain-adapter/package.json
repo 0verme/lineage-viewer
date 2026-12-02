@@ -1,6 +1,6 @@
 {
   "name": "@lineage-viewer/domain-adapter",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": "Framework-neutral domain graph adapter for lineage-viewer.",
   "type": "module",
   "license": "Apache-2.0",
@@ -26,7 +26,7 @@
     "pack:check": "npm pack --dry-run"
   },
   "peerDependencies": {
-    "lineage-viewer": "^1.3.2"
+    "lineage-viewer": "^1.4.0"
   },
   "peerDependenciesMeta": {
     "lineage-viewer": {

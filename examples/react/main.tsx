@@ -1,7 +1,8 @@
 import { StrictMode, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import "lineage-viewer/define";
-import type { LineageViewerElement, LineageGraphData } from "lineage-viewer";
+import { LineageViewerCanvas, type LineageViewerCanvasHandle } from "@lineage-viewer/react";
+import { mountMiniMap } from "lineage-viewer/minimap";
+import type { LineageGraphData } from "lineage-viewer";
 import "./style.css";
 
 const data: LineageGraphData = {
@@ -18,29 +19,25 @@ const data: LineageGraphData = {
 };
 
 function App() {
-  const hostRef = useRef<HTMLDivElement>(null);
-
+  const canvas = useRef<LineageViewerCanvasHandle>(null);
+  const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-
-    const viewer = document.createElement("lineage-viewer") as LineageViewerElement;
-    viewer.options = {
-      fitOnLoad: true,
-      direction: "LR",
-      flowAnimation: "selection",
-      flowAnimationStyle: "flight",
-    };
-    viewer.data = data;
-    host.append(viewer);
-
-    return () => {
-      viewer.destroy();
-      viewer.remove();
-    };
+    const viewer = canvas.current?.getElement();
+    if (!viewer || !panel.current) return;
+    const map = mountMiniMap(panel.current, viewer, { labels: { title: "Graph overview" } });
+    return () => map.destroy();
   }, []);
 
-  return <div ref={hostRef} className="viewer-host" />;
+  return (
+    <main className="viewer-host">
+      <LineageViewerCanvas
+        ref={canvas}
+        data={data}
+        options={{ direction: "LR", flowAnimation: "selection", flowAnimationStyle: "flight" }}
+      />
+      <div className="map-panel" ref={panel} />
+    </main>
+  );
 }
 
 createRoot(document.getElementById("root")!).render(

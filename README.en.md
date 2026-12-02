@@ -73,7 +73,7 @@ import "lineage-viewer/define";
 
 ## Project status
 
-The current npm release is `1.3.1`. The unreleased `1.3.2` source adds inspection and focus by relation ID, independent parallel paths and full-scene fit on small canvases. [Public API](docs/public-api.md#relationship-inspection)
+The current npm release is `1.3.1`. The unreleased `1.4.0` source adds inspection and focus by relation ID, independent parallel paths, full-scene fit on small canvases and a reusable Workbench MiniMap. Import `mountMiniMap` from `lineage-viewer/minimap` in Vanilla or React. [Public API](docs/public-api.md#workbench-minimap)
 
 Public schemas, exported types, component properties, methods, and events follow Semantic Versioning; breaking changes are reserved for a new major version.
 

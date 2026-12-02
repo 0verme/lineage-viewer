@@ -56,6 +56,8 @@ for (const packageName of packages) {
           "docs/production-integration.md",
           "dist/define.d.ts",
           "dist/define.js",
+          "dist/minimap.d.ts",
+          "dist/minimap.js",
           "dist/index.d.ts",
           "dist/lineage-viewer.js",
           "package.json",

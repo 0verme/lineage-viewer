@@ -1,8 +1,14 @@
-import "../../src/define.js";
+import "lineage-viewer/define";
+import { mountMiniMap } from "lineage-viewer/minimap";
+import type { LineageViewerElement } from "lineage-viewer";
 
 const viewer = document.querySelector("lineage-viewer");
 if (viewer instanceof HTMLElement && "data" in viewer) {
-  const lineageViewer = viewer as import("../../src/index.js").LineageViewerElement;
+  const lineageViewer = viewer as LineageViewerElement;
+  const map = mountMiniMap(document.querySelector<HTMLElement>("#map-panel")!, lineageViewer);
+  window.addEventListener("pagehide", (event) => {
+    if (!event.persisted) map.destroy();
+  });
   lineageViewer.data = {
     schemaVersion: "1.0",
     nodes: [

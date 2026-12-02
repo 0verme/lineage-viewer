@@ -8,7 +8,7 @@ import type {
   LineageEdgeClickEventDetail,
   ViewportTransform,
 } from "lineage-viewer";
-import { miniMap } from "./workbench-minimap.js";
+import { mountMiniMap } from "lineage-viewer/minimap";
 import { element } from "./dom.js";
 import { t } from "./i18n.js";
 import { button, select, checkbox, disclosure } from "./workbench-controls.js";
@@ -103,7 +103,7 @@ export function createWorkbench(viewer: LineageViewerElement) {
     options.direction,
     (direction) => change({ direction }),
   );
-  const map = miniMap(viewer);
+
   const density = select(
     t("density"),
     [
@@ -279,7 +279,11 @@ export function createWorkbench(viewer: LineageViewerElement) {
       events,
     ),
   );
-  canvas.append(viewer, viewport, map);
+  canvas.append(viewer, viewport);
+  const map = mountMiniMap(canvas, viewer, {
+    labels: { title: t("map"), instructions: t("mapInstructions") },
+  });
+  map.element.className = "wb-map";
   stage.append(canvas, side);
   const imageExport = exportControls(viewer);
   toolbar.append(
@@ -397,9 +401,10 @@ export function createWorkbench(viewer: LineageViewerElement) {
     loopsSwitch.querySelector("input")!.checked = current.showSelfLoops;
     graph = viewer.data ?? { nodes: [], edges: [] };
     relationship = null;
-    map.open =
+    map.setOpen(
       (graph.nodes.length >= 100 || graph.nodes.some((n) => (n.fields?.length ?? 0) >= 100)) &&
-      !matchMedia("(max-width:760px)").matches;
+        !matchMedia("(max-width:760px)").matches,
+    );
     search.load(graph);
     const values = viewer.getDiagnostics();
     diagnosticPanel.querySelector("summary")!.textContent = t("diagnostics", {

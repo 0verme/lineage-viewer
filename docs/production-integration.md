@@ -84,3 +84,8 @@ viewer.setLineageScope({ nodeId: rootId, direction: "downstream", depth: 2 });
 For a MiniMap, read `getSceneOverview()` initially and on `lineage-scene-change`. Draw one rectangle per node or batch the rectangles into one path. On `lineage-viewport-change`, use the event detail and viewer dimensions. The frame origin is `(-translateX / scale, -translateY / scale)` and its size is `(clientWidth / scale, clientHeight / scale)`. Convert map pointer coordinates into scene units using the map's inverse screen matrix and call `centerViewport(x, y)`. Remove host subscriptions when unmounting. [Workbench implementation](../site/src/workbench-minimap.ts)
 
 Report the server's loaded subset separately from the current visible subset. Use the local scope for interactive exploration of an existing response. Size the requested response from a benchmark of your own field widths, join density, device and viewport. [Measured workloads and integration limits](./evidence/large-graph/README.md)
+
+Hosts can style visible edge paths through CSS shadow parts. Supply a lowercase
+identifier in `edge.metadata.styleToken`, for example `planned`, then select
+`lineage-viewer::part(edge-planned)` to set stroke or dash pattern. Each visible
+path also exposes the base part `edge`. Pointer hit areas retain their own style.

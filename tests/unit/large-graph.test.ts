@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import { normalizeLineageGraphData } from "../../src/graph/index.js";
-import { boundedLineage } from "../../src/view/bounded-lineage.js";
+import { restoreScopeViewport } from "../../src/view/scope-viewport.js";
+import { fitTransform } from "../../src/interactions/viewport-math.js";
+import { boundedLineage, inLineageScope } from "../../src/view/bounded-lineage.js";
 import { calculateInteractionState } from "../../src/interactions/highlight-state.js";
 import { projectFields } from "../../src/view/field-density.js";
 import { semanticLevel } from "../../src/interactions/semantic-zoom.js";
@@ -98,4 +100,41 @@ it("budgets sequential handoffs separately from a three-bird fan-out", () => {
   expect(flightLegCap(legs)).toBeLessThan(420);
   expect(flightLegCap(legs.slice(0, 12))).toBeGreaterThanOrEqual(420);
   expect(flightLegCap(legs.map((l) => ({ ...l, from: "root" })))).toBeGreaterThan(700);
+});
+
+it("accepts nodes in the bounded graph and only traversed fields in a field scope", () => {
+  const root = { nodeId: "b", fieldId: "y", direction: "downstream" as const, depth: 1 };
+  const local = boundedLineage(graph, root);
+  expect(inLineageScope(local, root, "a")).toBe(false);
+  expect(inLineageScope(local, root, "c")).toBe(true);
+  expect(inLineageScope(local, root, "b", "y")).toBe(true);
+  expect(inLineageScope(local, root, "c", "x")).toBe(true);
+  expect(inLineageScope(local, root, "c", "extra")).toBe(false);
+  const isolated = { ...root, depth: 0 };
+  expect(inLineageScope(boundedLineage(graph, isolated), isolated, "b", "y")).toBe(true);
+  const nodeRoot = { nodeId: "b", direction: root.direction, depth: 1 };
+  expect(inLineageScope(boundedLineage(graph, nodeRoot), nodeRoot, "c", "extra")).toBe(true);
+});
+
+it("restores exact coordinates only for the same host size and final asset and row geometry", () => {
+  const scene = createLayeredRenderScene(graph, defaultLineageViewerOptions);
+  const transform = { scale: 1.37, translateX: -174, translateY: 43 };
+  const size = { width: 720, height: 440 };
+  const saved = { scene, transform, size };
+  const copy = createLayeredRenderScene(graph, defaultLineageViewerOptions);
+  expect(restoreScopeViewport(saved, copy, size)).toEqual(transform);
+  const fit = (width: number, height: number) =>
+    fitTransform({ x: 0, y: 0, width: scene.width, height: scene.height }, { width, height });
+  expect(restoreScopeViewport(saved, copy, { ...size, width: 900 })).toEqual(fit(900, 440));
+  const [first, ...rest] = copy.nodes;
+  const moved = { ...first!, x: first!.x + 1 };
+  const reordered = {
+    ...first!,
+    node: { ...first!.node, fields: [...first!.node.fields!].reverse() },
+  };
+  for (const changed of [moved, reordered]) {
+    expect(restoreScopeViewport(saved, { ...copy, nodes: [changed, ...rest] }, size)).toEqual(
+      fit(720, 440),
+    );
+  }
 });

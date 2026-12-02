@@ -45,9 +45,11 @@ export class FlowMotionController {
   private mediaQuery: MediaQueryList | null = null;
   private listening = false;
   private destroyed = false;
+  private revision = 0;
 
   private legCap = 1480;
   private status: FlowStatus = "idle";
+  private readonly notifications: FlowStatus[] = [];
   constructor(
     parent: SVGGElement,
     private readonly onStatus?: (status: FlowStatus) => void,
@@ -60,8 +62,11 @@ export class FlowMotionController {
   }
 
   play(paths: readonly FlowPath[], style: FlowAnimationStyle): void {
+    // A synchronous listener on the previous pass's stop may replace this request.
+    const revision = this.revision + 1;
     this.stop();
-    if (this.destroyed || paths.length === 0) return this.report("idle");
+    if (this.destroyed || this.revision !== revision) return;
+    if (paths.length === 0) return this.report("idle");
     if (!isFlowWithinPathLimit(paths)) return this.report("static-limit");
     if (
       typeof globalThis.requestAnimationFrame !== "function" ||
@@ -96,19 +101,31 @@ export class FlowMotionController {
         this.launch(leg, circle, index * 16, 1800);
       });
     }
-    this.report("playing");
     this.startTime = performance.now();
     this.listenForEnvironmentChanges();
     this.frameId = globalThis.requestAnimationFrame(this.animate);
+    this.report("playing");
   }
 
   private report(status: FlowStatus): void {
     if (status === this.status) return;
     this.status = status;
-    this.onStatus?.(status);
+    // Deliver each transition to every listener before publishing a reentrant one.
+    this.notifications.push(status);
+    if (this.notifications.length > 1) return;
+    try {
+      for (const next of this.notifications) this.onStatus?.(next);
+    } finally {
+      this.notifications.length = 0;
+    }
   }
 
-  stop(status: FlowStatus = this.status === "playing" ? "stopped" : "idle"): void {
+  stop(
+    status: FlowStatus = this.status === "playing" || this.status === "stopped"
+      ? "stopped"
+      : "idle",
+  ): void {
+    this.revision++;
     if (this.frameId !== null && typeof globalThis.cancelAnimationFrame === "function")
       globalThis.cancelAnimationFrame(this.frameId);
     this.frameId = null;
@@ -125,9 +142,9 @@ export class FlowMotionController {
 
   destroy(): void {
     if (this.destroyed) return;
+    this.destroyed = true;
     this.stop();
     this.particlesLayer.remove();
-    this.destroyed = true;
   }
 
   private launch(

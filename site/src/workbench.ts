@@ -48,11 +48,6 @@ export function createWorkbench(viewer: LineageViewerElement) {
     );
   }
   function navigate(end: Endpoint, fromSearch = false) {
-    if (
-      viewer.getLineageScope() &&
-      (fromSearch || !viewer.getSceneOverview()?.nodes.some((n) => n.id === end.nodeId))
-    )
-      restore(false);
     if (fromSearch) {
       viewer.setOptions({ highlightMode: "none" });
       highlight.value = "none";
@@ -118,7 +113,6 @@ export function createWorkbench(viewer: LineageViewerElement) {
     options.fieldDensity,
     (fieldDensity) => change({ fieldDensity }),
   );
-  let original: Endpoint | null = null;
   const depth = element("input");
   depth.type = "number";
   depth.min = "0";
@@ -137,25 +131,18 @@ export function createWorkbench(viewer: LineageViewerElement) {
     "full",
     setScope,
   );
-  function restore(selection: boolean) {
-    viewer.setLineageScope(null);
-    scope.value = "full";
-    if (selection && original) {
-      if (original.fieldId !== undefined) viewer.selectField(original.nodeId, original.fieldId);
-      else viewer.selectNode(original.nodeId);
-    }
-    original = null;
-    render();
-  }
   function setScope(direction: Direction) {
-    if (direction === "full") return restore(true);
+    if (direction === "full") {
+      viewer.setLineageScope(null);
+      render();
+      return;
+    }
     const anchor = selected() ?? viewer.getLineageScope();
     if (!anchor) {
       scope.value = "full";
       return;
     }
     if (!depth.checkValidity() || depth.value === "") depth.value = "2";
-    if (!viewer.getLineageScope()) original = selected();
     viewer.setLineageScope({ ...anchor, direction, depth: Number(depth.value) });
     highlight.value = direction;
     viewer.setOptions({ highlightMode: direction });
@@ -425,7 +412,10 @@ export function createWorkbench(viewer: LineageViewerElement) {
     if (!values.length) diagnostics.append(element("p", t("noDiagnostics")));
     render();
   }
-  viewer.addEventListener("lineage-scene-change", () => queueMicrotask(render));
+  viewer.addEventListener("lineage-scene-change", () => {
+    relationship = null;
+    queueMicrotask(render);
+  });
   refresh();
   return { root, refresh, diagnosticPanel, events };
 }

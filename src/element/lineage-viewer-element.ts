@@ -1,7 +1,8 @@
 import { fieldIndex } from "../graph/field-index.js";
 import type { FieldDensity } from "../public-api/options.js";
 import type { FlowStatus, LineageScope, SceneOverview } from "../public-api/scene.js";
-import { boundedLineage } from "../view/bounded-lineage.js";
+import { restoreScopeViewport, type ScopeViewport } from "../view/scope-viewport.js";
+import { boundedLineage, inLineageScope } from "../view/bounded-lineage.js";
 import { projectFields } from "../view/field-density.js";
 import { semanticLevel, type SemanticLevel } from "../interactions/semantic-zoom.js";
 import { fieldRowCenter } from "../render/node-metrics.js";
@@ -56,6 +57,8 @@ import { createLineageViewGraph } from "../view/index.js";
 import { lineageViewerStyles } from "./styles.js";
 import type { LineageViewerState } from "./element-state.js";
 
+type Endpoint = Pick<LineageScope, "nodeId" | "fieldId">;
+
 const ElementBase: typeof HTMLElement =
   typeof HTMLElement === "undefined" ? (class {} as typeof HTMLElement) : HTMLElement;
 export class LineageViewerElement extends ElementBase {
@@ -70,7 +73,11 @@ export class LineageViewerElement extends ElementBase {
   private scene: RenderScene | null = null;
   private scopedGraph: NormalizedLineageGraph | null = null;
   private scope: LineageScope | null = null;
-  private fullViewport: ViewportTransform | null = null;
+  private beforeScope: {
+    viewport: ScopeViewport | null;
+    selection: Endpoint | null;
+    focus: FieldReference | null;
+  } | null = null;
   private readonly densities = new Map<string, FieldDensity>();
   private focusedField: FieldReference | null = null;
   private detailLevel: SemanticLevel | null = null;
@@ -137,10 +144,9 @@ export class LineageViewerElement extends ElementBase {
   }
   setData(data: LineageGraphData | null): void {
     if (this.state === "destroyed") return;
-    this.renderer?.stopFlowAnimation();
     this.scope = null;
     this.scopedGraph = null;
-    this.fullViewport = null;
+    this.beforeScope = null;
     this.focusedField = null;
     this.densities.clear();
     this.input = data;
@@ -173,8 +179,8 @@ export class LineageViewerElement extends ElementBase {
       this.detailLevel = null;
       this.updateDetail(this.viewport?.getTransform().scale ?? 1);
     }
-    if (viewModeChanged && this.resolvedOptions.viewMode === "table")
-      this.updateFieldSelection(null, "api");
+    if (viewModeChanged && this.resolvedOptions.viewMode === "table" && this.selectedFieldRef)
+      this.applySelection(null, "api");
     if (normalizationChanged) this.process(true, flowOptionsChanged);
     else if ((layoutChanged || viewModeChanged) && this.initialized) this.renderCurrent(true);
     else if (
@@ -211,16 +217,56 @@ export class LineageViewerElement extends ElementBase {
           !this.findField({ nodeId: scope.nodeId, fieldId: scope.fieldId })))
     )
       return;
-    if (!scope && !this.scope) return;
-    if (!this.scope) this.fullViewport = this.getViewportTransform();
-    this.scope = scope ? { ...scope } : null;
-    this.scopedGraph = scope ? boundedLineage(this.graph, scope) : null;
-    this.renderCurrent(true);
-    if (scope) this.fitView();
-    else {
-      if (this.fullViewport) this.viewport?.restore(this.fullViewport);
-      this.fullViewport = null;
+    if (!scope) {
+      if (this.scope) this.leaveScope(true);
+      return;
     }
+    if (!this.scope) {
+      const transform = this.getViewportTransform();
+      this.beforeScope = {
+        viewport:
+          this.scene && transform
+            ? { scene: this.scene, size: this.measureSize(), transform }
+            : null,
+        selection: this.selectedEndpoint(),
+        focus: this.focusedField,
+      };
+    }
+    this.scope = { ...scope };
+    this.scopedGraph = boundedLineage(this.graph, scope);
+    const selected = this.selectedEndpoint();
+    if (this.focusedField && this.outsideScope(this.focusedField)) this.focusedField = null;
+    this.applySelection(selected && this.outsideScope(selected) ? null : selected, "api", null);
+  }
+  private selectedEndpoint(): Endpoint | null {
+    return this.selectedFieldRef ?? (this.selectedId === null ? null : { nodeId: this.selectedId });
+  }
+  private outsideScope(end: Endpoint): boolean {
+    return (
+      this.scope !== null &&
+      this.scopedGraph !== null &&
+      !inLineageScope(this.scopedGraph, this.scope, end.nodeId, end.fieldId)
+    );
+  }
+  private detachScope() {
+    const saved = this.beforeScope;
+    this.scope = null;
+    this.scopedGraph = null;
+    this.beforeScope = null;
+    return saved;
+  }
+  private leaveScope(restoreSelection: boolean): void {
+    const saved = this.detachScope();
+    let next = this.selectedEndpoint();
+    if (restoreSelection && saved) {
+      this.focusedField = saved.focus;
+      next = saved.selection;
+      if (next?.fieldId !== undefined && this.resolvedOptions.viewMode === "table") next = null;
+    }
+    this.applySelection(next, "api", saved?.viewport ?? null);
+  }
+  private revealScope(end: Endpoint): void {
+    if (this.outsideScope(end)) this.leaveScope(false);
   }
   centerViewport(x: number, y: number): void {
     this.viewport?.focus({ x, y });
@@ -284,20 +330,24 @@ export class LineageViewerElement extends ElementBase {
     if (this.state !== "destroyed") this.viewport?.reset();
   }
   focusNode(nodeId: string): void {
-    const node = this.findSceneNode(nodeId);
+    const id = nodeId.trim();
+    if (!this.graph?.nodeById.has(id)) return;
+    this.revealScope({ nodeId: id });
+    const node = this.findSceneNode(id);
     if (node) this.viewport?.focus({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
   }
   focusField(nodeId: string, fieldId: string): void {
     const reference = { nodeId: nodeId.trim(), fieldId: fieldId.trim() };
     if (!this.findField(reference)) return;
-    if (!this.hasDensity() && !this.resolvedOptions.semanticZoom)
-      return this.focusNode(reference.nodeId);
+    this.revealScope(reference);
+    if (this.resolvedOptions.viewMode === "table") return this.focusNode(reference.nodeId);
     let node = this.findSceneNode(reference.nodeId);
     if (!node) return;
     if (this.hasDensity() && fieldRowCenter(node.node, reference.fieldId) === null) {
       this.focusedField = reference;
       this.renderCurrent(false, reference.nodeId);
-      node = this.findSceneNode(reference.nodeId)!;
+      node = this.findSceneNode(reference.nodeId);
+      if (!node) return;
     }
     const row = fieldRowCenter(node.node, reference.fieldId);
     if (
@@ -317,15 +367,17 @@ export class LineageViewerElement extends ElementBase {
   }
   selectNode(nodeId: string): void {
     const id = nodeId.trim();
-    if (this.graph?.nodeById.has(id)) this.updateSelection(id, "api");
+    if (!this.graph?.nodeById.has(id)) return;
+    this.applySelection({ nodeId: id }, "api");
   }
   selectField(nodeId: string, fieldId: string): void {
     if (this.resolvedOptions.viewMode === "table") return;
     const reference = { nodeId: nodeId.trim(), fieldId: fieldId.trim() };
-    if (this.findField(reference) !== null) this.updateFieldSelection(reference, "api");
+    if (!this.findField(reference)) return;
+    this.applySelection(reference, "api");
   }
   clearSelection(): void {
-    this.updateSelection(null, "api");
+    this.applySelection(null, "api");
   }
   search(query: string, filter?: LineageSearchFilter): readonly LineageSearchResult[];
   search(options: LineageSearchOptions): readonly LineageSearchResult[];
@@ -368,6 +420,7 @@ export class LineageViewerElement extends ElementBase {
   }
   destroy(): void {
     if (this.state === "destroyed") return;
+    this.state = "destroyed";
     this.stopObserving();
     this.renderer?.destroy();
     this.renderer = null;
@@ -378,7 +431,7 @@ export class LineageViewerElement extends ElementBase {
     this.scopedGraph = null;
     this.scope = null;
     this.overview = null;
-    this.fullViewport = null;
+    this.beforeScope = null;
     this.densities.clear();
     this.sceneNodes.clear();
     this.graph = null;
@@ -390,7 +443,6 @@ export class LineageViewerElement extends ElementBase {
     this.fieldSearchKeyword = null;
     this.currentSearchResults = [];
     this.diagnostics = [];
-    this.state = "destroyed";
   }
   private ensureInitialized(): void {
     if (this.initialized) return;
@@ -443,14 +495,19 @@ export class LineageViewerElement extends ElementBase {
       this.scope && this.graph?.nodeById.has(this.scope.nodeId)
         ? boundedLineage(this.graph, this.scope)
         : null;
-    if (!this.scopedGraph) this.scope = null;
+    if (!this.scopedGraph) {
+      this.scope = null;
+      this.beforeScope = null;
+    }
     this.diagnostics = result.diagnostics;
     this.state =
       result.graph === null ? "invalid" : result.graph.nodes.length === 0 ? "empty" : "rendered";
     if (this.selectedId !== null && !this.graph?.nodeById.has(this.selectedId))
-      this.updateSelection(null, "data");
+      this.applySelection(null, "data");
     if (this.selectedFieldRef !== null && this.findField(this.selectedFieldRef) === null)
-      this.updateFieldSelection(null, "data");
+      this.applySelection(null, "data");
+    const end = this.selectedEndpoint();
+    if (end && this.outsideScope(end)) this.applySelection(null, "data");
     this.refreshSearch();
     this.renderCurrent(true);
     if (animateSelection) this.replayFlowAnimation();
@@ -459,14 +516,18 @@ export class LineageViewerElement extends ElementBase {
   }
   private clearForData(): void {
     if (this.selectedId !== null || this.selectedFieldRef !== null)
-      this.updateSelection(null, "data");
+      this.applySelection(null, "data");
   }
   private renderCurrent(
     newScene: boolean,
     anchorId = this.selectedFieldRef?.nodeId ?? this.selectedId,
+    scopeViewport?: ScopeViewport | null,
   ): void {
-    if (!this.initialized || this.renderer === null) return;
-    this.renderer.stopFlowAnimation();
+    if (!this.initialized || this.renderer === null || this.state === "destroyed") return;
+    const graph = this.graph;
+    const renderer = this.renderer;
+    renderer.stopFlowAnimation();
+    if (this.renderer !== renderer || this.graph !== graph) return;
     this.root.querySelector(".state")?.remove();
     const oldAnchor = anchorId ? this.sceneNodes.get(anchorId) : null;
     if (this.state === "rendered" && this.graph !== null) {
@@ -527,10 +588,17 @@ export class LineageViewerElement extends ElementBase {
         ),
       });
       this.renderer.render(this.scene, this.resolvedOptions);
-      const size = this.size();
+      const size = scopeViewport === undefined ? this.size() : this.measureSize();
       this.renderer.setViewportSize(size.width, size.height);
       if (newScene)
-        this.viewport?.setScene(bounds(this.scene), size, this.resolvedOptions.fitOnLoad);
+        this.viewport?.setScene(
+          bounds(this.scene),
+          size,
+          this.resolvedOptions.fitOnLoad,
+          scopeViewport === undefined
+            ? undefined
+            : restoreScopeViewport(scopeViewport, this.scene, size),
+        );
       else {
         this.viewport?.updateBounds(bounds(this.scene));
         const anchor = anchorId ? this.sceneNodes.get(anchorId) : null;
@@ -624,55 +692,48 @@ export class LineageViewerElement extends ElementBase {
       ),
     );
   }
-  private updateSelection(next: string | null, source: "pointer" | "api" | "data"): void {
+  private applySelection(
+    next: Endpoint | null,
+    source: "pointer" | "api" | "data",
+    scopeViewport?: ScopeViewport | null,
+  ): void {
     this.renderer?.hideTouchLabel();
     this.renderer?.inspectEdge(null);
-    if (next === this.selectedId && this.selectedFieldRef === null) return;
-    const previousSelectedNodeId = this.selectedId;
-    const previousSelectedField = this.selectedFieldRef;
-    this.selectedId = next;
-    this.selectedFieldRef = null;
-    this.focusedField = null;
-    if (source !== "data" && this.hasDensity()) this.renderCurrent(false);
-    else this.applyInteractionState();
-    this.replayFlowAnimation();
-    const node = next === null ? null : (this.graph?.nodeById.get(next) ?? null);
+    const previousSelectedNodeId = this.selectedId,
+      previousSelectedField = this.selectedFieldRef;
+    const graph = this.graph;
+    const previous = this.selectedEndpoint();
+    const changed = previous?.nodeId !== next?.nodeId || previous?.fieldId !== next?.fieldId;
+    const reveal = next !== null && this.outsideScope(next);
+    if (reveal) {
+      scopeViewport = this.detachScope()?.viewport ?? null;
+      this.focusedField = null;
+    }
+    if (!changed && scopeViewport === undefined) return;
+    this.selectedId = next?.fieldId === undefined ? (next?.nodeId ?? null) : null;
+    this.selectedFieldRef =
+      next?.fieldId === undefined ? null : { nodeId: next.nodeId, fieldId: next.fieldId };
+    if (scopeViewport !== undefined) this.renderCurrent(true, null, scopeViewport);
+    else {
+      this.focusedField = null;
+      if (source !== "data" && this.hasDensity()) this.renderCurrent(false);
+      else this.applyInteractionState();
+    }
+    if (!changed || this.state === "destroyed" || this.graph !== graph) return;
+    if (reveal) {
+      if (next.fieldId === undefined) this.focusNode(next.nodeId);
+      else this.focusField(next.nodeId, next.fieldId);
+    }
+    const node = next ? this.graph?.nodeById.get(next.nodeId) : null;
+    const field = this.selectedFieldRef ? this.findField(this.selectedFieldRef)?.field : null;
     this.emitSelectionChange(
       previousSelectedNodeId,
       previousSelectedField,
       node ?? null,
-      null,
+      field ?? null,
       source,
     );
-  }
-  private updateFieldSelection(
-    next: FieldReference | null,
-    source: "pointer" | "api" | "data",
-  ): void {
-    this.renderer?.hideTouchLabel();
-    this.renderer?.inspectEdge(null);
-    if (
-      next?.nodeId === this.selectedFieldRef?.nodeId &&
-      next?.fieldId === this.selectedFieldRef?.fieldId &&
-      this.selectedId === null
-    )
-      return;
-    const previousSelectedNodeId = this.selectedId;
-    const previousSelectedField = this.selectedFieldRef;
-    this.selectedId = null;
-    this.selectedFieldRef = next;
-    this.focusedField = null;
-    if (source !== "data" && this.hasDensity()) this.renderCurrent(false);
-    else this.applyInteractionState();
-    this.replayFlowAnimation();
-    const match = next === null ? null : this.findField(next);
-    this.emitSelectionChange(
-      previousSelectedNodeId,
-      previousSelectedField,
-      match?.node ?? null,
-      match?.field ?? null,
-      source,
-    );
+    if ((scopeViewport === undefined || reveal) && source !== "data") this.replayFlowAnimation();
   }
   private emitSelectionChange(
     previousSelectedNodeId: string | null,
@@ -798,7 +859,7 @@ export class LineageViewerElement extends ElementBase {
           composed: true,
         }),
       );
-      this.updateFieldSelection({ nodeId: id, fieldId }, "pointer");
+      this.applySelection({ nodeId: id, fieldId }, "pointer");
       if (this.touchPress && fieldTarget) this.renderer?.showTouchLabel(fieldTarget);
       return;
     }
@@ -812,9 +873,9 @@ export class LineageViewerElement extends ElementBase {
           composed: true,
         }),
       );
-      this.updateSelection(id, "pointer");
+      this.applySelection({ nodeId: id }, "pointer");
       if (this.touchPress && target) this.renderer?.showTouchLabel(target);
-    } else this.updateSelection(null, "pointer");
+    } else this.applySelection(null, "pointer");
   };
   private emitEdgeClick(edge: NormalizedLineageGraph["edges"][number]): void {
     const sourceField = this.findField({
@@ -866,7 +927,9 @@ export class LineageViewerElement extends ElementBase {
       : { x: 0, y: 0 };
   }
   private size(): ViewportSize {
-    if (this.observedSize) return this.observedSize;
+    return this.observedSize ?? this.measureSize();
+  }
+  private measureSize(): ViewportSize {
     const rect = this.renderer?.svg.getBoundingClientRect();
     return { width: rect?.width ?? 0, height: rect?.height ?? 0 };
   }

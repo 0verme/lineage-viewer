@@ -60,3 +60,21 @@ export function boundedLineage(
     ),
   };
 }
+
+export function inLineageScope(
+  graph: NormalizedLineageGraph,
+  scope: LineageScope,
+  nodeId: string,
+  fieldId?: string,
+): boolean {
+  if (!graph.nodeById.has(nodeId)) return false;
+  if (
+    fieldId === undefined ||
+    scope.fieldId === undefined ||
+    (scope.nodeId === nodeId && scope.fieldId === fieldId)
+  )
+    return true;
+  const key = fieldReferenceKey({ nodeId, fieldId });
+  const { incoming, outgoing } = getFieldTraversalIndex(graph);
+  return incoming.has(key) || outgoing.has(key);
+}

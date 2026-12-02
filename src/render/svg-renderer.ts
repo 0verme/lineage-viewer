@@ -202,7 +202,6 @@ export class SvgRenderer {
   clear(): void {
     this.hideTouchLabel();
     this.inspectEdge(null);
-    this.motionController.stop();
     this.hitAreasGroup.replaceChildren();
     this.edgesGroup.replaceChildren();
     this.labelsGroup.replaceChildren();
@@ -214,6 +213,7 @@ export class SvgRenderer {
     this.searchState = null;
     this.interactionDirty = true;
     this.searchDirty = true;
+    this.motionController.stop();
   }
   setEdgeLabels(show: boolean): void {
     if (this.destroyed) return;

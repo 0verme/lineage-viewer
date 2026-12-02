@@ -32,7 +32,12 @@ test("search reveals a wide field, limits its trace, stops and replays, expands 
   await expect(row).toHaveCount(1);
   await page.getByLabel("Analysis scope").selectOption("full");
   await expect(host.locator(".node")).toHaveCount(240);
-  expect(await host.evaluate((v: LineageViewerElement) => v.getViewportTransform())).toEqual(saved);
+  const restored = await host.evaluate((v: LineageViewerElement) => v.getViewportTransform());
+  expect(restored).not.toEqual(saved);
+  await host.evaluate((v: LineageViewerElement) => v.fitView());
+  expect(await host.evaluate((v: LineageViewerElement) => v.getViewportTransform())).toEqual(
+    restored,
+  );
   await expect(row).toHaveCount(1);
 });
 

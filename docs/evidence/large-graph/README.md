@@ -2,7 +2,7 @@
 
 ## Use the workbench
 
-Search for `net_revenue_30d` in **Large deterministic graph** and choose the result on `model_001`. Choose **Related fields → Local downstream**. The default depth of two yields three visible assets out of 240. Replay the trace, click or drag the MiniMap, then expand the middle card. **Full loaded graph** restores the original selection and viewport. The inspector describes the full loaded dependencies. The status line identifies the current visual scope. [Complete recording](./walkthrough.webm)
+Search for `net_revenue_30d` in **Large deterministic graph** and choose the result on `model_001`. Choose **Related fields → Local downstream**. The default depth of two yields three visible assets out of 240. Replay the trace, click or drag the MiniMap, then expand the middle card. **Full loaded graph** restores the original selection. Expanding the card changes full-scene geometry, so the current viewer fits the full graph at this step. An unchanged full scene and host size restore the original viewport exactly. The inspector describes the full loaded dependencies. The status line identifies the current visual scope. [Complete recording](./walkthrough.webm)
 
 The screenshots use the same synthetic revenue warehouse JSON in the real Playground, fullscreen Workbench, fitted viewport and system theme. Five of its eight assets have 200 fields. The others each have five. The baseline renders 1,015 rows. Related fields shows 40. Both show all 42 relationships.
 

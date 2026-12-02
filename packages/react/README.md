@@ -20,4 +20,4 @@ Inside a host click handler, obtain `const viewer = ref.current?.getElement()`. 
 
 ## Workbench MiniMap
 
-In the 1.4.0 candidate, call `mountMiniMap(panel, viewer)` from `lineage-viewer/minimap` once both the panel and the element from `ref.current?.getElement()` are mounted. Return the handle’s `destroy` method from the effect cleanup. [React integration example](https://github.com/0verme/lineage-viewer/tree/main/examples/react)
+In 1.4.0, call `mountMiniMap(panel, viewer)` from `lineage-viewer/minimap` once both the panel and the element from `ref.current?.getElement()` are mounted. Return the handle’s `destroy` method from the effect cleanup. [React integration example](https://github.com/0verme/lineage-viewer/tree/main/examples/react)

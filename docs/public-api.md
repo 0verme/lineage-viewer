@@ -21,7 +21,7 @@ viewer.data = {
 
 ## Workbench MiniMap
 
-The 1.4.0 candidate exports `mountMiniMap(container, viewer, options?)` and the types `MiniMapHandle`, `MiniMapOptions` and `MiniMapLabels` from `lineage-viewer/minimap`. The gallery and Playground use this entry. Mount it in a toolbar, sidebar or overlay beside a registered viewer.
+Version 1.4.0 exports `mountMiniMap(container, viewer, options?)` and the types `MiniMapHandle`, `MiniMapOptions` and `MiniMapLabels` from `lineage-viewer/minimap`. The gallery and Playground use this entry. Mount it in a toolbar, sidebar or overlay beside a registered viewer.
 
 ```ts
 import { mountMiniMap } from "lineage-viewer/minimap";
@@ -115,8 +115,8 @@ Both styles fall back to static highlights for traces over 48 edges, unavailable
 | `fitView()` / `resetView()`    | Fits the scene or restores its baseline.                                                                         |
 | `fitBounds(bounds, options?)`  | Fits an arbitrary scene rectangle.                                                                               |
 | `fitNodes(nodeIds, options?)`  | Fits existing nodes.                                                                                             |
-| `inspectEdgeById(id)`          | Marks a visible edge and label, or clears the mark (1.4.0 candidate).                                            |
-| `focusEdgeById(id: string)`    | Centers a visible edge at the current zoom (1.4.0 candidate).                                                    |
+| `inspectEdgeById(id)`          | Marks a visible edge and label, or clears the mark (since 1.4.0).                                                |
+| `focusEdgeById(id: string)`    | Centers a visible edge at the current zoom (since 1.4.0).                                                        |
 | `focusNode(nodeId)`            | Centers an existing node.                                                                                        |
 | `focusField(nodeId, fieldId)`  | Reveals and centers the field row in column and mixed views. In table view, centers its owner.                   |
 | `getViewportTransform()`       | Returns a snapshot of the applied scale and translations, or `null` before initialization and after destruction. |
@@ -133,7 +133,7 @@ Both styles fall back to static highlights for traces over 48 edges, unavailable
 
 ### Relationship inspection
 
-The 1.4.0 candidate exposes these methods on `LineageViewerElement` and `LineageViewerCanvasHandle`. Use the supplied `edge.id` for round trips between a host inspector and the graph. `lineage-edge-click` supplies that ID in `detail.edge.id`. Treat `detail.edgeKey` as opaque.
+Version 1.4.0 exposes these methods on `LineageViewerElement` and `LineageViewerCanvasHandle`. Use the supplied `edge.id` for round trips between a host inspector and the graph. `lineage-edge-click` supplies that ID in `detail.edge.id`. Treat `detail.edgeKey` as opaque.
 
 ```ts
 viewer.inspectEdgeById(relationId);
@@ -143,7 +143,7 @@ viewer.inspectEdgeById(null);
 
 Inspection marks one visible stroke and its label and preserves the current camera and node/field selection. Repeating a call is idempotent. A missing ID, an edge hidden by the current view or scope, or `null` clears the mark. Focus centers the routed midpoint and preserves scale. A missing or hidden ID leaves the camera in place. Both methods return `void` and emit no edge-click event.
 
-In this candidate, `fitView` and `fitNodes` can fit below 0.1×. Each axis caps fit padding at a quarter of the canvas dimension. An explicit positive `minScale` can favor readability over full visibility. Subsequent wheel and programmatic zoom start at the applied scale.
+Since 1.4.0, `fitView` and `fitNodes` can fit below 0.1×. Each axis caps fit padding at a quarter of the canvas dimension. An explicit positive `minScale` can favor readability over full visibility. Subsequent wheel and programmatic zoom start at the applied scale.
 
 ### Search
 

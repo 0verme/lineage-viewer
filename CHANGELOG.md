@@ -6,10 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [1.4.0] - Unreleased
+## [1.4.0] - 2026-12-02
 
 - Embed the Workbench MiniMap using `mountMiniMap` from `lineage-viewer/minimap`. Hosts control placement, disclosure, focus, translated labels and theme. The panel follows the current scene and camera and supports pointer and keyboard navigation. [#29](https://github.com/0verme/lineage-viewer/issues/29)
-
 - Inspect a visible relation and its label by stable ID with `inspectEdgeById(id)`. Pass `null` to clear it. Use `focusEdgeById(id)` to center its routed midpoint. Both methods are available on the custom element and React handle. [#26](https://github.com/0verme/lineage-viewer/issues/26)
 - Preserve distinct relation IDs even with identical endpoints, type and label. Parallel relations use separate ports for the visible stroke, pointer target and export. Hosts persisting a relation should store `edge.id`; `edgeKey` is an opaque rendering key. [#27](https://github.com/0verme/lineage-viewer/issues/27)
 - Fit large scenes on small canvases below 0.1× and continue zooming from the fitted scale. Padding adapts to the available size. [#28](https://github.com/0verme/lineage-viewer/issues/28)

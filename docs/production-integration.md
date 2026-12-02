@@ -8,14 +8,14 @@ subgraph APIs, pagination or truncation, routing, toolbars, and detail panels.
 Install the three aligned packages in the host application:
 
 ```sh
-npm install lineage-viewer@1.3.1 @lineage-viewer/domain-adapter@1.3.1 @lineage-viewer/react@1.3.1
+npm install --save-exact lineage-viewer@1.4.0 @lineage-viewer/domain-adapter@1.4.0 @lineage-viewer/react@1.4.0
 ```
 
 The example's independent SVG download obtains the component via `canvas.current?.getElement()`. A server-truncated response can produce a complete picture of that response only. [Export scopes and code](./export.md)
 
-### Candidate integration
+### Relationship inspection
 
-The published install above uses 1.3.1. To evaluate the unreleased 1.4.0 source, install its three tarballs together using the steps below. Give each fact a stable, graph-wide unique edge ID. Route pointer events to your inspector using `detail.edge.id`. When opening evidence from a list or the keyboard, call `viewer.inspectEdgeById(id)` and optionally `viewer.focusEdgeById(id)`. Both also work through a React canvas ref. [Relationship inspection](./public-api.md#relationship-inspection)
+Give each fact a stable, graph-wide unique edge ID. Route pointer events to your inspector using `detail.edge.id`. When opening evidence from a list or the keyboard, call `viewer.inspectEdgeById(id)` and optionally `viewer.focusEdgeById(id)`. Both also work through a React canvas ref. [Relationship inspection](./public-api.md#relationship-inspection)
 
 ## Source development and offline builds
 
@@ -91,7 +91,7 @@ viewer.setData(loadedGraph);
 viewer.setLineageScope({ nodeId: rootId, direction: "downstream", depth: 2 });
 ```
 
-With the 1.4.0 candidate, pass the element from `canvas.current?.getElement()` and a host-owned container to `mountMiniMap(container, viewer)` from `lineage-viewer/minimap`. In a React effect, return `() => map.destroy()` from the effect that mounted the panel. Supply translated labels and theme tokens on the host. The panel follows the viewer’s current local scope. [MiniMap API and keyboard controls](./public-api.md#workbench-minimap) · [React example](../examples/react/main.tsx) · [Vanilla example](../examples/vanilla/main.ts)
+In 1.4.0, pass the element from `canvas.current?.getElement()` and a host-owned container to `mountMiniMap(container, viewer)` from `lineage-viewer/minimap`. In a React effect, return `() => map.destroy()` from the effect that mounted the panel. Supply translated labels and theme tokens on the host. The panel follows the viewer’s current local scope. [MiniMap API and keyboard controls](./public-api.md#workbench-minimap) · [React example](../examples/react/main.tsx) · [Vanilla example](../examples/vanilla/main.ts)
 
 Report the server's loaded subset separately from the current visible subset. Use the local scope for interactive exploration of an existing response. Size the requested response from a benchmark of your own field widths, join density, device and viewport. [Measured workloads and integration limits](./evidence/large-graph/README.md)
 
@@ -100,7 +100,7 @@ identifier in `edge.metadata.styleToken`, for example `planned`, then select
 `lineage-viewer::part(edge-planned)` to set stroke or dash pattern. Each visible
 path also exposes the base part `edge`. Pointer hit areas retain their own style.
 
-In 1.3.1, the following host rule gives planned dependencies a dashed purple line in the viewer and exported images:
+The following host rule gives planned dependencies a dashed purple line in the viewer and exported images:
 
 ```css
 lineage-viewer::part(edge-planned) {

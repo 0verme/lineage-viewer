@@ -57,10 +57,10 @@ datasets, schemas, and column lineage facets into the same Viewer schema.
 
 ## Quick start
 
-In 1.3.1, a host can distinguish planned and observed dependencies with `metadata.styleToken` and CSS `::part()`. [Host integration](docs/production-integration.md) · [Image export](docs/export.md)
+A host can distinguish planned and observed dependencies with `metadata.styleToken` and CSS `::part()`. [Host integration](docs/production-integration.md) · [Image export](docs/export.md)
 
 ```sh
-npm install --save-exact lineage-viewer@1.3.1
+npm install --save-exact lineage-viewer@1.4.0
 ```
 
 ```html
@@ -73,7 +73,7 @@ import "lineage-viewer/define";
 
 ## Project status
 
-The current npm release is `1.3.1`. The unreleased `1.4.0` source adds inspection and focus by relation ID, independent parallel paths, full-scene fit on small canvases and a reusable Workbench MiniMap. Import `mountMiniMap` from `lineage-viewer/minimap` in Vanilla or React. [Public API](docs/public-api.md#workbench-minimap)
+Version `1.4.0` adds inspection and focus by relation ID, independent parallel paths, full-scene fit on small canvases and a reusable Workbench MiniMap. Import `mountMiniMap` from `lineage-viewer/minimap` in Vanilla or React. [Public API](docs/public-api.md#workbench-minimap)
 
 Public schemas, exported types, component properties, methods, and events follow Semantic Versioning; breaking changes are reserved for a new major version.
 
@@ -105,7 +105,7 @@ Use lineage-viewer to visualize standardized nodes and edges for warehouses, ETL
 Install from npm:
 
 ```sh
-npm install --save-exact lineage-viewer@1.3.1
+npm install --save-exact lineage-viewer@1.4.0
 ```
 
 ```html

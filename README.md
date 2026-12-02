@@ -129,7 +129,7 @@ lineage-viewer {
 
 ## 安装方式
 
-包面向具备 Custom Elements、Shadow DOM、SVG、`ResizeObserver` 与 ES modules 的现代浏览器，不是 Node.js 运行时库。使用上面的 npm 命令安装；仅在验证本地未发布改动时才需要运行 `npm pack` 并安装生成的 tarball。
+包面向具备 Custom Elements、Shadow DOM、SVG、`ResizeObserver` 与 ES modules 的现代浏览器，不是 Node.js 运行时库。使用上面的 npm 命令安装；仅在验证本地未发布改动时才需要运行 `npm pack` 并安装生成的 tarball。[源码开发和离线构建](docs/production-integration.md#source-development-and-offline-builds) · [DAP 元数据接入示例](https://github.com/0verme/data-asset-portal-community/tree/main/examples/metadata_ingestion)
 
 ## 基础用法
 

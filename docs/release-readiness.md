@@ -1,14 +1,32 @@
 # Release readiness
 
-## v1.3.1 patch candidate · 2026-12-02
+## Published v1.3.1 · 2026-12-02
+
+All three npm packages have `latest=1.3.1`. The stable GitHub Release was published at 08:54 UTC from annotated tag `v1.3.1` at commit `5cdc139`. [Release](https://github.com/0verme/lineage-viewer/releases/tag/v1.3.1) · [Release workflow](https://github.com/0verme/lineage-viewer/actions/runs/46844503409)
+
+## Historical v1.3.1 patch candidate · 2026-12-02
 
 The published v1.3.0 tag resolves to `e0646eeb9182467a99b94dbaeea38fad8391ebe0`. The patch starts from `f30cac66954be79645ddc9517ffa7e8faeb9e3f8`, the merge of [PR #22](https://github.com/0verme/lineage-viewer/pull/22). The only intervening changes add edge shadow parts and document their use. At preflight all three public packages had `latest=1.3.0` and no 1.3.1 version. The [previous release workflow](https://github.com/0verme/lineage-viewer/actions/runs/46830025494) published all three with GitHub Actions OIDC.
 
 Before tagging, verify the preparation merge and #22 with `git merge-base --is-ancestor` against the exact remote main commit, confirm its CI and run the three-package Registry preflight. Push the annotated tag only after rechecking remote main. [Publishing runbook](./releasing.md)
 
+## Historical v1.3.0 release verification · 2026-12-02
+
+At publication the three public npm packages resolved to 1.3.0 on `latest`. Annotated tag `ab544d913ae36d7c57e55da7698870db64358cae` points to main commit `e0646eeb9182467a99b94dbaeea38fad8391ebe0`. The stable GitHub Release was published at 07:31 UTC. Its notes match the tagged changelog. [Release](https://github.com/0verme/lineage-viewer/releases/tag/v1.3.0) · [Release workflow](https://github.com/0verme/lineage-viewer/actions/runs/46830025494) · [Preparation PR](https://github.com/0verme/lineage-viewer/pull/21)
+
+Each public tarball matches the candidate integrity. The Registry signatures and SLSA provenance verified, including the workflow filename, tag, commit and tarball digest.
+
+| Package                                                                                        | Public version | SHA-512 integrity                                                                                 |
+| ---------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
+| [lineage-viewer](https://www.npmjs.com/package/lineage-viewer)                                 | 1.3.0          | `sha512-qL7VzyP+MmKCm52WLXNWIbaUm/KGgEaUmc+umYQ70VNGtTcO1U6K1Vfa4LVRhDw35/C9Xv5BeRuEvf5a8bIMqQ==` |
+| [@lineage-viewer/domain-adapter](https://www.npmjs.com/package/@lineage-viewer/domain-adapter) | 1.3.0          | `sha512-uD2KLvwnCRwoPpy67kZSth/HdjIpgMOJKJhz3+RCNpfiSRwbrDGN7QlT3IaQzljvKEv/mTl8awDV5ijvQodPjQ==` |
+| [@lineage-viewer/react](https://www.npmjs.com/package/@lineage-viewer/react)                   | 1.3.0          | `sha512-GZOrwyRZNFlK4NhSUst0EKRlWNvQkDfWGO3F3MTI/mezNUjrf/gVJiQjz3+mgsQvpOpU0b7T+10x95cENm7S7A==` |
+
+Clean Registry installs resolved both the core by default and the three exact versions together. Vanilla, Vite TypeScript, React + domain adapter and Vue 3 passed production-build browser checks for rendering, selection, density, flight and SVG/PNG export. Twelve live browser checks covered both languages, all gallery and Playground links, wide tables, bounded analysis, the MiniMap and downloads. The deployed HTML and referenced JS/CSS at main `f30cac6` matched that commit's local site build. [Production gallery](https://lineage.overme.cn/) · [Cloudflare deployment](https://github.com/0verme/lineage-viewer/actions/runs/46830809963)
+
 ## Historical v1.3.0 candidate audit · 2026-12-02
 
-Candidate source, public Registry state and the deployed gallery have separate release records. Publication and the M1 exit review are pending. Candidate tarball hashes, sizes and exact-commit test results are recorded in the preparation PR linked from [release issue #20](https://github.com/0verme/lineage-viewer/issues/20).
+Candidate source, public Registry state and the deployed gallery have separate release records. Publication and the M1 exit review were pending at preflight. Candidate tarball hashes, sizes and exact-commit test results are recorded in the preparation PR linked from [release issue #20](https://github.com/0verme/lineage-viewer/issues/20).
 
 ### GitHub and npm
 

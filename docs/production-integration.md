@@ -13,6 +13,18 @@ npm install lineage-viewer@1.3.1 @lineage-viewer/domain-adapter@1.3.1 @lineage-v
 
 The example's independent SVG download obtains the component via `canvas.current?.getElement()`. A server-truncated response can produce a complete picture of that response only. [Export scopes and code](./export.md)
 
+## Source development and offline builds
+
+Vanilla and Vue hosts can install just the published core. To test a specific revision, check out its tag or commit and build all three packages from the same checkout using Node.js 22.13 or later:
+
+```sh
+npm ci
+npm run build
+npm pack --workspaces --include-workspace-root
+```
+
+Copy the resulting tarballs to the host. Pass their three local paths together to `npm install --save-exact` so the wrappers resolve the same core. For an offline build, copy the checkout and a populated npm cache for the target platform. Use `npm ci --offline` in the checkout and `npm install --offline` in the host with its other dependencies already cached.
+
 ## Enterprise registry mirror (optional)
 
 An enterprise can proxy the public packages through an internal registry. Configure credentials in

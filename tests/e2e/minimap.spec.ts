@@ -5,7 +5,8 @@ async function frameError(page: Page) {
     const { viewer, map } = window.miniMapFixture.primary;
     const frame = map.element.shadowRoot!.querySelector<SVGRectElement>(".map-frame")!;
     const { scale, translateX, translateY } = viewer.getViewportTransform()!;
-    const canvas = viewer.shadowRoot!.querySelector("svg")!.getBoundingClientRect();
+    // Camera translations are in the viewer SVG’s viewBox units (before CSS scaling).
+    const canvas = viewer.shadowRoot!.querySelector("svg")!.viewBox.baseVal;
     return Math.max(
       Math.abs(Number(frame.getAttribute("x")) + translateX / scale),
       Math.abs(Number(frame.getAttribute("y")) + translateY / scale),

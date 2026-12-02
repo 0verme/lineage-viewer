@@ -191,10 +191,11 @@ append(gallery, galleryBar, grid);
 const quick = element("section");
 quick.id = "quick-start";
 const pre = element("pre");
-pre.append(element("code", "npm install lineage-viewer"));
+pre.append(element("code", "npm install --save-exact lineage-viewer@0.1.0-alpha.2"));
 append(
   quick,
   element("h2", t("quickStartHeading")),
+  element("p", t("installStatus")),
   pre,
   link(
     "https://github.com/0verme/lineage-viewer/blob/main/docs/production-integration.md",

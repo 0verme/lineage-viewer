@@ -4,14 +4,14 @@ This repository is prepared for releases but does not publish automatically from
 
 ## One-time GitHub and npm setup
 
-Configure npm trusted publishing on npmjs.com for GitHub owner `0verme`, repository `lineage-viewer`, workflow `.github/workflows/release.yml`, and the `npm` GitHub Environment. Trusted publishing supplies the workflow's OIDC identity; do not add an npm token to this repository.
+Configure npm trusted publishing on npmjs.com for GitHub owner `0verme`, repository `lineage-viewer`, workflow filename `release.yml`, and the `npm` GitHub Environment. Trusted publishing supplies the workflow's OIDC identity; do not add an npm token to this repository.
 
 The GitHub repository already has an `npm` Environment (checked 2026-12-02). It may require reviewers and restrict deployments to protected tags. Configure the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets for the Cloudflare deployment workflow. A custom domain is configured in Cloudflare rather than through a repository `CNAME` file.
 
 ## Trusted publishing prerequisites
 
 npm Trusted Publishing requires Node `>=22.14.0` and npm CLI `>=11.5.1`; the release workflow
-pins Node `22.14.0` and npm `11.5.1` in its verification and publish jobs. The publish job runs
+pins Node `22.14.0` and npm `11.19.1` in its verification and publish jobs. The publish job runs
 on a GitHub-hosted runner with `id-token: write`, uses the `npm` GitHub Environment, and publishes
 to `https://registry.npmjs.org` without a long-lived npm token.
 
@@ -27,37 +27,64 @@ The repository URL in `package.json` must continue to identify `0verme/lineage-v
 Trusted Publisher configuration is per package, not per workspace, and the three package names
 must each have publish permission.
 
-A newly created connection must complete its first successful publish within two days. Configuring trust through the CLI requires npm 11.15.0 or later and an existing package. The pinned 11.5.1 CLI in CI consumes an existing OIDC configuration. [Trusted publishers](https://docs.npmjs.com/trusted-publishers/) · [npm trust](https://docs.npmjs.com/cli/commands/npm-trust/)
+A newly created connection must complete its first successful publish within two days. Configuring trust through the CLI requires npm 11.15.0 or later and an existing package. The pinned 11.19.1 CLI in CI consumes an existing OIDC configuration. [Trusted publishers](https://docs.npmjs.com/trusted-publishers/) · [npm trust](https://docs.npmjs.com/cli/commands/npm-trust/)
 
 ### First publication of the scoped packages
 
-The two `@lineage-viewer/*` packages do not exist on npm yet. npm's `npm trust` configuration
-requires that a package already exist, so do not assume OIDC can bootstrap these names. First
-verify that the npm account or organization owns the `lineage-viewer` scope and has 2FA enabled.
-Then, in an isolated temporary checkout, publish one aligned, clearly labelled prerelease
-bootstrap version for each missing scoped package with `--access public` and a non-`latest`
-dist-tag, recording the exact tarball integrity and package URLs. Do not make that bootstrap
-version the stable release or change this repository's version files.
+Use Node 22.14+ and npm 11.15+ for staged publishing. Sign in through the official login flow and confirm the account, core access and scope membership. Enable 2FA in the account settings. Create the organization if it is available and the account is authorized to own it. [npm organizations](https://www.npmjs.com/org/create) · [Staged publishing](https://docs.npmjs.com/staged-publishing/)
 
-After the package pages exist, configure and verify the Trusted Publisher independently for all
-three packages. A maintainer can then prepare the chosen version and let its tag workflow
-publish the stable tarballs. The coordinator skips an already published tarball only when its
-Registry integrity matches exactly. A maintainer can also stage a new package using an authorized account. Staging creates a public placeholder and belongs to the separate release operation. [npm staged publishing](https://docs.npmjs.com/staged-publishing/)
+```sh
+npm login --registry=https://registry.npmjs.org
+npm whoami --registry=https://registry.npmjs.org
+npm access list collaborators lineage-viewer --registry=https://registry.npmjs.org
+npm org ls lineage-viewer --registry=https://registry.npmjs.org
+```
+
+For a missing scoped name, stage a distinct prerelease in an isolated directory. npm creates a public `0.0.0-stage` placeholder for a new name. The staged reservation manifest contains no executable code or dependencies. Keep its prerelease unapproved. The formal build and its provenance come from the reviewed tag workflow. Run the following only for names confirmed missing while authenticated:
+
+```sh
+reservation_dir=$(mktemp -d)
+for name in domain-adapter react; do
+  mkdir "$reservation_dir/$name"
+  (
+    set -e
+    cd "$reservation_dir/$name"
+    npm init -y >/dev/null
+    npm pkg set "name=@lineage-viewer/$name" version=0.0.0-bootstrap.0 license=Apache-2.0 \
+      description="Name reservation for lineage-viewer trusted publishing" \
+      repository.type=git repository.url=git+https://github.com/0verme/lineage-viewer.git
+    npm pkg delete main scripts
+    npm pkg get name version dependencies peerDependencies
+    npm pack --dry-run
+    npm stage publish --tag bootstrap --access public --registry=https://registry.npmjs.org
+    npm view "@lineage-viewer/$name" versions dist-tags dist.integrity dist.tarball --json --registry=https://registry.npmjs.org
+  ) || break
+done
+```
+
+Record the resulting placeholder version, URL, tags, integrity and stage ID in the release issue. Inspect each package's Settings → Trusted Publisher, add the GitHub configuration above if missing and grant direct publish. With an authenticated CLI, inspect each existing connection:
+
+```sh
+for pkg in lineage-viewer @lineage-viewer/domain-adapter @lineage-viewer/react; do
+  npm trust list "$pkg" --registry=https://registry.npmjs.org
+done
+```
 
 ## Prepare a release
 
 1. Start from a clean, up-to-date `main` branch and choose a SemVer version. Review the candidate compatibility notes and reconfirm the live Registry.
-2. Move the relevant `Unreleased` notes in `CHANGELOG.md` into a new `## [x.y.z] - YYYY-MM-DD` entry. A release cannot proceed without this exact version entry.
+2. Move the relevant `Unreleased` notes in `CHANGELOG.md` into the candidate’s version section. Record the actual publication date as `## [x.y.z] - YYYY-MM-DD` once known.
 3. Update all three package versions, workspace peer ranges, the lockfile, exported packageVersion, version assertions and install examples together. Run the full local checks below.
-4. Commit the release preparation. Create an annotated tag only after it is committed: `git tag -a vX.Y.Z -m "vX.Y.Z"`.
-5. Push the commit and then the tag. The tag triggers verification, npm publication, and finally the GitHub Release. Do not create a release manually first.
+4. Open a preparation PR. Obtain a review, merge, fetch main, verify CI and repeat the Registry preflight on that commit. Verify all three package-level trusts. Create an annotated tag on the accepted main SHA: `git tag -a vX.Y.Z -m "vX.Y.Z"`.
+5. Push the annotated tag to origin. The tag triggers verification, npm publication, and finally the GitHub Release. Do not create a release manually first.
 
 Use `vX.Y.Z` for `latest`, `vX.Y.Z-alpha.N` for `alpha`, `vX.Y.Z-beta.N` for `beta`, and `vX.Y.Z-rc.N` for `next`. Other prerelease identifiers fail safely rather than publishing to `latest`.
 
 Run these checks locally before tagging:
 
 ```sh
-npm run format
+npm ci
+npm run format:check
 npm run lint
 npm run typecheck
 npm test
@@ -86,4 +113,6 @@ Do not enable `cross_version_cache` without also adding an explicit purge step t
 
 After a successful tag workflow, verify the npm package, its provenance, the GitHub Release notes, and the production gallery at `https://lineage.overme.cn/` (including `demo.html?id=<id>` and `playground.html`). Pages assets use relative paths, so the Project Pages repository subpath is preserved.
 
-npm versions are immutable: never attempt to overwrite one. If the release coordinator reports a different Registry integrity, stop and choose a new version rather than republishing. If a transient error occurs after one or more packages publish, rerun the same tag workflow; identical published tarballs are skipped and only missing packages are attempted. If npm publishes but GitHub Release creation fails, repair the Release separately from the already-published packages and retain the same tag/version relationship. If a tag, GitHub Release, and package version diverge, stop further publication and document the state.
+npm versions are immutable: never attempt to overwrite one. If the release coordinator reports a different Registry integrity, stop and choose a new version rather than republishing. If a transient error occurs after one or more packages publish, rerun the same tag workflow; identical published tarballs are skipped and only missing packages are attempted. If only the GitHub Release job failed, use `gh run rerun RUN_ID --failed`. The job rechecks the remote annotated tag, Registry metadata and signatures, then verifies an existing release or creates it with the job token. A full retry checks all immutable hashes before attempting missing packages. A mismatched existing release stops for inspection. If a tag, GitHub Release, and package version diverge, stop further publication and document the state.
+
+Run `npm run test:package -- --from-registry` on the checked-out release to install the exact versions from the public Registry in fresh Vanilla, Vite TypeScript, React + adapter and Vue 3 consumers. The test builds and opens each host. After acceptance, update the website and README install commands and record the release date.

@@ -46,14 +46,27 @@ requireText(release, "id-token: write", "release workflow");
 requireText(release, "environment: npm", "release workflow");
 if ((release.match(/node-version: 22\.14\.0/gu) ?? []).length !== 3)
   throw new Error("Release workflow must use Node 22.14.0 for every release job.");
-if ((release.match(/npm install --global npm@11\.5\.1/gu) ?? []).length !== 2)
-  throw new Error("Verify and publish jobs must pin npm CLI 11.5.1.");
+if ((release.match(/npm install --global npm@11\.19\.1/gu) ?? []).length !== 3)
+  throw new Error("All release jobs must pin npm CLI 11.19.1.");
 requireText(release, "npm run release:publish", "release workflow");
 requireText(release, "--dry-run", "release workflow");
 if (release.includes("npm publish --workspace"))
   throw new Error("Release workflow must publish through the resumable package coordinator.");
 requireText(release, "npm run pack:check", "release workflow");
 requireText(release, "github.event_name == 'push'", "release workflow");
+
+const releaseJob = release.split("  github-release:")[1] ?? "";
+for (const text of [
+  "needs: publish",
+  "contents: write",
+  "GH_TOKEN: ${{ github.token }}",
+  "needs.publish.outputs.integrities",
+  "--verify-only",
+  "npm audit signatures",
+  "check-tag.mjs",
+  "github-release.mjs",
+])
+  requireText(releaseJob, text, "GitHub Release job");
 
 for (const script of [
   "format:check",

@@ -15,6 +15,7 @@ const forbidden = [
   /(?:^|\/)test-results(?:\/|$)/u,
   /(?:^|\/)\.env(?:\.|$)/u,
   /\.(?:py|webm|mp4|tgz)$/u,
+  /(?:^|\/)(?:node_modules|__pycache__|\.cache|\.vite|test-consumers)(?:\/|$)/u,
   /^docs\/evidence\//u,
 ];
 for (const packageName of packages) {

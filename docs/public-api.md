@@ -1,6 +1,8 @@
 # Public API
 
-The package exposes a native `<lineage-viewer>` Web Component. Only the root and `./define` package exports are supported.
+The package exposes a native `<lineage-viewer>` Web Component. The root exports the element, registration helper and public types. The `./define` entry registers the element. Package metadata is available at `lineage-viewer/package.json`.
+
+When upgrading from 0.1.0-alpha.2, handle the additional event names in exhaustive listeners and review screenshot baselines. Use a single core installation with the React wrapper.
 
 ## Registration and data
 

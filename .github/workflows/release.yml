@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+env:
+  NPM_REGISTRY_URL: https://registry.npmjs.org
+  RELEASE_TAG: ${{ github.ref_name }}
+
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -25,17 +29,19 @@ jobs:
           node-version: 22.14.0
           cache: npm
       - name: Install npm trusted publishing CLI
-        run: npm install --global npm@11.5.1
+        run: npm install --global npm@11.19.1
       - name: Verify trusted publishing runtime
         run: |
           node --version
           npm --version
           node -e "const [major, minor] = process.versions.node.split('.').map(Number); if (major < 22 || (major === 22 && minor < 14)) process.exit(1)"
-          test "$(npm --version)" = "11.5.1"
+          test "$(npm --version)" = "11.19.1"
       - run: npm ci
       - name: Validate tag and package version
         if: github.event_name == 'push'
-        run: node scripts/release/validate-version.mjs "${{ github.ref_name }}"
+        run: |
+          node scripts/release/validate-version.mjs "$RELEASE_TAG"
+          node scripts/release/check-tag.mjs "$RELEASE_TAG"
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
@@ -68,34 +74,41 @@ jobs:
     if: github.event_name == 'push'
     needs: verify
     runs-on: ubuntu-latest
+    outputs:
+      integrities: ${{ steps.publish.outputs.integrities }}
     environment: npm
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
           cache: npm
           registry-url: https://registry.npmjs.org
       - name: Install npm trusted publishing CLI
-        run: npm install --global npm@11.5.1
+        run: npm install --global npm@11.19.1
       - name: Verify trusted publishing runtime
         run: |
           node --version
           npm --version
           node -e "const [major, minor] = process.versions.node.split('.').map(Number); if (major < 22 || (major === 22 && minor < 14)) process.exit(1)"
-          test "$(npm --version)" = "11.5.1"
+          test "$(npm --version)" = "11.19.1"
       - run: npm ci
-      - run: node scripts/release/validate-version.mjs "${{ github.ref_name }}"
+      - run: node scripts/release/validate-version.mjs "$RELEASE_TAG"
       - run: npm run build
       - run: npm run pack:check
       - run: npm pack --dry-run
       - name: Preflight all npm package versions
-        run: npm run release:publish -- "${{ github.ref_name }}" --dry-run
+        run: npm run release:publish -- "$RELEASE_TAG" --dry-run
       - name: Publish all npm packages with resumable integrity checks
-        run: npm run release:publish -- "${{ github.ref_name }}"
+        id: publish
+        run: |
+          node scripts/release/check-tag.mjs "$RELEASE_TAG"
+          npm run release:publish -- "$RELEASE_TAG"
 
   github-release:
     if: github.event_name == 'push'
@@ -105,8 +118,31 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
-      - run: node scripts/release/extract-changelog.mjs "${{ github.ref_name }}" > RELEASE_NOTES.md
-      - run: gh release create "${{ github.ref_name }}" --title "${{ github.ref_name }}" --notes-file RELEASE_NOTES.md ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}
+      - name: Recheck the tag and all three public artifacts
+        env:
+          RELEASE_INTEGRITIES: ${{ needs.publish.outputs.integrities }}
+        run: |
+          node scripts/release/check-tag.mjs "$RELEASE_TAG"
+          node scripts/release/publish-packages.mjs "$RELEASE_TAG" --verify-only
+      - name: Verify Registry signatures and provenance in a clean consumer
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm install --global npm@11.19.1
+          consumer=$(mktemp -d)
+          cd "$consumer"
+          npm init -y
+          version=${RELEASE_TAG#v}
+          npm install --ignore-scripts --no-audit --registry=https://registry.npmjs.org "lineage-viewer@$version" "@lineage-viewer/domain-adapter@$version" "@lineage-viewer/react@$version"
+          npm audit signatures --registry=https://registry.npmjs.org
+      - name: Create or verify the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/release/check-tag.mjs "$RELEASE_TAG"
+          node scripts/release/extract-changelog.mjs "$RELEASE_TAG" > RELEASE_NOTES.md
+          node scripts/release/github-release.mjs "$RELEASE_TAG" RELEASE_NOTES.md

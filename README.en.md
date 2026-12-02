@@ -6,7 +6,7 @@
 
 lineage-viewer is an embeddable data lineage viewer built with native Web Components, Shadow DOM, and SVG. Pass it JSON to render interactive table-level and column-level lineage in any web page or frontend framework.
 
-[![CI](https://github.com/0verme/lineage-viewer/actions/workflows/ci.yml/badge.svg)](https://github.com/0verme/lineage-viewer/actions/workflows/ci.yml) `Stable` · `TypeScript` · `Web Component` · `Zero runtime dependencies` · `Apache-2.0`
+[![CI](https://github.com/0verme/lineage-viewer/actions/workflows/ci.yml/badge.svg)](https://github.com/0verme/lineage-viewer/actions/workflows/ci.yml) `TypeScript` · `Web Component` · `Zero runtime dependencies` · `Apache-2.0`
 
 [Live demo](https://lineage.overme.cn) · [Transformation demo](https://lineage.overme.cn/demo.html?id=column-transform&lang=en) · [JSON Playground](https://lineage.overme.cn/playground.html?lang=en) · [Quick start](#quick-start) · [中文文档](./README.md)
 
@@ -20,15 +20,10 @@ Find `net_revenue_30d` in the ten-layer, 240-asset warehouse. Choose related fie
 
 ## Features
 
-- Table lineage
-- Column lineage
-- Mixed lineage
-- Field dependency tracing
-- Optional selection-triggered Lineage Flow motion (off by default)
-- SVG rendering
-- Shadow DOM isolation
-- Zero framework dependency
-- Embeddable anywhere
+- Trace table and column mappings, inspect expressions and replay a selection with Magpie flight.
+- Explore wide tables using field density, semantic zoom, bounded neighborhoods and an interactive MiniMap.
+- Export the viewport, scene or local lineage to SVG or PNG.
+- Embed the native Web Component in Vanilla, Vue 3 or React with no runtime graph-library dependency.
 
 Column edges can carry `passthrough`, `rename`, `transform`, or `aggregate` metadata and expressions such as `SUM(amount)` or `concat(first_name, last_name)`. Selecting a field highlights its complete `upstream`, `downstream`, or `both` path.
 
@@ -62,7 +57,7 @@ datasets, schemas, and column lineage facets into the same Viewer schema.
 
 ## Quick start
 
-The public Registry currently serves `0.1.0-alpha.2`. Use the following command for the published API. Image export and the React wrapper are available in locally packed builds. [Image export guide](docs/export.md)
+The public Registry currently serves `0.1.0-alpha.2`. Use the following command for the published API. For 1.3.0 candidate features, including export, the React wrapper and the domain adapter, follow the [tarball install instructions](docs/production-integration.md). [Image export guide](docs/export.md)
 
 ```sh
 npm install --save-exact lineage-viewer@0.1.0-alpha.2
@@ -78,7 +73,7 @@ import "lineage-viewer/define";
 
 ## Project status
 
-The current source version is `1.1.0`; public schemas, exported types, component properties, methods, and events follow Semantic Versioning; breaking changes are reserved for a new major version.
+The current source version is `1.3.0`; public schemas, exported types, component properties, methods, and events follow Semantic Versioning; breaking changes are reserved for a new major version.
 
 ## Live demo
 

@@ -34,3 +34,17 @@ export function createPublishPlan(
 export function viewMetadata(
   name: string,
 ): Promise<{ versions: Record<string, { dist?: { integrity?: string } }> } | null>;
+
+export function verifyPublishedPackage(
+  name: string,
+  version: string,
+  integrity: string,
+  metadata: unknown,
+): void;
+
+export function verifyProvenanceSource(
+  bundle: { dsseEnvelope: { payload: string } },
+  tag: string,
+  sha: string,
+  integrity: string,
+): void;

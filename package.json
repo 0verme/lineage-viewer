@@ -1,6 +1,6 @@
 {
   "name": "lineage-viewer",
-  "version": "1.1.0",
+  "version": "1.3.0",
   "description": "A lightweight, framework-free Web Component for interactive table-level and column-level data lineage visualization.",
   "homepage": "https://lineage.overme.cn",
   "repository": {

@@ -6,24 +6,50 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Added
+## [1.3.0]
 
-- Browser-local SVG and 1×–3× PNG export for the viewport, current projected scene and bounded lineage. Bilingual Workbench download controls, snapshot sizing, portable text, static selection and pre-allocation PNG limits. [Export guide](./docs/export.md)
+### Highlights
 
-- Opt-in field density, semantic zoom, bounded local table and field traversal, public scene geometry and a Workbench MiniMap. The deterministic gallery now includes 240 assets and a separate 200-column revenue warehouse.
-- A nine-second magpie flight budget, explicit static fallback statuses and a stop control. [Performance and browser evidence](./docs/evidence/large-graph/README.md)
+- Follow a table or column selection through successive hops with the optional Magpie flight animation. Replay a trace, stop it, or use static highlighting with reduced motion. [Try the flight demo](https://lineage.overme.cn/demo.html?id=lineage-flow&lang=en)
+- Read asset types, business status, column names and data types on light or dark cards. Select a connection to inspect its endpoints and expression. SVG hit testing distinguishes a click from a pan.
+- Search by name, ID or field type in the bilingual Lineage Workbench. The gallery and JSON Playground share the inspector, path summaries and viewport controls. [Open the Playground](https://lineage.overme.cn/playground.html?lang=en)
+- Explore a wide table without mounting every field row. Choose field density, zoom between detail levels, bound upstream or downstream analysis by depth, and drag the MiniMap to another neighborhood. Flight has a nine-second budget and falls back to static highlighting. [240-asset warehouse](https://lineage.overme.cn/demo.html?id=large-graph&lang=en) · [200-column revenue model](https://lineage.overme.cn/demo.html?id=wide-revenue&lang=en)
+- Save the viewport, current scene or bounded lineage as a standalone SVG or a 1×–3× PNG. Exports retain field ports, selection, labels and host palette. The host controls the download. [Export guide](https://github.com/0verme/lineage-viewer/blob/v1.3.0/docs/export.md)
 
-- Bilingual Lineage Workbench for demos and the JSON Playground, with keyboard asset search, directed path summaries, a relationship inspector and synchronized viewport controls.
-- Additive viewport snapshots and change events. The production React reference demonstrates bounded host-side loading, root fit and evidence inspection.
+### Installation and integration
 
-- Opt-in magpie flight with selection-rooted table and field propagation, bounded branching and `replayFlowAnimation()`. The bilingual Lineage Flow demo compares flight with classic particles.
-- Asset glyphs, business status marks, CSS-driven light and dark host palettes, and responsive field typography with full-value hints.
-- Registry-backed gallery categories and bilingual previews. The default featured example supports manual magpie playback and replay.
+After all three 1.3.0 packages appear on the public registry, install the core for Vanilla, Vue 3 or a TypeScript host:
 
-### Fixed
+```sh
+npm install lineage-viewer@1.3.0
+```
 
-- SVG edge hit priority and pointer click handling after dragging (PR #13).
-- Workspace tarballs include license and notice files. Registry preflight reads version-specific integrity before a retry.
+```js
+import "lineage-viewer/define";
+
+const viewer = document.querySelector("lineage-viewer");
+viewer.data = { nodes: [{ id: "orders", label: "Orders" }], edges: [] };
+```
+
+React hosts can use the lifecycle wrapper and map their domain graph with the optional adapter. Install the three together in an existing React 18.3 or 19 app:
+
+```sh
+npm install lineage-viewer@1.3.0 @lineage-viewer/domain-adapter@1.3.0 @lineage-viewer/react@1.3.0
+```
+
+The production host example demonstrates callbacks, bounded loading and root-neighborhood fit. The Web Component has no runtime graph-library or framework dependencies. [React host](https://github.com/0verme/lineage-viewer/tree/v1.3.0/examples/production-host-min) · [Vue integration](https://github.com/0verme/lineage-viewer/tree/v1.3.0/examples/vue)
+
+### Upgrading from 0.1.0-alpha.2
+
+Existing graph inputs, registration paths and selection APIs remain available. Update exhaustive event-name switches and refresh visual snapshots for the refined cards and typography. Resolve the wrapper and core to one installation. Motion, semantic zoom and field folding remain opt-in. Browser regressions cover Chromium and include WebKit and Firefox image export.
+
+### Limits and licensing
+
+Traversal and export cover the loaded data. Large scenes can occupy the browser main thread. PNG export is capped at 8,192 pixels per side and 16,777,216 pixels overall. SVG text uses locally available fonts. The package is Apache-2.0. Each tarball includes the MIT notice for the adapted Magpie flight artwork and motion, copyright 2026 yetone. [NOTICE](https://github.com/0verme/lineage-viewer/blob/v1.3.0/NOTICE)
+
+### 中文摘要
+
+可在表或字段上播放喜鹊逐跳追溯，通过工作台搜索、查看映射表达式，并用字段折叠、局部上下游和小地图分析大图。当前视口、场景和局部血缘均可导出 SVG 或 PNG。原生页面和 Vue 3 直接使用 Web Component，React 可按需安装封装和领域适配器。升级时请检查事件枚举和截图基线。[在线演示](https://lineage.overme.cn/)
 
 ## [1.1.0] - 2026-07-25
 

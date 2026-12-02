@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -74,7 +74,7 @@ export async function viewMetadata(name) {
   // npm view --json returns the latest manifest, whose versions field is only a list of strings.
   // The registry packument also contains the immutable integrity of every historical version.
   const response = await fetch(registry + "/" + encodeURIComponent(name), {
-    headers: { accept: "application/vnd.npm.install-v1+json" },
+    headers: { accept: "application/json" },
   });
   if (response.status === 404) return null;
   if (!response.ok)
@@ -88,6 +88,68 @@ export async function viewMetadata(name) {
   )
     throw new Error(`Invalid registry version metadata for ${name}.`);
   return metadata;
+}
+
+export function verifyPublishedPackage(name, version, integrity, metadata) {
+  const manifest = metadata?.versions?.[version];
+  if (!integrity?.startsWith("sha512-") || !manifest || manifest.dist?.integrity !== integrity)
+    throw new Error(`Missing version or incorrect integrity for ${name}@${version}.`);
+  if (metadata["dist-tags"]?.[resolveDistTag(version)] !== version)
+    throw new Error(`Incorrect dist-tag for ${name}@${version}.`);
+  if (manifest.repository?.url !== "git+https://github.com/0verme/lineage-viewer.git")
+    throw new Error(`Unexpected repository for ${name}.`);
+  const attestations = manifest.dist.attestations;
+  if (
+    !attestations?.url?.startsWith(registry + "/-/npm/v1/attestations/") ||
+    !attestations.provenance?.predicateType?.startsWith("https://slsa.dev/provenance/")
+  )
+    throw new Error(`Missing npm provenance for ${name}@${version}.`);
+}
+
+export function verifyProvenanceSource(bundle, tag, sha, integrity) {
+  const statement = JSON.parse(Buffer.from(bundle.dsseEnvelope.payload, "base64").toString("utf8"));
+  const build = statement.predicate?.buildDefinition;
+  const workflow = build?.externalParameters?.workflow;
+  const repo = "https://github.com/0verme/lineage-viewer";
+  const ref = "refs/tags/" + tag;
+  const digest = Buffer.from(integrity.slice("sha512-".length), "base64").toString("hex");
+  if (
+    statement.predicateType !== "https://slsa.dev/provenance/v1" ||
+    !statement.subject?.some((s) => s.digest?.sha512 === digest) ||
+    workflow?.repository !== repo ||
+    workflow?.ref !== ref ||
+    workflow?.path !== ".github/workflows/release.yml" ||
+    !build.resolvedDependencies?.some(
+      (d) => d.uri === `git+${repo}@${ref}` && d.digest?.gitCommit === sha,
+    )
+  )
+    throw new Error(`Provenance does not identify the release workflow at ${tag} (${sha}).`);
+}
+
+async function verifyRegistry(version, integrities, commit) {
+  for (const { name } of publicPackages) {
+    // The public read endpoint can lag a successful write.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const metadata = await viewMetadata(name);
+        verifyPublishedPackage(name, version, integrities[name], metadata);
+        if (commit) {
+          const { url, provenance } = metadata.versions[version].dist.attestations;
+          const response = await fetch(url);
+          if (!response.ok) throw new Error(`Attestation lookup failed (HTTP ${response.status}).`);
+          const { attestations } = await response.json();
+          const record = attestations.find((a) => a.predicateType === provenance.predicateType);
+          if (!record?.bundle) throw new Error(`No provenance bundle for ${name}@${version}.`);
+          verifyProvenanceSource(record.bundle, `v${version}`, commit, integrities[name]);
+        }
+        break;
+      } catch (error) {
+        if (attempt >= 6) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+      }
+    }
+    process.stdout.write(`Verified ${name}@${version} ${integrities[name]}\n`);
+  }
 }
 
 function packPackage(pkg, destination) {
@@ -107,6 +169,16 @@ async function main() {
     validateWorkspaceVersions(readWorkspacePackageVersions()),
   );
   const distTag = resolveDistTag(version);
+  if (process.argv.includes("--verify-only")) {
+    if (!process.env.GITHUB_SHA)
+      throw new Error("Expected a release commit for provenance verification.");
+    await verifyRegistry(
+      version,
+      JSON.parse(process.env.RELEASE_INTEGRITIES),
+      process.env.GITHUB_SHA,
+    );
+    return;
+  }
   const destination = await mkdtemp(join(tmpdir(), "lineage-viewer-release-"));
 
   try {
@@ -114,7 +186,12 @@ async function main() {
     const metadataEntries = await Promise.all(
       packages.map(async (pkg) => [pkg.name, await viewMetadata(pkg.name)]),
     );
-    const plan = createPublishPlan(packages, Object.fromEntries(metadataEntries), version);
+    const metadata = Object.fromEntries(metadataEntries);
+    const plan = createPublishPlan(packages, metadata, version);
+    for (const item of plan) {
+      if (item.action === "skip")
+        verifyPublishedPackage(item.name, version, item.integrity, metadata[item.name]);
+    }
     for (const item of plan) process.stdout.write(`${item.action}: ${item.name}@${item.version}\n`);
     if (dryRun) return;
 
@@ -133,6 +210,10 @@ async function main() {
         registry,
       ]);
     }
+    const integrities = Object.fromEntries(packages.map((pkg) => [pkg.name, pkg.integrity]));
+    await verifyRegistry(version, integrities);
+    if (process.env.GITHUB_OUTPUT)
+      appendFileSync(process.env.GITHUB_OUTPUT, `integrities=${JSON.stringify(integrities)}\n`);
   } finally {
     await rm(destination, { recursive: true, force: true });
   }

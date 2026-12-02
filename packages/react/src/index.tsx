@@ -35,6 +35,8 @@ export interface LineageViewerCanvasHandle {
   zoomBy(factor: number): void;
   fitView(): void;
   fitNodes(nodeIds: readonly string[], options?: ViewportFitOptions): void;
+  inspectEdgeById(id: string | null): void;
+  focusEdgeById(id: string): void;
   focusNode(nodeId: string): void;
   focusField(nodeId: string, fieldId: string): void;
   selectNode(nodeId: string): void;
@@ -138,6 +140,8 @@ function createHandle(
     zoomBy: (factor) => viewerRef.current?.zoomBy(factor),
     fitView: () => viewerRef.current?.fitView(),
     fitNodes: (nodeIds, options) => viewerRef.current?.fitNodes(nodeIds, options),
+    inspectEdgeById: (id) => viewerRef.current?.inspectEdgeById(id),
+    focusEdgeById: (id) => viewerRef.current?.focusEdgeById(id),
     focusNode: (nodeId) => viewerRef.current?.focusNode(nodeId),
     focusField: (nodeId, fieldId) => viewerRef.current?.focusField(nodeId, fieldId),
     selectNode: (nodeId) => viewerRef.current?.selectNode(nodeId),

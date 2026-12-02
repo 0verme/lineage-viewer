@@ -54,6 +54,24 @@ describe("viewport math", () => {
       ),
     ).toEqual({ scale: 2, translateX: 30, translateY: 20 });
   });
+  it("fits a high fan-out rectangle below the manual floor and keeps its zoom anchor", () => {
+    const bounds = { x: -120, y: 10, width: 512, height: 10328 };
+    const viewport = { width: 390, height: 360 };
+    const fit = fitBoundsTransform(bounds, viewport)!;
+    expect(fit.scale).toBe(312 / bounds.height);
+    expect(bounds.y * fit.scale + fit.translateY).toBeCloseTo(24);
+    const point = { x: 135, y: 82 };
+    const zoom = zoomAt(fit, point, 1.2, fit.scale);
+    expect(zoom.scale).toBe(fit.scale * 1.2);
+    expect((point.x - zoom.translateX) / zoom.scale).toBeCloseTo(
+      (point.x - fit.translateX) / fit.scale,
+    );
+    expect(zoomAt(zoom, point, 0.1, fit.scale).scale).toBe(fit.scale);
+    expect(fitBoundsTransform(bounds, viewport, { minScale: 0.04 })?.scale).toBe(0.04);
+    expect(fitTransform(bounds, { width: 20, height: 30 })?.scale).toBe(15 / bounds.height);
+    expect(fitTransform({ ...bounds, width: Infinity }, viewport)).toBeNull();
+  });
+
   it("honors an explicit fit scale floor when requested", () => {
     expect(
       fitBoundsTransform(

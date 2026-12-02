@@ -78,7 +78,7 @@ Field order is preserved for rendering. Field IDs are trimmed and must be unique
 
 `validationMode` defaults to `"lenient"`. Strict mode returns no normalized graph when an error exists. Lenient mode skips invalid nodes, fields, or edges where possible and retains valid siblings.
 
-Duplicate nodes retain the first valid occurrence in lenient mode. Duplicate fields retain the first valid field. Duplicate edges use a canonical key that includes field endpoints, so only an identical column mapping is removed. Self-loops are hidden unless `showSelfLoops` is enabled. Cycles are preserved and reported.
+Duplicate nodes retain the first valid occurrence in lenient mode. Duplicate fields retain the first valid field. In the 1.3.2 candidate, a supplied edge ID identifies one relation across the graph. The first valid occurrence wins for repeated IDs. Different IDs preserve separate facts even when every endpoint, type and label matches. Anonymous edges use their source, target, optional field endpoints, type and label for deduplication. Self-loops are hidden unless `showSelfLoops` is enabled. Cycles are preserved and reported.
 
 Diagnostic codes are:
 

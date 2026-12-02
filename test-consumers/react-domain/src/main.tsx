@@ -25,6 +25,7 @@ function App() {
       <button
         onClick={async () => {
           const viewer = ref.current!.getElement()!;
+          ref.current!.inspectEdgeById(null);
           const blob = await viewer.exportSvg({ scope: "scene" });
           const svg = new DOMParser().parseFromString(await blob.text(), "image/svg+xml");
           setDetail([...svg.querySelectorAll("text")].map((t) => t.textContent).join(" "));

@@ -362,6 +362,20 @@ export class LineageViewerElement extends ElementBase {
   getViewportTransform(): ViewportTransform | null {
     return this.viewport?.getTransform() ?? null;
   }
+  /** Inspect a visible relationship without moving the camera or emitting a pointer event. */
+  inspectEdgeById(id: string | null): void {
+    const edge = id === null ? undefined : this.findSceneEdge(id);
+    this.renderer?.inspectEdge(edge?.key ?? null);
+  }
+  /** Center the routed midpoint at the current zoom. Unknown or hidden IDs are ignored. */
+  focusEdgeById(id: string): void {
+    const edge = this.findSceneEdge(id);
+    if (edge) this.viewport?.focus({ x: edge.labelX, y: edge.labelY });
+  }
+  private findSceneEdge(id: string) {
+    const normalizedId = id.trim();
+    return this.scene?.edges.find(({ edge }) => edge.id === normalizedId);
+  }
   fitView(): void {
     if (this.state !== "destroyed") this.viewport?.fit();
   }
@@ -871,11 +885,7 @@ export class LineageViewerElement extends ElementBase {
       this.suppressClick = false;
       return;
     }
-    const edgeTarget =
-      event.target instanceof Element
-        ? event.target.closest<SVGPathElement>("[data-edge-key]")
-        : null;
-    const edgeKey = edgeTarget?.dataset["edgeKey"];
+    const edgeKey = this.renderer?.hitEdgeKey(event);
     if (edgeKey !== undefined) {
       const edge = this.viewGraph?.edges.find((candidate) => candidate.key === edgeKey);
       if (edge !== undefined) {

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import type { LineageEdgeClickEventDetail } from "../../src/index.js";
+import type { LineageEdgeClickEventDetail, LineageViewerElement } from "../../src/index.js";
 
 const fixture = "/tests/e2e/fixtures/edge-events.html";
 
@@ -121,4 +121,69 @@ test("node, field and canvas clicks keep their selection behavior", async ({ pag
   await page.mouse.click(25, 25);
   await expect(field).not.toHaveAttribute("data-selected", "");
   expect((await records(page)).edges).toEqual([]);
+});
+
+test("edge shadow parts update independently and preserve hits, direction and flight", async ({
+  page,
+}) => {
+  await page.goto(fixture);
+  const viewer = page.locator("lineage-viewer");
+  await expect(viewer.locator(".edge")).toHaveAttribute("part", "edge");
+  await page.addStyleTag({
+    content: `
+    lineage-viewer::part(edge-planned) { stroke: #de127a; stroke-dasharray: 12px 8px; }
+    lineage-viewer::part(edge-observed) { stroke: #107f54; }
+  `,
+  });
+  await viewer.evaluate((v: LineageViewerElement) => {
+    v.setData({
+      nodes: ["a", "b", "c"].map((id) => ({ id, label: id })),
+      edges: [
+        { id: "ab", source: "a", target: "b", metadata: { styleToken: "planned" } },
+        { id: "bc", source: "b", target: "c", metadata: { styleToken: "observed" } },
+      ],
+    });
+    v.fitView();
+  });
+  const ab = viewer.locator('.edge[data-edge-source="a"]');
+  const bc = viewer.locator('.edge[data-edge-source="b"]');
+  await expect(ab).toHaveAttribute("part", "edge edge-planned");
+  await expect(ab).toHaveCSS("stroke", "rgb(222, 18, 122)");
+  await expect(ab).toHaveCSS("stroke-dasharray", "12px, 8px");
+  await expect(bc).toHaveAttribute("part", "edge edge-observed");
+  await expect(bc).toHaveCSS("stroke", "rgb(16, 127, 84)");
+  await expect(bc).toHaveCSS("stroke-dasharray", "none");
+  await expect(ab).toHaveAttribute("marker-end", /^url\(#.+\)$/);
+  await expect(viewer.locator(".edge-hit-area[part]")).toHaveCount(0);
+  const point = await pointOn(ab, 0.5, 4);
+  await page.mouse.click(point.x, point.y);
+  expect((await records(page)).edges).toMatchObject([
+    {
+      edge: { id: "ab", metadata: { styleToken: "planned" } },
+      source: { nodeId: "a" },
+      target: { nodeId: "b" },
+    },
+  ]);
+  await viewer.evaluate((v: LineageViewerElement) => {
+    v.setOptions({
+      highlightMode: "downstream",
+      flowAnimation: "selection",
+      flowAnimationStyle: "flight",
+    });
+    v.selectNode("a");
+  });
+  await expect(viewer.locator('.node[data-node-id="a"]')).toHaveAttribute("data-selected", "");
+  await expect(ab).toHaveAttribute("data-highlighted", "");
+  await expect(viewer.locator('.flow-flier[data-flow-direction="forward"]').first()).toBeAttached();
+  for (const token of ["observed", "two tokens", "Upper", "a".repeat(49), 42]) {
+    await viewer.evaluate((v: LineageViewerElement, styleToken) => {
+      const data = v.data!;
+      v.setData({
+        ...data,
+        edges: data.edges.map((e) => (e.id === "ab" ? { ...e, metadata: { styleToken } } : e)),
+      });
+    }, token);
+    await expect(ab).toHaveAttribute("part", token === "observed" ? "edge edge-observed" : "edge");
+    await expect(bc).toHaveAttribute("part", "edge edge-observed");
+  }
 });

@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-02
+
+- Expose optional CSS shadow parts for lineage edge variants. Each visible edge has an `edge` part, and a valid `metadata.styleToken` adds a variant such as `edge-planned`. [PR #22](https://github.com/0verme/lineage-viewer/pull/22)
+- Support host-defined edge colors and dash patterns in the live viewer and preserve them in standalone SVG and PNG exports.
+- Preserve edge hit testing, selection, dependency direction and Magpie flight when styling individual relations.
+- Enable DAP lineage reconciliation and governance visualization by styling planned and observed dependencies independently.
+
 ## [1.3.0]
 
 ### Highlights

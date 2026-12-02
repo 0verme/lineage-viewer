@@ -82,7 +82,7 @@ const locales = {
     languageSwitcher: "Language: Chinese | English",
     status: "Actively maintained",
     installStatus:
-      "Public npm core: 0.1.0-alpha.2. For this 1.3.0 demo, build the candidate tarballs using the integration guide.",
+      "Install the 1.3.1 core package from npm. The integration guide covers React and the domain adapter.",
     homeTitle: "Data lineage gallery",
     homeLead: "Explore table dependencies and trace individual fields.",
     showcase: "Featured examples",
@@ -272,8 +272,7 @@ const locales = {
     hideDetails: "收起详情",
     languageSwitcher: "语言：中文 | English",
     status: "持续维护",
-    installStatus:
-      "npm 当前公开核心包为 0.1.0-alpha.2。要集成本页演示的 1.3.0 候选版，请按宿主集成指南构建 tarball。",
+    installStatus: "从 npm 安装 1.3.1 核心包。React 和领域适配器的接入方式见宿主集成指南。",
     homeTitle: "数据血缘图谱",
     homeLead: "浏览表间依赖，沿字段追溯数据来源与去向。",
     showcase: "精选交互案例",

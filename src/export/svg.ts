@@ -126,6 +126,10 @@ export function standaloneSvg(
       out.setAttribute("fill", paint.color(style.fill));
       if (style.stroke !== "none") {
         out.setAttribute("stroke", paint.color(style.stroke));
+        if (el.classList.contains("edge") && style.strokeDasharray !== "none") {
+          out.setAttribute("stroke-dasharray", style.strokeDasharray);
+          out.setAttribute("stroke-dashoffset", style.strokeDashoffset);
+        }
         for (const prop of ["stroke-width", "stroke-linejoin", "stroke-linecap"])
           out.setAttribute(prop, style.getPropertyValue(prop));
       }

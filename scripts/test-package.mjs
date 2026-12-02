@@ -1,4 +1,4 @@
-import { mkdtemp, cp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, cp, rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -103,6 +103,7 @@ try {
         "@types/react-dom@18.3.7",
       ];
     if (name === "vue") {
+      await rename(join(consumer, "index.html.in"), join(consumer, "index.html"));
       for (const file of ["App.vue", "style.css"])
         await cp(join(root, "examples/vue", file), join(consumer, file));
       deps.push("vue@3.5.46", "@vitejs/plugin-vue@6.1.1", "vite@8.1.4");

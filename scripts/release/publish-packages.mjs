@@ -40,7 +40,19 @@ export function classifyPublishedVersion({ name, version, expectedIntegrity, met
   return { name, version, action: "skip", integrity: expectedIntegrity };
 }
 
-export function createPublishPlan(packages, metadataByName, version) {
+export function createPublishPlan(
+  packages,
+  metadataByName,
+  version,
+  requireExistingPackages = false,
+) {
+  if (requireExistingPackages) {
+    const missing = packages.filter(({ name }) => !metadataByName[name]);
+    if (missing.length)
+      throw new Error(
+        `Complete first-package setup and confirm trust before publishing: ${missing.map((p) => p.name).join(", ")}.`,
+      );
+  }
   return packages.map((pkg) =>
     classifyPublishedVersion({
       name: pkg.name,
@@ -187,7 +199,7 @@ async function main() {
       packages.map(async (pkg) => [pkg.name, await viewMetadata(pkg.name)]),
     );
     const metadata = Object.fromEntries(metadataEntries);
-    const plan = createPublishPlan(packages, metadata, version);
+    const plan = createPublishPlan(packages, metadata, version, !dryRun);
     for (const item of plan) {
       if (item.action === "skip")
         verifyPublishedPackage(item.name, version, item.integrity, metadata[item.name]);

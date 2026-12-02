@@ -156,6 +156,7 @@ describe("release recovery", () => {
       "@lineage-viewer/domain-adapter",
       "@lineage-viewer/react",
     ]);
+    expect(() => createPublishPlan(packages, {}, version, true)).toThrow(/first-package setup/);
     const first = packages[0]!;
     const metadata = {
       [first.name]: { versions: { [version]: { dist: { integrity: first.integrity } } } },

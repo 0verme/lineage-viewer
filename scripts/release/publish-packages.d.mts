@@ -24,6 +24,7 @@ export function createPublishPlan(
     { versions?: Record<string, { dist?: { integrity?: string } }> } | null
   >,
   version: string,
+  requireExistingPackages?: boolean,
 ): {
   name: string;
   version: string;

@@ -52,10 +52,10 @@ lineage-viewer 专注于：
 
 ## 快速开始
 
-npm 当前公开版本是 `0.1.0-alpha.2`。可以固定安装该版本。要试用 1.3.0 候选版的导出、React 封装和领域适配器，请按[宿主安装说明](docs/production-integration.md)安装同一次构建的 tarball。[图谱导出指南](docs/export.md)
+核心包、React 封装和领域适配器均已发布 1.3.0。原生页面和 Vue 3 可以直接安装核心包。[React 与领域适配器安装说明](docs/production-integration.md) · [图谱导出指南](docs/export.md)
 
 ```sh
-npm install --save-exact lineage-viewer@0.1.0-alpha.2
+npm install lineage-viewer
 ```
 
 ```html
@@ -97,7 +97,7 @@ import "lineage-viewer/define";
 从 npm 安装：
 
 ```sh
-npm install --save-exact lineage-viewer@0.1.0-alpha.2
+npm install lineage-viewer
 ```
 
 ```html

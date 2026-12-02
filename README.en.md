@@ -57,10 +57,10 @@ datasets, schemas, and column lineage facets into the same Viewer schema.
 
 ## Quick start
 
-The public Registry currently serves `0.1.0-alpha.2`. Use the following command for the published API. For 1.3.0 candidate features, including export, the React wrapper and the domain adapter, follow the [tarball install instructions](docs/production-integration.md). [Image export guide](docs/export.md)
+The core, React wrapper and domain adapter are available on npm at 1.3.0. Vanilla and Vue 3 hosts can install the core directly. [React and domain adapter installation](docs/production-integration.md) · [Image export guide](docs/export.md)
 
 ```sh
-npm install --save-exact lineage-viewer@0.1.0-alpha.2
+npm install lineage-viewer
 ```
 
 ```html
@@ -103,7 +103,7 @@ Use lineage-viewer to visualize standardized nodes and edges for warehouses, ETL
 Install from npm:
 
 ```sh
-npm install --save-exact lineage-viewer@0.1.0-alpha.2
+npm install lineage-viewer
 ```
 
 ```html

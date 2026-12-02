@@ -5,19 +5,15 @@ subgraph APIs, pagination or truncation, routing, toolbars, and detail panels.
 
 ## Public npm packages
 
-The public core version is `0.1.0-alpha.2`. The two scoped packages have no public version as of 2026-12-02. For a host using the export API, build and pack this checkout. Run these commands in the repository, then install the three resulting tarballs together in the consumer:
+Install the three aligned packages in a React 18.3 or 19 host:
 
 ```sh
-npm ci
-npm run build
-npm pack --workspaces --include-workspace-root
+npm install lineage-viewer@1.3.0 @lineage-viewer/domain-adapter@1.3.0 @lineage-viewer/react@1.3.0
 ```
 
-```sh
-npm install /path/to/lineage-viewer-1.3.0.tgz /path/to/lineage-viewer-domain-adapter-1.3.0.tgz /path/to/lineage-viewer-react-1.3.0.tgz
-```
+For Vanilla or Vue 3, install just the core with `npm install lineage-viewer`.
 
-After the three public 1.3.0 versions are verified, the equivalent registry command is `npm install lineage-viewer@1.3.0 @lineage-viewer/domain-adapter@1.3.0 @lineage-viewer/react@1.3.0`. The example's independent SVG download obtains the component via `canvas.current?.getElement()`. A server-truncated response can produce a complete picture of that response only. [Export scopes and code](./export.md)
+The example's independent SVG download obtains the component via `canvas.current?.getElement()`. A server-truncated response can produce a complete picture of that response only. [Export scopes and code](./export.md)
 
 ## Enterprise registry mirror (optional)
 
@@ -85,7 +81,7 @@ For a MiniMap, read `getSceneOverview()` initially and on `lineage-scene-change`
 
 Report the server's loaded subset separately from the current visible subset. Use the local scope for interactive exploration of an existing response. Size the requested response from a benchmark of your own field widths, join density, device and viewport. [Measured workloads and integration limits](./evidence/large-graph/README.md)
 
-Hosts can style visible edge paths through CSS shadow parts. Supply a lowercase
+Source builds after v1.3.0 include the edge styling added in [PR #22](https://github.com/0verme/lineage-viewer/pull/22). In those builds, hosts can style visible edge paths through CSS shadow parts. Supply a lowercase
 identifier in `edge.metadata.styleToken`, for example `planned`, then select
 `lineage-viewer::part(edge-planned)` to set stroke or dash pattern. Each visible
 path also exposes the base part `edge`. Pointer hit areas retain their own style.

@@ -1,6 +1,6 @@
 # Exporting a lineage image
 
-The current source and locally packed builds expose image export on a connected, rendered `LineageViewerElement`. All processing takes place in the browser. The core returns a Blob and the host chooses how to save, display or share it.
+The published 1.3.0 core exposes image export on a connected, rendered `LineageViewerElement`. All processing takes place in the browser. The core returns a Blob and the host chooses how to save, display or share it.
 
 ```ts
 import type { LineageViewerElement } from "lineage-viewer";

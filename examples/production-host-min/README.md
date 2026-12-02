@@ -11,7 +11,7 @@ does not make network requests.
 
 ## Run
 
-Requires Node.js `>=22.13.0`. While 1.3.0 is a candidate, install the three tarballs together in this example directory using the [host install instructions](../../docs/production-integration.md), then run `npm run dev`. After public release:
+Use Node.js `>=22.13.0`. From this example directory, install the dependencies and start the host:
 
 ```sh
 npm install
@@ -28,7 +28,7 @@ Use the depth selector to compare a truncated neighborhood with the full three-a
 
 `src/subgraph.ts` owns `fetchSubgraph(rootId, depth)`. Replace that function when wiring a service. The returned root, requested depth and truncation flag stay in the host. Domain nodes and edges go through the adapter. The React ref delegates search, selection, focus and fit to the element. Within the repository, `npm run dev` also serves this example at `/examples/production-host-min/`.
 
-The field density selector operates on the current response. Changing it preserves the host depth and truncation flag. The large-graph APIs in this checkout are available when the example uses matching workspace or packed builds.
+The field density selector operates on the current response. Changing it preserves the host depth and truncation flag. The example uses the large-graph APIs from the public 1.3.0 packages.
 
 ## Export
 

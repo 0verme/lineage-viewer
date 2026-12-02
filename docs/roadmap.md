@@ -28,7 +28,7 @@ After 1.0, work focuses on **getting data in**, **embedding in real hosts**, and
 | Status      | Milestone | Theme                                                 | Target label         |
 | ----------- | --------- | ----------------------------------------------------- | -------------------- |
 | Current     | M1        | Ecosystem publish polish and consistency              | `1.1.x`              |
-| Planned     | M2        | Production host reference shell                       | `1.2.0`              |
+| In progress | M2        | Production host reference shell                       | `1.2.0`              |
 | Planned     | M3        | Adapter depth and distribution                        | adapters / `1.2–1.3` |
 | In progress | M4        | Large-graph usability and export                      | `1.3.0`              |
 | Planned     | M5        | Accessibility and interaction polish                  | `1.4.0`              |
@@ -38,7 +38,7 @@ Issue-level tasks and acceptance criteria for the active slice: [M1 + M2 backlog
 
 ### M1 — Ecosystem publish polish (`1.1.x`)
 
-Make the 1.1.0 workspace packages **installable, version-aligned, and copy-pasteable**.
+Make the three aligned workspace packages **installable, version-aligned, and copy-pasteable**.
 
 - Publish / registry policy for `lineage-viewer` and `@lineage-viewer/*`
 - Docs and README version consistency
@@ -117,4 +117,4 @@ The M2 read-only UI and synthetic root-neighborhood path are implemented in the 
 
 ## M4 implementation
 
-Field density, semantic zoom, bounded loaded-graph traversal, the Workbench MiniMap and the 9-second flight budget are implemented in this slice. The 1,000-node fixture measures stress behavior. [Benchmarks and browser evidence](./evidence/large-graph/README.md)
+Field density, semantic zoom, bounded loaded-graph traversal, the Workbench MiniMap and the 9-second flight budget are implemented in this slice. The viewer also exports SVG and PNG for the viewport, scene or local scope. The 1,000-node fixture measures stress behavior. [Benchmarks and browser evidence](./evidence/large-graph/README.md)

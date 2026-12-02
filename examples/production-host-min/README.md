@@ -11,7 +11,7 @@ does not make network requests.
 
 ## Run
 
-Requires Node.js `>=22.13.0` and the public npm packages:
+Requires Node.js `>=22.13.0`. While 1.3.0 is a candidate, install the three tarballs together in this example directory using the [host install instructions](../../docs/production-integration.md), then run `npm run dev`. After public release:
 
 ```sh
 npm install

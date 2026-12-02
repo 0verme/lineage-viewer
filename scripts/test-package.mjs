@@ -1,8 +1,10 @@
-import { mkdtemp, cp, rm } from "node:fs/promises";
+import { mkdtemp, cp, rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
+import { readWorkspacePackageVersions } from "./release/release-utils.mjs";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -46,103 +48,89 @@ function packPackage(packageName, destination) {
   return join(destination, report.filename);
 }
 
-try {
-  run(process.execPath, [npmCli, "run", "build"], root);
-  temporaryDirectory = await mkdtemp(join(tmpdir(), "lineage-viewer-package-"));
-  const tarballs = {
-    viewer: packPackage("lineage-viewer", temporaryDirectory),
-    domainAdapter: packPackage("@lineage-viewer/domain-adapter", temporaryDirectory),
-    react: packPackage("@lineage-viewer/react", temporaryDirectory),
-  };
+const vite = join(root, "node_modules", "vite", "bin", "vite.js");
+let browser;
+async function openConsumer(name) {
+  const port = await allocatePort();
+  const url = `http://127.0.0.1:${port}/`;
+  const preview = spawn(
+    process.execPath,
+    [vite, "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
+    { cwd: join(temporaryDirectory, name), stdio: "ignore" },
+  );
+  previews.push(preview);
+  const deadline = Date.now() + 15000;
+  while (
+    !(await fetch(url).then(
+      (r) => r.ok,
+      () => false,
+    ))
+  ) {
+    if (preview.exitCode !== null || Date.now() >= deadline)
+      throw new Error(`${name} preview failed to start.`);
+    await delay(100);
+  }
+  const page = await browser.newPage();
+  await page.goto(url, { waitUntil: "networkidle" });
+  return page;
+}
 
-  for (const name of ["vanilla", "vite-ts"]) {
+try {
+  const registry = process.argv.includes("--from-registry");
+  if (!registry) run(process.execPath, [npmCli, "run", "build"], root);
+  temporaryDirectory = await mkdtemp(join(tmpdir(), "lineage-viewer-package-"));
+  const packages = Object.entries(readWorkspacePackageVersions()).map(([name, version]) =>
+    registry ? `${name}@${version}` : packPackage(name, temporaryDirectory),
+  );
+  for (const name of ["vanilla", "vite-ts", "react-domain", "vue"]) {
     const consumer = join(temporaryDirectory, name);
     await cp(join(root, "test-consumers", name), consumer, { recursive: true });
+    // Every installation gets its own manifest and node_modules outside the workspace.
+    if (name !== "react-domain")
+      await writeFile(
+        join(consumer, "package.json"),
+        JSON.stringify({ private: true, type: "module" }),
+      );
+    let deps = [packages[0]];
+    if (name === "react-domain")
+      deps = [
+        ...packages,
+        "react@18.3.1",
+        "react-dom@18.3.1",
+        "vite@8.1.4",
+        "typescript@6.0.3",
+        "@types/react@18.3.31",
+        "@types/react-dom@18.3.7",
+      ];
+    if (name === "vue") {
+      await rename(join(consumer, "index.html.in"), join(consumer, "index.html"));
+      for (const file of ["App.vue", "style.css"])
+        await cp(join(root, "examples/vue", file), join(consumer, file));
+      deps.push("vue@3.5.46", "@vitejs/plugin-vue@6.1.1", "vite@8.1.4");
+    }
     run(
       process.execPath,
-      [npmCli, "install", "--ignore-scripts", "--no-audit", "--no-fund", tarballs.viewer],
+      [
+        npmCli,
+        "install",
+        "--registry=https://registry.npmjs.org",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        ...deps,
+      ],
       consumer,
     );
-    if (name === "vite-ts")
+    if (name === "vite-ts" || name === "react-domain")
       run(
         process.execPath,
         [join(root, "node_modules", "typescript", "bin", "tsc"), "-p", "tsconfig.json"],
         consumer,
       );
-    run(
-      process.execPath,
-      [join(root, "node_modules", "vite", "bin", "vite.js"), "build"],
-      consumer,
-    );
+    run(process.execPath, [vite, "build"], consumer);
   }
-
-  const reactDomain = join(temporaryDirectory, "react-domain");
-  await cp(join(root, "test-consumers", "react-domain"), reactDomain, { recursive: true });
-  run(
-    process.execPath,
-    [
-      npmCli,
-      "install",
-      "--ignore-scripts",
-      "--no-audit",
-      "--no-fund",
-      tarballs.viewer,
-      tarballs.domainAdapter,
-      tarballs.react,
-      "react@18.3.1",
-      "react-dom@18.3.1",
-      "vite@8.1.4",
-      "typescript@6.0.3",
-      "@types/react@18.3.31",
-      "@types/react-dom@18.3.7",
-    ],
-    reactDomain,
-  );
-  run(
-    process.execPath,
-    [join(root, "node_modules", "typescript", "bin", "tsc"), "-p", "tsconfig.json"],
-    reactDomain,
-  );
-  run(
-    process.execPath,
-    [join(root, "node_modules", "vite", "bin", "vite.js"), "build"],
-    reactDomain,
-  );
-
-  const vanilla = join(temporaryDirectory, "vanilla");
-  const vanillaPort = await allocatePort();
-  const preview = spawn(
-    process.execPath,
-    [
-      join(root, "node_modules", "vite", "bin", "vite.js"),
-      "--host",
-      "127.0.0.1",
-      "--port",
-      String(vanillaPort),
-    ],
-    { cwd: vanilla, stdio: "ignore" },
-  );
-  previews.push(preview);
-  await new Promise((resolveReady, reject) => {
-    const deadline = setTimeout(
-      () => reject(new Error("Vanilla consumer server did not start.")),
-      15_000,
-    );
-    const poll = () => {
-      const request = createServer();
-      request.close();
-      fetch(`http://127.0.0.1:${vanillaPort}/`)
-        .then(() => {
-          clearTimeout(deadline);
-          resolveReady();
-        })
-        .catch(() => setTimeout(poll, 100));
-    };
-    poll();
-  });
-  const browser = await chromium.launch();
-  const page = await browser.newPage();
-  await page.goto(`http://127.0.0.1:${vanillaPort}/`, { waitUntil: "networkidle" });
+  browser = await chromium.launch();
+  const page = await openConsumer("vanilla");
   await page.waitForFunction(() => globalThis.__lineageViewerConsumerReady === true);
   if (
     (await page.locator("lineage-viewer").count()) !== 1 ||
@@ -165,36 +153,24 @@ try {
   });
   if (!decoded) throw new Error("Packed PNG has incorrect pixel dimensions.");
 
-  const reactPort = await allocatePort();
-  const reactPreview = spawn(
-    process.execPath,
-    [
-      join(root, "node_modules", "vite", "bin", "vite.js"),
-      "--host",
-      "127.0.0.1",
-      "--port",
-      String(reactPort),
-    ],
-    { cwd: reactDomain, stdio: "ignore" },
-  );
-  previews.push(reactPreview);
-  await new Promise((resolveReady, reject) => {
-    const deadline = setTimeout(
-      () => reject(new Error("React domain consumer server did not start.")),
-      15_000,
-    );
-    const poll = () => {
-      fetch(`http://127.0.0.1:${reactPort}/`)
-        .then(() => {
-          clearTimeout(deadline);
-          resolveReady();
-        })
-        .catch(() => setTimeout(poll, 100));
-    };
-    poll();
+  const typed = await openConsumer("vite-ts");
+  await typed.locator('lineage-viewer [data-node-id="orders"]').waitFor();
+  const vue = await openConsumer("vue");
+  await vue.locator('lineage-viewer [data-node-id="orders"] .node-title').click();
+  await vue.locator("lineage-viewer .flow-flier").first().waitFor({ state: "attached" });
+  const dense = await page.locator("lineage-viewer").evaluate((viewer) => {
+    viewer.setData({
+      nodes: [{ id: "wide", label: "Wide", fields: [{ id: "a" }, { id: "b" }] }],
+      edges: [],
+    });
+    viewer.setOptions({ fieldDensity: "all" });
+    const count = () => viewer.shadowRoot.querySelectorAll(".field-row").length;
+    const before = count();
+    viewer.setNodeFieldDensity("wide", "collapsed");
+    return before === 2 && count() === 0;
   });
-  const reactPage = await browser.newPage();
-  await reactPage.goto(`http://127.0.0.1:${reactPort}/`, { waitUntil: "networkidle" });
+  if (!dense) throw new Error("Packed viewer failed to collapse fields.");
+  const reactPage = await openConsumer("react-domain");
   const node = reactPage.locator("lineage-viewer .node").first();
   await node.click();
   await reactPage.waitForFunction(() =>
@@ -207,18 +183,16 @@ try {
     const text = globalThis.document.querySelector("[data-testid=detail]")?.textContent ?? "";
     return text.includes("Source") && text.includes("Target");
   });
-  reactPreview.kill();
-  await once(reactPreview, "exit");
-  previews.splice(previews.indexOf(reactPreview), 1);
-  await browser.close();
   process.stdout.write(
-    "Verified vanilla, Vite TypeScript, and React domain consumers from packed tarballs.\n",
+    `Verified Vanilla, Vite TypeScript, React + domain adapter and Vue 3 from ${registry ? "the public npm Registry" : "packed tarballs"}.\n`,
   );
 } finally {
+  await browser?.close();
   for (const preview of previews) {
-    if (!preview.killed) {
+    if (preview.exitCode === null && preview.signalCode === null) {
+      const stopped = once(preview, "exit");
       preview.kill();
-      await once(preview, "exit");
+      await stopped;
     }
   }
   if (temporaryDirectory)

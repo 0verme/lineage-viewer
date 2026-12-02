@@ -6,7 +6,7 @@
 
 lineage-viewer 是一个轻量、无框架依赖、可嵌入的数据血缘查看器。它使用原生 Web Component、Shadow DOM 和 SVG，仅需传入 JSON，即可在任意网页或前端框架中展示交互式表级与字段级血缘。
 
-[![CI](https://github.com/0verme/lineage-viewer/actions/workflows/ci.yml/badge.svg)](https://github.com/0verme/lineage-viewer/actions/workflows/ci.yml) `Stable` · `TypeScript` · `Web Component` · `Zero runtime dependencies` · `Apache-2.0`
+[![CI](https://github.com/0verme/lineage-viewer/actions/workflows/ci.yml/badge.svg)](https://github.com/0verme/lineage-viewer/actions/workflows/ci.yml) `TypeScript` · `Web Component` · `Zero runtime dependencies` · `Apache-2.0`
 
 [在线演示](https://lineage.overme.cn) · [字段转换示例](https://lineage.overme.cn/demo.html?id=column-transform) · [JSON Playground](https://lineage.overme.cn/playground.html) · [快速开始](#快速开始) · [英文文档](./README.en.md)
 
@@ -20,15 +20,10 @@ lineage-viewer 是一个轻量、无框架依赖、可嵌入的数据血缘查�
 
 ## Features
 
-- Table lineage
-- Column lineage
-- Mixed lineage
-- Field dependency tracing
-- Optional selection-triggered Lineage Flow motion (off by default)
-- SVG rendering
-- Shadow DOM isolation
-- Zero framework dependency
-- Embeddable anywhere
+- 表级和字段级血缘，支持字段转换表达式与可选喜鹊逐跳动画。
+- 面向宽表和大图的字段密度、语义缩放、局部上下游和交互式小地图。
+- 可导出当前视口、场景或局部血缘的 SVG 与 PNG。
+- 原生 Web Component 与 Shadow DOM，支持 Vanilla、Vue 3 和 React，无运行时图谱库依赖。
 
 字段边支持 `passthrough`、`rename`、`transform` 和 `aggregate` 元数据，以及 `SUM(amount)`、`concat(first_name, last_name)` 等表达式。点击字段可按 `upstream`、`downstream` 或 `both` 高亮完整路径。
 
@@ -57,7 +52,7 @@ lineage-viewer 专注于：
 
 ## 快速开始
 
-npm 当前公开版本是 `0.1.0-alpha.2`。可以固定安装该版本。图谱导出和 React 工作区包请使用本分支构建的 tarball 验证。[图谱导出指南](docs/export.md)
+npm 当前公开版本是 `0.1.0-alpha.2`。可以固定安装该版本。要试用 1.3.0 候选版的导出、React 封装和领域适配器，请按[宿主安装说明](docs/production-integration.md)安装同一次构建的 tarball。[图谱导出指南](docs/export.md)
 
 ```sh
 npm install --save-exact lineage-viewer@0.1.0-alpha.2
@@ -73,7 +68,7 @@ import "lineage-viewer/define";
 
 ## 项目状态
 
-当前源码版本为 `1.1.0`；公开 Schema、导出类型、组件属性、方法和事件遵循语义化版本；破坏性变更只在新的主版本中发布。
+当前源码版本为 `1.3.0`；公开 Schema、导出类型、组件属性、方法和事件遵循语义化版本；破坏性变更只在新的主版本中发布。
 
 ## 在线演示
 

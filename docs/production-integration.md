@@ -14,10 +14,10 @@ npm pack --workspaces --include-workspace-root
 ```
 
 ```sh
-npm install /path/to/lineage-viewer-1.1.0.tgz /path/to/lineage-viewer-domain-adapter-1.1.0.tgz /path/to/lineage-viewer-react-1.1.0.tgz
+npm install /path/to/lineage-viewer-1.3.0.tgz /path/to/lineage-viewer-domain-adapter-1.3.0.tgz /path/to/lineage-viewer-react-1.3.0.tgz
 ```
 
-The workspace manifests still carry the source version 1.1.0. Use aligned versions for all three packages at formal release. The example's independent SVG download obtains the component via `canvas.current?.getElement()`. A server-truncated response can produce a complete picture of that response only. [Export scopes and code](./export.md)
+After the three public 1.3.0 versions are verified, the equivalent registry command is `npm install lineage-viewer@1.3.0 @lineage-viewer/domain-adapter@1.3.0 @lineage-viewer/react@1.3.0`. The example's independent SVG download obtains the component via `canvas.current?.getElement()`. A server-truncated response can produce a complete picture of that response only. [Export scopes and code](./export.md)
 
 ## Enterprise registry mirror (optional)
 

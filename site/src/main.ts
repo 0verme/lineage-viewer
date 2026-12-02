@@ -191,7 +191,7 @@ append(gallery, galleryBar, grid);
 const quick = element("section");
 quick.id = "quick-start";
 const pre = element("pre");
-pre.append(element("code", "npm install --save-exact lineage-viewer@1.3.1"));
+pre.append(element("code", "npm install --save-exact lineage-viewer@1.4.0"));
 append(
   quick,
   element("h2", t("quickStartHeading")),

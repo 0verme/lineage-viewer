@@ -1,8 +1,22 @@
 # Release readiness
 
-## Published v1.3.1 · 2026-12-02
+## Published v1.4.0 · 2026-12-02
 
-All three npm packages have `latest=1.3.1`. The stable GitHub Release was published at 08:54 UTC from annotated tag `v1.3.1` at commit `5cdc139`. [Release](https://github.com/0verme/lineage-viewer/releases/tag/v1.3.1) · [Release workflow](https://github.com/0verme/lineage-viewer/actions/runs/46844503409)
+All three npm packages resolved to `latest=1.4.0` at verification. Annotated tag `68be945fc9756b29e1182f4a8b4bf87c4f2700e1` points to main commit `4faf0690d31645193341670ee2e155b43ca2729f`, which contains PRs #30 and #31. The stable GitHub Release notes match the tagged CHANGELOG. [Release](https://github.com/0verme/lineage-viewer/releases/tag/v1.4.0) · [Main CI](https://github.com/0verme/lineage-viewer/actions/runs/46885993311) · [Release workflow](https://github.com/0verme/lineage-viewer/actions/runs/46886581152)
+
+| Registry package                                                                                       | Verified SHA-512 integrity                                                                        |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| [lineage-viewer](https://www.npmjs.com/package/lineage-viewer/v/1.4.0)                                 | `sha512-/puPi2UEyhO4v6fSrlOI6br/Ltx1ucNP9tuc0MlJ59kDkbhnFZJGVarpkNS31/eLCxRIjRTgT9cGPnu8wyFQHA==` |
+| [@lineage-viewer/domain-adapter](https://www.npmjs.com/package/@lineage-viewer/domain-adapter/v/1.4.0) | `sha512-TfLUOqJ5FsrzkgomMDe7WG1AamZ4QaKJJ+N9tpidA31ZEV7jKe1icZ+R737q15zk73QcImA5EG4nQqMUvOUnsA==` |
+| [@lineage-viewer/react](https://www.npmjs.com/package/@lineage-viewer/react/v/1.4.0)                   | `sha512-F1XQX+pNhd5WjR8MrNBaGQkySMhhDj+patlopuinYXJ6/z9GXEwpwhOr/2/jD0VPoHTdC26QFHcX3y7MenxrgQ==` |
+
+The Registry tarballs matched the preflight artifacts byte for byte. Registry signatures and SLSA provenance verified for the release workflow, tag, commit and package digests.
+
+Fresh Registry installs passed the Vanilla, Vite TypeScript, React with domain adapter, and Vue consumer checks. A separate consumer passed 21 browser tests across Chromium, Firefox and WebKit for the public MiniMap, stable relation inspection, parallel stroke and halo picking, fitting 100 nodes on a 390×360 canvas, and standalone SVG and decoded PNG export. The DAP integration snapshot also passed its 21 Remote tests with the official packages. [Host installation guide](./production-integration.md)
+
+## Historical v1.3.1 release · 2026-12-02
+
+At publication all three npm packages had `latest=1.3.1`. The stable GitHub Release was published at 08:54 UTC from annotated tag `v1.3.1` at commit `5cdc139`. [Release](https://github.com/0verme/lineage-viewer/releases/tag/v1.3.1) · [Release workflow](https://github.com/0verme/lineage-viewer/actions/runs/46844503409)
 
 ## Historical v1.3.1 patch candidate · 2026-12-02
 

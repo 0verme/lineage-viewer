@@ -53,11 +53,18 @@ lineage-viewer 专注于：
 
 ## 快速开始
 
-源码当前准备发布 `1.1.0`；确认该版本已出现在官方 npm Registry 后，再固定版本安装：
+只需查看节点和边时，可直接打开[在线演示](https://lineage.overme.cn/)。要在自己的页面嵌入本次验证的 1.1.0 源码，使用 Node.js 22.13+ 构建组件包。
 
 ```sh
-npm install --save-exact lineage-viewer@1.1.0
+git clone https://github.com/0verme/lineage-viewer
+cd lineage-viewer
+git switch --detach 3fa1218
+npm ci
+npm run build
+npm pack
 ```
+
+在宿主项目中运行 `npm install /path/to/lineage-viewer-1.1.0.tgz`，将路径换成上一步生成的文件。然后注册元素并传入图数据。
 
 ```html
 <lineage-viewer></lineage-viewer>
@@ -95,11 +102,7 @@ import "lineage-viewer/define";
 
 ## 完整集成示例
 
-从 npm 安装：
-
-```sh
-npm install --save-exact lineage-viewer@1.1.0
-```
+按[快速开始](#快速开始)在宿主项目安装组件后，传入一张包含节点与边的图。
 
 ```html
 <lineage-viewer id="viewer"></lineage-viewer>
@@ -130,7 +133,7 @@ lineage-viewer {
 
 ## 安装方式
 
-包面向具备 Custom Elements、Shadow DOM、SVG、`ResizeObserver` 与 ES modules 的现代浏览器，不是 Node.js 运行时库。使用上面的 npm 命令安装；仅在验证本地未发布改动时才需要运行 `npm pack` 并安装生成的 tarball。
+包用于支持 Custom Elements、Shadow DOM、SVG、ResizeObserver 和 ES modules 的现代浏览器。安装已发布版本前，可在[官方 npm Registry](https://registry.npmjs.org/lineage-viewer) 核对具体版本。DAP 的血缘页面随前端工作区构建组件；从表和字段建目录时，可从 [DAP 接入示例](https://github.com/0verme/data-asset-portal-community/tree/main/examples/metadata_ingestion) 开始。
 
 ## 基础用法
 

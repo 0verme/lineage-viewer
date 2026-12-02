@@ -5,21 +5,24 @@ subgraph APIs, pagination or truncation, routing, toolbars, and detail panels.
 
 ## Public npm packages
 
-The release process publishes the three packages publicly to npm together with the same version.
-Verify that the target version is present in the official Registry before installing it:
-
-```text
-lineage-viewer@1.1.0
-@lineage-viewer/domain-adapter@1.1.0
-@lineage-viewer/react@1.1.0
-```
-
-For the aligned `1.1.0` release, install fixed compatible versions in each host:
+The source at `3fa1218` contains three aligned 1.1.0 packages. At verification on
+2026-12-02, the official npm registry returned `0.1.0-alpha.2` for the core's
+`latest` tag and 404 for both scoped packages. To use all three from this source
+revision, follow the [source build](../README.en.md#quick-start), then run:
 
 ```sh
-npm install --save-exact lineage-viewer@1.1.0 \
-  @lineage-viewer/domain-adapter@1.1.0 \
-  @lineage-viewer/react@1.1.0
+npm pack --workspace=@lineage-viewer/domain-adapter
+npm pack --workspace=@lineage-viewer/react
+```
+
+Install the core tarball and both workspace tarballs together in the host with
+`npm install` and their local paths. For a published release, verify the exact
+version of each package before installing from the registry:
+
+```sh
+npm view lineage-viewer@1.1.0 version --registry=https://registry.npmjs.org
+npm view @lineage-viewer/domain-adapter@1.1.0 version --registry=https://registry.npmjs.org
+npm view @lineage-viewer/react@1.1.0 version --registry=https://registry.npmjs.org
 ```
 
 All three packages follow Semantic Versioning and always share the same release version. Hosts

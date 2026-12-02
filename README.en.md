@@ -58,11 +58,18 @@ datasets, schemas, and column lineage facets into the same Viewer schema.
 
 ## Quick start
 
-The source currently targets `1.1.0`. After confirming that this version is present in the official npm Registry, install it exactly:
+Explore nodes and edges in the [live gallery](https://lineage.overme.cn/). To embed the verified 1.1.0 source in a host application, build its package using Node.js 22.13 or later.
 
 ```sh
-npm install --save-exact lineage-viewer@1.1.0
+git clone https://github.com/0verme/lineage-viewer
+cd lineage-viewer
+git switch --detach 3fa1218
+npm ci
+npm run build
+npm pack
 ```
+
+In the host project, run `npm install /path/to/lineage-viewer-1.1.0.tgz` with the path printed by the previous step. Register the element and supply graph data.
 
 ```html
 <lineage-viewer></lineage-viewer>
@@ -101,11 +108,7 @@ Use lineage-viewer to visualize standardized nodes and edges for warehouses, ETL
 
 ## Complete integration example
 
-Install from npm:
-
-```sh
-npm install --save-exact lineage-viewer@1.1.0
-```
+After installing the component in the host project with the [quick start](#quick-start), pass it a graph with nodes and edges.
 
 ```html
 <lineage-viewer id="viewer"></lineage-viewer>
@@ -134,7 +137,7 @@ lineage-viewer {
 
 ## Installation
 
-lineage-viewer runs in modern browsers with Custom Elements, Shadow DOM, SVG, `ResizeObserver`, and ES modules; it is not a Node.js runtime library. Use the npm command above for normal installation. Run `npm pack` and install the resulting tarball only when validating unpublished local changes.
+Use a modern browser with Custom Elements, Shadow DOM, SVG, ResizeObserver and ES modules. Check the [official npm registry](https://registry.npmjs.org/lineage-viewer) for published versions. DAP builds the component in its frontend workspace. For a catalog of tables and fields, start with the [DAP ingestion example](https://github.com/0verme/data-asset-portal-community/tree/main/examples/metadata_ingestion).
 
 ## Basic usage
 

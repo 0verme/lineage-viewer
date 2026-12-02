@@ -1,7 +1,13 @@
 import { layoutLineageGraph } from "../layout/index.js";
 import type { NormalizedLineageGraph } from "../graph/types.js";
 import type { ResolvedLineageViewerOptions } from "../public-api/options.js";
-import { fieldRowCenter, measureNodeHeight } from "./node-metrics.js";
+import type { FieldDisplay } from "../view/field-density.js";
+import {
+  fieldRowCenter,
+  fieldRowHeight,
+  nodeHeaderHeight,
+  measureNodeHeight,
+} from "./node-metrics.js";
 import type { RenderEdge, RenderNode, RenderScene } from "./types.js";
 
 const sceneCache = new WeakMap<NormalizedLineageGraph, Map<string, RenderScene>>();
@@ -10,17 +16,28 @@ const maximumCachedLayouts = 8;
 export function createLayeredRenderScene(
   graph: NormalizedLineageGraph,
   options: ResolvedLineageViewerOptions,
+  display?: ReadonlyMap<string, FieldDisplay>,
 ): RenderScene {
   const cacheKey = layoutCacheKey(options);
   const cached = sceneCache.get(graph)?.get(cacheKey);
-  if (cached !== undefined) return cached;
+  if (!display && cached !== undefined) return cached;
   const nodeHeightById = new Map(
-    graph.nodes.map((node) => [node.id, measureNodeHeight(node, options.nodeHeight)]),
+    graph.nodes.map((node) => {
+      const item = display?.get(node.id);
+      const height = item
+        ? Math.max(
+            options.nodeHeight,
+            nodeHeaderHeight(item.node) + ((item.node.fields?.length ?? 0) + 1) * fieldRowHeight,
+          )
+        : measureNodeHeight(node, options.nodeHeight);
+      return [node.id, height];
+    }),
   );
   const layout = layoutLineageGraph(graph, { ...options, nodeHeightById });
   const nodes: RenderNode[] = layout.nodes.map((position) => ({
     ...position,
-    node: graph.nodeById.get(position.id)!,
+    node: display?.get(position.id)?.node ?? graph.nodeById.get(position.id)!,
+    ...(display?.has(position.id) ? { totalFields: display.get(position.id)!.total } : {}),
   }));
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const edges: RenderEdge[] = graph.edges.flatMap((edge) => {
@@ -37,6 +54,7 @@ export function createLayeredRenderScene(
         ];
   });
   const scene = { width: layout.width, height: layout.height, nodes, edges };
+  if (display) return scene;
   const graphCache = sceneCache.get(graph) ?? new Map<string, RenderScene>();
   if (graphCache.size >= maximumCachedLayouts) graphCache.delete(graphCache.keys().next().value!);
   graphCache.set(cacheKey, scene);
@@ -107,8 +125,12 @@ function routeColumnEdge(
   direction: ResolvedLineageViewerOptions["direction"],
   key: string,
 ): RoutedEdge | null {
-  const sourceCenter = fieldRowCenter(source.node, sourceField);
-  const targetCenter = fieldRowCenter(target.node, targetField);
+  const sourceCenter =
+    fieldRowCenter(source.node, sourceField) ??
+    (source.totalFields === undefined ? null : source.height - fieldRowHeight / 2);
+  const targetCenter =
+    fieldRowCenter(target.node, targetField) ??
+    (target.totalFields === undefined ? null : target.height - fieldRowHeight / 2);
   if (sourceCenter === null || targetCenter === null) return null;
   const forward = direction === "LR" || direction === "TB";
   const start = {

@@ -52,6 +52,8 @@ export interface LineageSelectionChangeEventDetail {
   source: "pointer" | "api" | "data";
 }
 export interface LineageViewerEventDetailMap {
+  "lineage-scene-change": null;
+  "lineage-flow-status": import("./scene.js").FlowStatus;
   "lineage-viewport-change": ViewportTransform;
   "lineage-ready": LineageReadyEventDetail;
   "lineage-error": LineageDiagnosticEventDetail;

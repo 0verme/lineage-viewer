@@ -1,10 +1,13 @@
 import type {
   LineageViewerElement,
+  FlowStatus,
+  LineageScope,
   LineageViewerOptions,
   LineageGraphData,
   LineageEdgeClickEventDetail,
   ViewportTransform,
 } from "lineage-viewer";
+import { miniMap } from "./workbench-minimap.js";
 import { element } from "./dom.js";
 import { t } from "./i18n.js";
 import { button, select, checkbox, disclosure } from "./workbench-controls.js";
@@ -99,6 +102,66 @@ export function createWorkbench(viewer: LineageViewerElement) {
     options.direction,
     (direction) => change({ direction }),
   );
+  const map = miniMap(viewer);
+  const density = select(
+    t("density"),
+    [
+      ["all", t("allFields")],
+      ["related", t("relatedFields")],
+      ["collapsed", t("collapsedFields")],
+    ],
+    options.fieldDensity,
+    (fieldDensity) => change({ fieldDensity }),
+  );
+  const depth = element("input");
+  depth.type = "number";
+  depth.min = "0";
+  depth.max = "1000";
+  depth.value = "2";
+  depth.setAttribute("aria-label", t("depth"));
+  type Direction = LineageScope["direction"] | "full";
+  const scope = select<Direction>(
+    t("scope"),
+    [
+      ["full", t("fullGraph")],
+      ["upstream", t("localUp")],
+      ["downstream", t("localDown")],
+      ["both", t("localBoth")],
+    ],
+    "full",
+    setScope,
+  );
+  function setScope(direction: Direction) {
+    if (direction === "full") {
+      viewer.setLineageScope(null);
+      render();
+      return;
+    }
+    const anchor = selected() ?? viewer.getLineageScope();
+    if (!anchor) {
+      scope.value = "full";
+      return;
+    }
+    if (!depth.checkValidity() || depth.value === "") depth.value = "2";
+    viewer.setLineageScope({ ...anchor, direction, depth: Number(depth.value) });
+    highlight.value = direction;
+    viewer.setOptions({ highlightMode: direction });
+    render();
+  }
+  depth.onchange = () => {
+    if (scope.value !== "full") setScope(scope.value as Direction);
+  };
+  const depthLabel = element("label", t("depth"));
+  depthLabel.append(depth);
+  const status = element("span");
+  status.setAttribute("role", "status");
+  const stop = button(t("stopFlight"), () => viewer.stopFlowAnimation());
+  stop.hidden = true;
+  viewer.addEventListener("lineage-flow-status", (e) => {
+    const state = (e as CustomEvent<FlowStatus>).detail;
+    status.textContent = state === "idle" ? "" : t(state);
+    stop.hidden = state !== "playing";
+  });
   const motion = select(
     t("flightStyle"),
     [
@@ -158,7 +221,7 @@ export function createWorkbench(viewer: LineageViewerElement) {
   const loopsSwitch = checkbox(t("showSelfLoops"), options.showSelfLoops, (showSelfLoops) =>
     change({ showSelfLoops }),
   );
-  config.append(animationSwitch, labelsSwitch, loopsSwitch);
+  config.append(depthLabel, animationSwitch, labelsSwitch, loopsSwitch);
   settings.append(config);
   settings.onkeydown = (e) => {
     if (e.key === "Escape") {
@@ -215,9 +278,20 @@ export function createWorkbench(viewer: LineageViewerElement) {
       events,
     ),
   );
-  canvas.append(viewer, viewport);
+  canvas.append(viewer, viewport, map);
   stage.append(canvas, side);
-  toolbar.append(search.root, mode, highlight, replay, clear, settings, toggle);
+  toolbar.append(
+    search.root,
+    mode,
+    density,
+    scope,
+    highlight,
+    replay,
+    stop,
+    clear,
+    settings,
+    toggle,
+  );
   root.append(toolbar, stage, summary);
   viewer.addEventListener("lineage-viewport-change", (ev) => {
     scale.value = Math.round((ev as CustomEvent<ViewportTransform>).detail.scale * 100) + "%";
@@ -256,6 +330,20 @@ export function createWorkbench(viewer: LineageViewerElement) {
     side.hidden = !expanded;
     stage.classList.toggle("is-collapsed", !expanded);
     content.replaceChildren(inspect(graph, end, relationship, navigate));
+    const scoped = viewer.getLineageScope();
+    const overview = viewer.getSceneOverview();
+    const n = end ? overview?.nodes.find((n) => n.id === end.nodeId) : undefined;
+    if (n && n.totalFields && viewer.options.viewMode !== "table") {
+      const expand = n.shownFields < n.totalFields;
+      content.append(
+        button(t(expand ? "expandFields" : "collapseFields"), () => {
+          viewer.setNodeFieldDensity(n.id, expand ? "all" : "collapsed");
+          render();
+        }),
+      );
+    }
+    scope.disabled = !end && !scoped;
+    scope.value = scoped?.direction ?? "full";
     const selection = relationship
       ? relationship.source.label + " → " + relationship.target.label
       : end
@@ -266,10 +354,30 @@ export function createWorkbench(viewer: LineageViewerElement) {
         t("loaded"),
         graph.nodes.length + " " + t("nodes"),
         graph.edges.length + " " + t("edges"),
+        t("visible") + " " + (overview?.nodes.length ?? 0) + " / " + graph.nodes.length,
+        scoped
+          ? t("localScope") +
+            " · " +
+            scoped.nodeId +
+            (scoped.fieldId ? "." + scoped.fieldId : "") +
+            " · " +
+            t(
+              scoped.direction === "both"
+                ? "localBoth"
+                : scoped.direction === "upstream"
+                  ? "localUp"
+                  : "localDown",
+            ) +
+            " · " +
+            t("depth") +
+            " " +
+            scoped.depth
+          : t("fullGraph"),
         t("direction") + ": " + viewer.options.direction,
         t("selected", { value: selection }),
       ].map((text) => element("span", text)),
     );
+    summary.append(status);
     locate.disabled = !end && !relationship;
     replay.disabled =
       !end || viewer.options.highlightMode === "none" || viewer.options.flowAnimation === "off";
@@ -277,6 +385,7 @@ export function createWorkbench(viewer: LineageViewerElement) {
   function refresh() {
     const current = viewer.options;
     mode.value = current.viewMode;
+    density.value = current.fieldDensity;
     highlight.value = current.highlightMode;
     direction.value = current.direction;
     motion.value = current.flowAnimationStyle;
@@ -285,6 +394,9 @@ export function createWorkbench(viewer: LineageViewerElement) {
     loopsSwitch.querySelector("input")!.checked = current.showSelfLoops;
     graph = viewer.data ?? { nodes: [], edges: [] };
     relationship = null;
+    map.open =
+      (graph.nodes.length >= 100 || graph.nodes.some((n) => (n.fields?.length ?? 0) >= 100)) &&
+      !matchMedia("(max-width:760px)").matches;
     search.load(graph);
     const values = viewer.getDiagnostics();
     diagnosticPanel.querySelector("summary")!.textContent = t("diagnostics", {
@@ -300,6 +412,10 @@ export function createWorkbench(viewer: LineageViewerElement) {
     if (!values.length) diagnostics.append(element("p", t("noDiagnostics")));
     render();
   }
+  viewer.addEventListener("lineage-scene-change", () => {
+    relationship = null;
+    queueMicrotask(render);
+  });
   refresh();
   return { root, refresh, diagnosticPanel, events };
 }

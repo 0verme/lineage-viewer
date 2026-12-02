@@ -81,11 +81,11 @@ Both styles fall back to static highlights for traces over 48 edges, unavailable
 | `fitBounds(bounds, options?)`  | Fits an arbitrary scene rectangle.                                                                               |
 | `fitNodes(nodeIds, options?)`  | Fits existing nodes.                                                                                             |
 | `focusNode(nodeId)`            | Centers an existing node.                                                                                        |
-| `focusField(nodeId, fieldId)`  | Centers the table containing an existing field.                                                                  |
+| `focusField(nodeId, fieldId)`  | Reveals and centers the field row in column and mixed views. In table view, centers its owner.                   |
 | `getViewportTransform()`       | Returns a snapshot of the applied scale and translations, or `null` before initialization and after destruction. |
 | `zoomBy(factor)`               | Zooms around the viewport center.                                                                                |
 | `selectNode(nodeId)`           | Selects an existing table node.                                                                                  |
-| `selectField(nodeId, fieldId)` | Selects an existing visible field. No-op in `table` mode.                                                        |
+| `selectField(nodeId, fieldId)` | Selects a loaded field and reveals its row in column or mixed view. No-op in `table` mode.                       |
 | `replayFlowAnimation()`        | Replays the current selection when animation is enabled.                                                         |
 | `clearSelection()`             | Clears node or field selection.                                                                                  |
 | `search(query, filter?)`       | Searches table/field IDs and labels, optionally filtering `dataType`.                                            |
@@ -125,3 +125,41 @@ All events are bubbling, composed, non-cancelable `CustomEvent`s.
 ## Styling boundary
 
 Give the custom element a height. Host CSS properties inherit through its open Shadow DOM. Set `--lineage-color-scheme: dark` on an enclosing panel to use the dark palette, or set individual `--lineage-*` properties on the viewer. `nodeWidth` and `nodeHeight` retain their existing meanings. Internal class names, SVG structure and generated IDs are implementation details. [Design tokens and embedding examples](./design.md)
+
+## Large graph controls
+
+| Entry                                 | Behavior                                                                                                                                                                                                                      |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fieldDensity`                        | `all` (default), `related` or `collapsed`. In related mode an unselected graph shows mapped fields. A trace shows the fields on its highlighted edges. A selected or explicitly focused field can also be revealed.           |
+| `setNodeFieldDensity(id, modeOrNull)` | Override one table, or pass null to inherit the global mode. Replacing data clears overrides.                                                                                                                                 |
+| `semanticZoom`                        | Defaults to false. When enabled, the real viewport scale controls detail without relayout.                                                                                                                                    |
+| `semanticZoomThresholds`              | Defaults to `{ far: 0.32, near: 0.75, hysteresis: 0.05 }`. Positive ordered thresholds and a finite nonnegative hysteresis are required.                                                                                      |
+| `setLineageScope(scopeOrNull)`        | Set `{ nodeId, fieldId?, direction, depth }` on loaded data. Direction accepts upstream, downstream or both. Depth is a nonnegative integer. Null returns to the full graph. Invalid scopes leave the current scope in place. |
+| `getLineageScope()`                   | Current scope or null. Data replacement starts a new full-graph scope.                                                                                                                                                        |
+| `getSceneOverview()`                  | Read-only snapshot with width, height and node rectangles including ID, shownFields and totalFields. Returns null without a rendered scene. Coordinates use layout units.                                                     |
+| `centerViewport(x, y)`                | Center on a scene point, preserving scale.                                                                                                                                                                                    |
+| `stopFlowAnimation()`                 | Stop the current pass immediately. Use the existing `replayFlowAnimation()` to replay within the selected scope.                                                                                                              |
+| `lineage-scene-change`                | Scene geometry or row projection changed. Detail is null. Read the new overview once.                                                                                                                                         |
+| `lineage-flow-status`                 | Detail is `idle`, `playing`, `finished`, `stopped`, `static-limit`, `static-budget`, `static-motion` or `static-geometry`.                                                                                                    |
+
+### Selection and navigation across scopes
+
+Entering or changing a scope clears any excluded selection. A node scope includes each member table and its fields. A field scope includes each member table, the root field and the fields reached through its traversed mappings. Expanding a member table can show other fields from its schema. Selecting one of those fields opens the full graph.
+
+| Operation                       | What the host observes                                                                                                                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search()`                      | Returns matches across loaded data. Typing a query preserves the scope, camera and selection.                                                                                                              |
+| `selectNode()`, `selectField()` | Selecting a valid target outside the scope opens the full graph, selects and centers the target, then plays the enabled trace. An in-scope selection stays local.                                          |
+| `focusNode()`, `focusField()`   | Focusing a valid target outside the scope opens the full graph and centers the target. Focus preserves the current selection. `searchFields()` follows this rule when it focuses its first match.          |
+| View changes                    | Table view keeps a selected node and clears a selected field. `selectField()` in table view leaves the scope and selection unchanged. Workbench field navigation switches to mixed view before calling it. |
+| Unknown node or field           | Selection, scope and camera stay unchanged.                                                                                                                                                                |
+
+Read `getLineageScope()` and `getSceneOverview()` on `lineage-scene-change` to synchronize host controls. When selection changes, the `lineage-selection-change` detail and the public getters identify the selection on the rendered scene. Clearing an excluded target emits null node and field details with the previous target in the event.
+
+Explicitly calling `setLineageScope(null)` restores the selection saved when the first local scope opened, if the current view supports it. The element restores the exact saved camera when the final full-graph node rectangles, displayed field rows and viewport dimensions match. Otherwise it fits the full graph to the current viewport. Changing a layout or entering fullscreen and then returning to the original geometry allows exact restoration.
+
+### Synchronous flow listeners
+
+`lineage-flow-status` fires synchronously. A `playing` listener may call `stopFlowAnimation()`, replace the data or call `destroy()`. This cancels the pending animation frame and removes the carriers and pending path markers before the call returns. Every listener receives transitions in order, including listeners registered after the one that interrupted the pass. The interrupted pass reports `stopped` and cannot later report `finished`. Stopping alone keeps the static selection and its highlighted edges.
+
+The package exports `FieldDensity`, `SemanticZoomThresholds`, `LineageScope`, `SceneOverview` and `FlowStatus` as types. Existing hosts start with all fields, semantic zoom disabled and motion off. Field metadata supplied as an object is available on field selection and in the data snapshot.

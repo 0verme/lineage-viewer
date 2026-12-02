@@ -26,6 +26,8 @@ export type {
   LineageTableSearchResult,
   LineageViewerEventName,
   LineageViewerEventDetailMap,
+  FieldDensity,
+  SemanticZoomThresholds,
   FlowAnimationMode,
   FlowAnimationStyle,
   LineageViewerOptions,
@@ -43,3 +45,5 @@ export type {
   LineageNodeType,
   LineageTransformType,
 } from "./schema/index.js";
+
+export type { LineageScope, SceneOverview, FlowStatus } from "./public-api/scene.js";

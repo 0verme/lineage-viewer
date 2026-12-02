@@ -61,8 +61,8 @@ describe("demo registry", () => {
     const first = findDemo("large-graph")?.graph;
     const second = findDemo("large-graph")?.graph;
     expect(first).toEqual(second);
-    expect(first?.nodes.length).toBe(120);
-    expect(first?.edges.length).toBeGreaterThanOrEqual(120);
+    expect(first?.nodes.length).toBe(240);
+    expect(first?.edges.length).toBeGreaterThanOrEqual(360);
     const firstDemo = demos[0];
     const copy = cloneGraph(firstDemo!.graph);
     copy.nodes[0]!.label = "changed";

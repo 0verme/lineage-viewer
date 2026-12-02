@@ -5,7 +5,17 @@ export type FlowAnimationMode = "off" | "selection";
 
 export type FlowAnimationStyle = "particle" | "flight";
 
+export type FieldDensity = "all" | "related" | "collapsed";
+export interface SemanticZoomThresholds {
+  readonly far: number;
+  readonly near: number;
+  readonly hysteresis: number;
+}
+
 export interface LineageViewerOptions {
+  fieldDensity?: FieldDensity;
+  semanticZoom?: boolean;
+  semanticZoomThresholds?: SemanticZoomThresholds;
   direction?: "LR" | "RL" | "TB" | "BT";
   fitOnLoad?: boolean;
   readonly?: boolean;
@@ -23,6 +33,9 @@ export interface LineageViewerOptions {
 }
 
 export interface ResolvedLineageViewerOptions {
+  readonly fieldDensity: FieldDensity;
+  readonly semanticZoom: boolean;
+  readonly semanticZoomThresholds: SemanticZoomThresholds;
   readonly direction: "LR" | "RL" | "TB" | "BT";
   readonly fitOnLoad: boolean;
   readonly readonly: boolean;
@@ -40,6 +53,9 @@ export interface ResolvedLineageViewerOptions {
 }
 
 export const defaultLineageViewerOptions: ResolvedLineageViewerOptions = {
+  fieldDensity: "all",
+  semanticZoom: false,
+  semanticZoomThresholds: Object.freeze({ far: 0.32, near: 0.75, hysteresis: 0.05 }),
   direction: "LR",
   fitOnLoad: true,
   readonly: true,
@@ -62,7 +78,29 @@ export function resolveOptions(
 ): ResolvedLineageViewerOptions {
   if (patch === null || typeof patch !== "object" || Array.isArray(patch)) return current;
   const values = patch as Record<string, unknown>;
+  const density = values["fieldDensity"];
+  const limits = values["semanticZoomThresholds"] as Partial<SemanticZoomThresholds> | null;
+  const valid =
+    limits &&
+    typeof limits.far === "number" &&
+    Number.isFinite(limits.far) &&
+    limits.far > 0 &&
+    typeof limits.near === "number" &&
+    Number.isFinite(limits.near) &&
+    limits.near > limits.far &&
+    typeof limits.hysteresis === "number" &&
+    Number.isFinite(limits.hysteresis) &&
+    limits.hysteresis >= 0;
   return {
+    fieldDensity:
+      density === "all" || density === "related" || density === "collapsed"
+        ? density
+        : current.fieldDensity,
+    semanticZoom:
+      typeof values["semanticZoom"] === "boolean" ? values["semanticZoom"] : current.semanticZoom,
+    semanticZoomThresholds: valid
+      ? Object.freeze({ far: limits.far, near: limits.near, hysteresis: limits.hysteresis })
+      : current.semanticZoomThresholds,
     direction: isDirection(values["direction"]) ? values["direction"] : current.direction,
     fitOnLoad: typeof values["fitOnLoad"] === "boolean" ? values["fitOnLoad"] : current.fitOnLoad,
     readonly: typeof values["readonly"] === "boolean" ? values["readonly"] : current.readonly,

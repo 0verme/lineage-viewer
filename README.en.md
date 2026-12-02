@@ -14,6 +14,10 @@ lineage-viewer is an embeddable data lineage viewer built with native Web Compon
 
 The demos and JSON Playground share a lineage workbench. Find an asset or field, trace its dependencies, and click a connection to inspect its transformation. Counts describe the loaded graph. [Watch the workflow](./docs/assets/workbench/analysis.webm) · [Production host reference](./examples/production-host-min/README.md)
 
+### Large graph analysis
+
+Find `net_revenue_30d` in the ten-layer, 240-asset warehouse. Choose related fields and a local downstream scope. The status line reports loaded and visible assets. Wide cards show visible, total and hidden fields. Expand a card or move the MiniMap viewport to inspect another table. [Large graph demo](https://lineage.overme.cn/demo.html?id=large-graph&lang=en) · [Revenue warehouse](https://lineage.overme.cn/demo.html?id=wide-revenue&lang=en) · [Benchmarks and recording](./docs/evidence/large-graph/README.md)
+
 ## Features
 
 - Table lineage
@@ -30,7 +34,7 @@ Column edges can carry `passthrough`, `rename`, `transform`, or `aggregate` meta
 
 ## Demo
 
-The gallery starts on the order amount. Play its trace through sales and refunds to dashboard revenue. All 11 examples have real graph previews and links to a live demo and JSON Playground. [Demo Gallery](https://lineage.overme.cn/?lang=en) · [Card design and host themes](./docs/design.md)
+The gallery starts on the order amount. Play its trace through sales and refunds to dashboard revenue. All 12 examples have real graph previews and links to a live demo and JSON Playground. [Demo Gallery](https://lineage.overme.cn/?lang=en) · [Card design and host themes](./docs/design.md)
 
 - [Table lineage](https://lineage.overme.cn/demo.html?id=simple-pipeline&lang=en)
 - [Column lineage](https://lineage.overme.cn/demo.html?id=column-basic&lang=en)

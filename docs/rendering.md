@@ -23,3 +23,13 @@ The motion controller uses the visible graph’s table adjacency or field-mappin
 The packet follows the rendered path by arc length. Positions and tangents interpolate cached samples spaced about six SVG units apart, up to 257 per edge. A changed path `d` invalidates its samples. A bird’s roll stays consistent through vertical tangents. Its wingbeat pivots at the shoulder and its packet eases into each port. Labels and nodes paint above the non-interactive carrier layer. Pending, flying and settled edges use the existing highlight, flow and background theme colors. Wing nodes and the frame callback are released when the pass ends.
 
 There is no obstacle avoidance, node dragging, editable connection routing, or virtualized field list.
+
+## Three graph representations
+
+1. Normalization produces the full loaded graph and its indexes. The public data getter, diagnostics, search and full-graph counts use this graph.
+2. A local scope restricts the reachable nodes and exact edge keys. Table, column or mixed view then determines which relationships participate in the current analysis. Layout uses this topology, including relationships to hidden rows.
+3. The renderer projects field rows in their original order. It calculates row centers from this order and routes hidden endpoints to that card's labeled footer port. Every displayed mapping retains its original edge key, field IDs, expression and metadata. Several edges can overlap at a shared port. The inspector and the expanded rows expose each mapping.
+
+Field indexes are weakly keyed by logical or projected node identity. Layout caching retains up to eight layouts per graph for ordinary projections. A changing field subset uses the current scene and compares visible rows before relayout. SVG elements retain their identity when only their position changes. MiniMap geometry is produced once per scene. Pan and zoom update the viewport transform.
+
+Flight has a 9,000 ms playback budget. A bounded queue estimates serial handoffs with up to three seats and reserves scheduling slack. Long routes can shorten a leg to 420 ms. A plan requiring faster legs, more than 48 edges, unavailable geometry, or reduced motion yields a static trace. The frame callback enforces the deadline if frames arrive late. The full static highlight survives every fallback. Classic particles keep their original timing.

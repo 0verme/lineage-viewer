@@ -10,11 +10,11 @@ The Demo site defaults to Simplified Chinese. Use the `中文 | English` control
 
 The default featured graph shows the order amount's downstream path. **Play trace** runs one pass. Switching examples creates a fresh viewer with the selected registry entry's options. The library provides one lazy-loaded real graph thumbnail per example in the visitor's language.
 
-| Category          | Registered examples                                                       |
-| ----------------- | ------------------------------------------------------------------------- |
-| Tables            | Simple pipeline, fan-in join, fan-out marts, warehouse layers             |
-| Fields and motion | Basic column lineage, column transformations, Lineage Flow, mixed lineage |
-| Graph layouts     | Cycles, disconnected components, the deterministic 120-node graph         |
+| Category          | Registered examples                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| Tables            | Simple pipeline, fan-in join, fan-out marts, warehouse layers                           |
+| Fields and motion | Basic column lineage, column transformations, Lineage Flow, mixed lineage, wide revenue |
+| Graph layouts     | Cycles, disconnected components, the deterministic 240-node graph                       |
 
 The `lineage-flow` demo opens on the order amount field. Trace it through sales and refunds to dashboard revenue, or choose the dashboard field and trace upstream. Use **Motion style** to compare Magpie and Classic particle, and **Replay trace** to repeat the selected traversal. The animation toggle also works with the current selection. [Watch the downstream and upstream passes](./assets/lineage-flow/flight.webm).
 
@@ -49,3 +49,7 @@ The Gallery does not edit, parse, import, persist, or encode user JSON. Phase 7 
 ## Browser evidence
 
 The [before](./assets/workbench/before.png) and [after](./assets/workbench/after.png) images use the English column transformations fixture, 1440 × 1024 viewport and selected `fct_payments.amount_usd` field. [Watch a complete field analysis](./assets/workbench/analysis.webm), from asset search to downstream flight, relationship inspection and upstream navigation.
+
+## Large graph walkthrough
+
+Open `demo.html?id=large-graph` and search for `model_001.net_revenue_30d` by its field name `net_revenue_30d`. Select the first match, switch to related fields, then choose two downstream hops. Replay the magpie, use the MiniMap to locate the next table, expand its fields and return to the full graph. Selecting the asset `model_002` and tracing downstream in mixed view exercises the 48-path fallback. The bilingual `wide-revenue` case has five 200-field commerce models and three reporting views. Both cases use deterministic synthetic data. [Full interaction recording](./evidence/large-graph/walkthrough.webm)

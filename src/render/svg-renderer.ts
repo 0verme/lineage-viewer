@@ -1,3 +1,4 @@
+import type { FlowStatus } from "../public-api/scene.js";
 import type { FlowAnimationStyle, ResolvedLineageViewerOptions } from "../public-api/options.js";
 import type { InteractionState } from "../interactions/index.js";
 import { fieldReferenceKey } from "../interactions/index.js";
@@ -47,7 +48,7 @@ export class SvgRenderer {
   private interactionDirty = true;
   private searchDirty = true;
   private destroyed = false;
-  constructor(host: ShadowRoot) {
+  constructor(host: ShadowRoot, onFlowStatus?: (status: FlowStatus) => void) {
     this.svg = createSvgElement("svg");
     this.svg.setAttribute("part", "svg");
     this.svg.setAttribute("width", "100%");
@@ -87,7 +88,7 @@ export class SvgRenderer {
       this.labelsGroup,
       this.nodesGroup,
     );
-    this.motionController = new FlowMotionController(this.motionLayer);
+    this.motionController = new FlowMotionController(this.motionLayer, onFlowStatus);
     this.viewportGroup.append(this.sceneGroup);
     this.svg.append(defs, this.viewportGroup);
     host.append(this.svg);
@@ -104,6 +105,8 @@ export class SvgRenderer {
     this.inspectEdge(null);
     this.svg.setAttribute("data-view-mode", options.viewMode);
     const activeEdgeKeys = new Set<string>();
+    let lastPath: Element | null = null,
+      lastHit: Element | null = null;
     for (const item of scene.edges) {
       activeEdgeKeys.add(item.key);
       const signature = edgeSignature(item);
@@ -124,8 +127,8 @@ export class SvgRenderer {
         elements.signature = signature;
         elements.item = item;
       }
-      this.hitAreasGroup.append(elements.hitArea);
-      this.edgesGroup.append(elements.path);
+      lastHit = placeAfter(this.hitAreasGroup, elements.hitArea, lastHit);
+      lastPath = placeAfter(this.edgesGroup, elements.path, lastPath);
     }
     for (const [key, elements] of this.edgeElements)
       if (!activeEdgeKeys.has(key)) {
@@ -136,6 +139,7 @@ export class SvgRenderer {
       }
 
     const activeNodeIds = new Set<string>();
+    let lastNode: Element | null = null;
     for (const item of scene.nodes) {
       activeNodeIds.add(item.id);
       const signature = nodeSignature(item);
@@ -145,7 +149,8 @@ export class SvgRenderer {
         element = { group: this.nodeRenderer.render(item), signature };
         this.nodeElements.set(item.id, element);
       }
-      this.nodesGroup.append(element.group);
+      element.group.setAttribute("transform", `translate(${item.x} ${item.y})`);
+      lastNode = placeAfter(this.nodesGroup, element.group, lastNode);
     }
     for (const [id, element] of this.nodeElements)
       if (!activeNodeIds.has(id)) {
@@ -163,7 +168,7 @@ export class SvgRenderer {
       const path = this.edgeElements.get(edge.key)?.path;
       return path === undefined ? [] : [{ ...edge, path }];
     });
-    if (paths.length !== edges.length) this.motionController.stop();
+    if (paths.length !== edges.length) this.motionController.stop("static-geometry");
     else this.motionController.play(paths, style);
   }
   stopFlowAnimation(): void {
@@ -197,7 +202,6 @@ export class SvgRenderer {
   clear(): void {
     this.hideTouchLabel();
     this.inspectEdge(null);
-    this.motionController.stop();
     this.hitAreasGroup.replaceChildren();
     this.edgesGroup.replaceChildren();
     this.labelsGroup.replaceChildren();
@@ -209,6 +213,7 @@ export class SvgRenderer {
     this.searchState = null;
     this.interactionDirty = true;
     this.searchDirty = true;
+    this.motionController.stop();
   }
   setEdgeLabels(show: boolean): void {
     if (this.destroyed) return;
@@ -252,7 +257,11 @@ export class SvgRenderer {
   }
   setInteractionState(state: InteractionState): void {
     const previous = this.interactionDirty ? null : this.interactionState;
-    updateSelected(this.nodeElements, previous?.selectedNodeId ?? null, state.selectedNodeId);
+    updateSelected(
+      this.nodeElements,
+      this.interactionState?.selectedNodeId ?? null,
+      state.selectedNodeId,
+    );
     updateFlags(
       this.nodeElements,
       "highlighted",
@@ -267,7 +276,11 @@ export class SvgRenderer {
       state.highlightedEdgeKeys,
     );
     updateEdgeFlags(this.edgeElements, "dimmed", previous?.dimmedEdgeKeys, state.dimmedEdgeKeys);
-    updateSelected(this.fieldElements, previous?.selectedFieldKey ?? null, state.selectedFieldKey);
+    updateSelected(
+      this.fieldElements,
+      this.interactionState?.selectedFieldKey ?? null,
+      state.selectedFieldKey,
+    );
     updateFlags(
       this.fieldElements,
       "highlighted",
@@ -330,8 +343,7 @@ function edgeSignature(item: RenderEdge): string {
 
 function nodeSignature(item: RenderNode): string {
   return JSON.stringify([
-    item.x,
-    item.y,
+    item.totalFields,
     item.width,
     item.height,
     item.rank,
@@ -443,4 +455,11 @@ function setFlag(element: Element | undefined, name: string, active: boolean): v
   if (element === undefined) return;
   if (active) element.setAttribute(`data-${name}`, "");
   else element.removeAttribute(`data-${name}`);
+}
+
+// Preserve deterministic paint and pointer precedence when a projection adds an earlier key.
+function placeAfter(group: SVGGElement, item: Element, previous: Element | null): Element {
+  const next = previous ? previous.nextElementSibling : group.firstElementChild;
+  if (next !== item) group.insertBefore(item, next);
+  return item;
 }

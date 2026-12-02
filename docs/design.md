@@ -83,3 +83,9 @@ The reference study compared the routing page, account rows, application palette
 The example pages use the available window width. The case switcher sits beside the page title. Search, projection, traversal and replay share one toolbar. Display settings contain layout, labels, self-loops and motion. The lower-left controls overlay the canvas and report the applied scale. The status strip identifies the loaded graph, its relationship count and selection.
 
 The desktop inspector shares a grid row with the canvas and scrolls independently. Collapsing it releases the column to the viewer's ResizeObserver. At 760 CSS pixels and below, details open in a bottom drawer. The touch toolbar wraps and the editor stacks above the Playground preview. Fullscreen includes the toolbar, inspector and viewport controls. The host follows the system palette and continues to use the viewer's public theme tokens.
+
+## Reading a wide table
+
+In a compact projection the footer gives the number of mounted rows, total fields and hidden fields. A square port at each end of the footer represents the hidden rows. The ordinary round ports still identify individual fields. Expand a card to inspect an overlapping mapping, or choose a field from search. Card heights follow the projected rows. Changing one card keeps its header in the same screen position while its neighbors reflow.
+
+Semantic zoom is opt-in. At a distance the table title and topology take precedence. At the middle level the asset context and field names return. At close range types and edge labels return when enabled. Selection and search matches keep their field name at every level. Zoom changes presentation on the existing geometry. Field density controls which rows occupy space.

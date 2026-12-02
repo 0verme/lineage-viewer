@@ -91,3 +91,23 @@ export class FlightQueue<T extends DirectedFlowEdge> {
     return this.ready.shift();
   }
 }
+
+export const FLIGHT_BUDGET_MS = 9000;
+
+// Use synchronous waves to upper-bound the number of serial handoffs at three seats.
+export function flightLegCap(legs: readonly DirectedFlowEdge[]): number {
+  const queue = new FlightQueue(legs);
+  let rounds = 0;
+  for (;;) {
+    const batch: DirectedFlowEdge[] = [];
+    while (batch.length < MAX_FLIERS) {
+      const next = queue.depart();
+      if (!next) break;
+      batch.push(next);
+    }
+    if (!batch.length) break;
+    rounds++;
+    for (const leg of batch) queue.arrive(leg.to);
+  }
+  return Math.min(1480, Math.floor(FLIGHT_BUDGET_MS / Math.max(1, rounds)) - 34);
+}

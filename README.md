@@ -14,6 +14,10 @@ lineage-viewer 是一个轻量、无框架依赖、可嵌入的数据血缘查�
 
 独立 Demo 和 JSON Playground 共用血缘分析工作台。可按表名、字段名、ID 和类型定位资产，沿真实方向追溯，在连线上查看转换表达式。路径统计仅覆盖已加载图谱。[操作录屏](./docs/assets/workbench/analysis.webm) · [生产宿主参考](./examples/production-host-min/README.md)
 
+### 大规模血缘分析
+
+在 240 个资产的十层数仓中搜索 `net_revenue_30d`，选中来源字段后切换“相关字段”和“局部下游”。状态栏会显示已加载和可见的资产数。宽表卡片列出已显示、总计和隐藏的字段数。点击卡片底部可展开字段，小地图可定位或拖动视口。[大图演示](https://lineage.overme.cn/demo.html?id=large-graph) · [跨渠道营收宽表](https://lineage.overme.cn/demo.html?id=wide-revenue) · [性能数据和录屏](./docs/evidence/large-graph/README.md)
+
 ## Features
 
 - Table lineage
@@ -30,7 +34,7 @@ lineage-viewer 是一个轻量、无框架依赖、可嵌入的数据血缘查�
 
 ## Demo
 
-首页默认选中订单金额，点击“播放追溯”可查看它如何经销售和退款分支流向看板。11 个案例均有真实图谱预览，并可打开独立演示或 JSON Playground。[在线画廊](https://lineage.overme.cn/) · [节点规范与浅深主题](./docs/design.md)
+首页默认选中订单金额，点击“播放追溯”可查看它如何经销售和退款分支流向看板。12 个案例均有真实图谱预览，并可打开独立演示或 JSON Playground。[在线画廊](https://lineage.overme.cn/) · [节点规范与浅深主题](./docs/design.md)
 
 - [Table lineage](https://lineage.overme.cn/demo.html?id=simple-pipeline)
 - [Column lineage](https://lineage.overme.cn/demo.html?id=column-basic)

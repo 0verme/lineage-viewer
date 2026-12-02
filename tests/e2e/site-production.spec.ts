@@ -24,7 +24,7 @@ for (const language of ["zh-CN", "en"] as const) {
     await page.goto(`/?lang=${language}`);
     const cards = page.locator("#demos article");
     const images = cards.locator("img");
-    await expect(images).toHaveCount(11);
+    await expect(images).toHaveCount(12);
     expect(
       await images.evaluateAll(async (elements) => {
         const previews = elements as HTMLImageElement[];
@@ -36,7 +36,7 @@ for (const language of ["zh-CN", "en"] as const) {
     const urls = await cards
       .locator("a")
       .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
-    expect(new Set(urls).size).toBe(22);
+    expect(new Set(urls).size).toBe(24);
     for (const url of urls) {
       const response = await page.goto(url);
       expect(response?.status()).toBe(200);

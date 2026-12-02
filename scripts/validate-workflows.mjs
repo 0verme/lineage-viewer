@@ -44,6 +44,13 @@ requireText(release, "tags:", "release workflow");
 requireText(release, '"v*"', "release workflow");
 requireText(release, "id-token: write", "release workflow");
 requireText(release, "environment: npm", "release workflow");
+const releaseCheckouts =
+  release.match(/- uses: actions\/checkout@[^\n]+\n(?: {8}[^\n]*\n)*/gu) ?? [];
+if (releaseCheckouts.length !== 3) throw new Error("Expected a checkout in each release job.");
+for (const checkout of releaseCheckouts) {
+  requireText(checkout, "ref: ${{ github.sha }}", "Release checkout");
+  requireText(checkout, "fetch-depth: 0", "Release checkout");
+}
 if ((release.match(/node-version: 22\.14\.0/gu) ?? []).length !== 3)
   throw new Error("Release workflow must use Node 22.14.0 for every release job.");
 if ((release.match(/npm install --global npm@11\.19\.1/gu) ?? []).length !== 3)

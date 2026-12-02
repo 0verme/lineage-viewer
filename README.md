@@ -52,10 +52,10 @@ lineage-viewer 专注于：
 
 ## 快速开始
 
-安装 1.3.1 后，宿主可以用 `metadata.styleToken` 和 CSS `::part()` 区分计划与实际依赖。[宿主集成](docs/production-integration.md) · [图谱导出](docs/export.md)
+宿主可以用 `metadata.styleToken` 和 CSS `::part()` 区分计划与实际依赖。[宿主集成](docs/production-integration.md) · [图谱导出](docs/export.md)
 
 ```sh
-npm install --save-exact lineage-viewer@1.3.1
+npm install --save-exact lineage-viewer@1.4.0
 ```
 
 ```html
@@ -68,7 +68,7 @@ import "lineage-viewer/define";
 
 ## 项目状态
 
-npm 当前正式版为 `1.3.1`。源码中的 `1.4.0` 正在准备发布，新增按关系 ID 检查与定位、平行关系独立命中和小画布全图适配，也可从 `lineage-viewer/minimap` 导入 `mountMiniMap`，在 React 或 Vanilla 宿主中使用官网同款小地图。[公共 API](docs/public-api.md#workbench-minimap)
+`1.4.0` 支持按关系 ID 检查与定位、平行关系独立命中和小画布全图适配，也可从 `lineage-viewer/minimap` 导入 `mountMiniMap`，在 React 或 Vanilla 宿主中使用官网同款小地图。[公共 API](docs/public-api.md#workbench-minimap)
 
 公开 Schema、导出类型、组件属性、方法和事件遵循语义化版本；破坏性变更只在新的主版本中发布。
 
@@ -99,7 +99,7 @@ npm 当前正式版为 `1.3.1`。源码中的 `1.4.0` 正在准备发布，新�
 从 npm 安装：
 
 ```sh
-npm install --save-exact lineage-viewer@1.3.1
+npm install --save-exact lineage-viewer@1.4.0
 ```
 
 ```html

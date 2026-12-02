@@ -43,7 +43,7 @@ The host may already have loaded a depth-limited subgraph. The component can onl
 
 ## Formats, theme and type
 
-SVG keeps editable native text, vector icons, arrow markers and paths. The standalone document contains resolved sRGB paint values, including the host's CSS color tokens. In 1.3.1 both SVG and PNG retain edge colors, dash patterns and dash offsets set through CSS shadow parts. Choose `theme` (default), `light`, `dark` or `transparent` for the **canvas background**. Card and text palettes still come from the viewer, so choose the host theme before exporting if the entire palette should change.
+SVG keeps editable native text, vector icons, arrow markers and paths. The standalone document contains resolved sRGB paint values, including the host's CSS color tokens. Since 1.3.1 both SVG and PNG retain edge colors, dash patterns and dash offsets set through CSS shadow parts. Choose `theme` (default), `light`, `dark` or `transparent` for the **canvas background**. Card and text palettes still come from the viewer, so choose the host theme before exporting if the entire palette should change.
 
 The export renderer measures the browser's laid-out lines and columns, truncates visible copy and writes its baseline and text advance. The font list uses the host family and local system fallbacks. Install suitable CJK fonts on machines that open the SVG. Web fonts are never embedded or fetched by the exported file. Font availability, glyph shaping, hinting and antialiasing can differ between viewers. PNG fixes the glyphs rendered by the exporting browser. Decorative CSS canvas patterns and node shadows are omitted. Only displayed labels enter the file. Metadata, SQL evidence, field descriptions and raw JSON stay in the host.
 

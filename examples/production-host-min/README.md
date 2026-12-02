@@ -11,7 +11,7 @@ does not make network requests.
 
 ## Run
 
-Use Node.js `>=22.13.0`. From this directory, install the three pinned 1.3.1 packages and start Vite.
+Use Node.js `>=22.13.0`. From this directory, install the three pinned 1.4.0 packages and start Vite.
 
 ```sh
 npm install

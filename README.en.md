@@ -133,7 +133,7 @@ lineage-viewer {
 
 ## Installation
 
-lineage-viewer runs in modern browsers with Custom Elements, Shadow DOM, SVG, `ResizeObserver`, and ES modules; it is not a Node.js runtime library. Use the npm command above for normal installation. Run `npm pack` and install the resulting tarball only when validating unpublished local changes.
+lineage-viewer runs in modern browsers with Custom Elements, Shadow DOM, SVG, `ResizeObserver`, and ES modules; it is not a Node.js runtime library. Use the npm command above for normal installation. Run `npm pack` and install the resulting tarball only when validating unpublished local changes. [Source development and offline builds](docs/production-integration.md#source-development-and-offline-builds) · [DAP metadata ingestion example](https://github.com/0verme/data-asset-portal-community/tree/main/examples/metadata_ingestion)
 
 ## Basic usage
 

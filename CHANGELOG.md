@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Preserve edge hit testing, selection, dependency direction and Magpie flight when styling individual relations.
 - Enable DAP lineage reconciliation and governance visualization by styling planned and observed dependencies independently.
 
-## [1.3.0]
+## [1.3.0] - 2026-12-02
 
 ### Highlights
 
@@ -25,7 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Installation and integration
 
-After all three 1.3.0 packages appear on the public registry, install the core for Vanilla, Vue 3 or a TypeScript host:
+For the 1.3.0 release, install the core for Vanilla, Vue 3 or a TypeScript host:
 
 ```sh
 npm install lineage-viewer@1.3.0

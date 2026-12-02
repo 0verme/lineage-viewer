@@ -13,7 +13,7 @@ These are **issue-level** work items, not a release promise. Labels:
 | `test`       | Unit, package-consumer, or Playwright |
 | `blocked-by` | Soft dependency on another issue      |
 
-The original target labels below describe the planning sequence. The public three-package release is tracked in [#20](https://github.com/0verme/lineage-viewer/issues/20). Registry acceptance and the M1/M2 exit reviews are still open.
+The original target labels below describe the planning sequence. The public three-package release is tracked in [#20](https://github.com/0verme/lineage-viewer/issues/20). Registry acceptance was verified for 1.3.0. The M1/M2 exit reviews remain open.
 
 Suggested GitHub title prefix: `[M1]` / `[M2]`.
 

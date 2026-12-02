@@ -1,8 +1,11 @@
+import type { FlowStatus } from "../public-api/scene.js";
 import type { FlowAnimationStyle } from "../public-api/options.js";
 import { createFlier } from "./flight-carrier.js";
 import { flightPose, measureFlightPath, pointAt, type FlightGeometry } from "./flight-geometry.js";
 import {
   FlightQueue,
+  FLIGHT_BUDGET_MS,
+  flightLegCap,
   MAX_FLIERS,
   isFlowWithinPathLimit,
   type DirectedFlowEdge,
@@ -43,7 +46,12 @@ export class FlowMotionController {
   private listening = false;
   private destroyed = false;
 
-  constructor(parent: SVGGElement) {
+  private legCap = 1480;
+  private status: FlowStatus = "idle";
+  constructor(
+    parent: SVGGElement,
+    private readonly onStatus?: (status: FlowStatus) => void,
+  ) {
     this.particlesLayer = createSvgElement("g");
     this.particlesLayer.setAttribute("class", "flow-particles");
     this.particlesLayer.setAttribute("aria-hidden", "true");
@@ -53,21 +61,24 @@ export class FlowMotionController {
 
   play(paths: readonly FlowPath[], style: FlowAnimationStyle): void {
     this.stop();
+    if (this.destroyed || paths.length === 0) return this.report("idle");
+    if (!isFlowWithinPathLimit(paths)) return this.report("static-limit");
     if (
-      this.destroyed ||
-      paths.length === 0 ||
-      !isFlowWithinPathLimit(paths) ||
       typeof globalThis.requestAnimationFrame !== "function" ||
       isMotionReduced() ||
-      (typeof document !== "undefined" && document.hidden)
+      document.hidden
     )
-      return;
+      return this.report("static-motion");
+    if (style === "flight") {
+      this.legCap = flightLegCap(paths);
+      if (this.legCap < 420) return this.report("static-budget");
+    }
 
     const legs: MeasuredLeg[] = [];
     for (const item of paths) {
       const geometry = measureFlightPath(item.path);
       // A broken leg cannot hand a packet to its successor.
-      if (!geometry) return;
+      if (!geometry) return this.report("static-geometry");
       legs.push({ ...item, geometry });
     }
     if (style === "flight") {
@@ -85,11 +96,19 @@ export class FlowMotionController {
         this.launch(leg, circle, index * 16, 1800);
       });
     }
+    this.report("playing");
+    this.startTime = performance.now();
     this.listenForEnvironmentChanges();
     this.frameId = globalThis.requestAnimationFrame(this.animate);
   }
 
-  stop(): void {
+  private report(status: FlowStatus): void {
+    if (status === this.status) return;
+    this.status = status;
+    this.onStatus?.(status);
+  }
+
+  stop(status: FlowStatus = this.status === "playing" ? "stopped" : "idle"): void {
     if (this.frameId !== null && typeof globalThis.cancelAnimationFrame === "function")
       globalThis.cancelAnimationFrame(this.frameId);
     this.frameId = null;
@@ -101,6 +120,7 @@ export class FlowMotionController {
     this.waiting.clear();
     this.particlesLayer.replaceChildren();
     this.stopListeningForEnvironmentChanges();
+    this.report(status);
   }
 
   destroy(): void {
@@ -134,7 +154,7 @@ export class FlowMotionController {
     while (this.active.length < MAX_FLIERS) {
       const leg = this.queue?.depart();
       if (!leg) break;
-      const duration = Math.max(820, Math.min(1480, 500 + leg.geometry.length * 3));
+      const duration = Math.min(this.legCap, Math.max(820, 500 + leg.geometry.length * 3));
       this.launch(leg, createFlier(), elapsed, duration);
     }
   }
@@ -143,6 +163,7 @@ export class FlowMotionController {
     this.frameId = null;
     this.startTime ??= timestamp;
     const elapsed = timestamp - this.startTime;
+    if (this.queue && elapsed >= FLIGHT_BUDGET_MS) return this.stop("static-budget");
     for (let i = this.active.length - 1; i >= 0; i--) {
       const { leg, carrier, start, duration, mirror } = this.active[i]!;
       const progress = (elapsed - start) / duration;
@@ -170,7 +191,7 @@ export class FlowMotionController {
     }
     if (this.queue) this.launchReady(elapsed);
     if (this.active.length) this.frameId = globalThis.requestAnimationFrame(this.animate);
-    else this.stop();
+    else this.stop("finished");
   };
 
   private readonly onVisibilityChange = (): void => {
@@ -178,7 +199,7 @@ export class FlowMotionController {
   };
 
   private readonly onMotionPreferenceChange = (event: MediaQueryListEvent): void => {
-    if (event.matches) this.stop();
+    if (event.matches) this.stop("static-motion");
   };
 
   private listenForEnvironmentChanges(): void {

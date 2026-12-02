@@ -28,6 +28,16 @@ export function inspect(
     link.className = "reference";
     return link;
   }
+  function onOpen(details: HTMLDetailsElement, children: () => Node[]) {
+    details.addEventListener(
+      "toggle",
+      () => {
+        if (details.open) details.append(...children());
+      },
+      { once: true },
+    );
+    return details;
+  }
   function metadata(value?: Record<string, unknown>) {
     if (value && Object.keys(value).length)
       body.append(disclosure(t("metadata"), element("pre", JSON.stringify(value, null, 2))));
@@ -73,6 +83,7 @@ export function inspect(
     property(t("id"), field.id);
     property(t("dataType"), field.dataType);
     property(t("description"), field.description);
+    metadata(field.metadata);
   } else {
     property(t("id"), node.id);
     property(t("type"), node.type ?? node.metadata?.["kind"]);
@@ -83,9 +94,8 @@ export function inspect(
     property(t("assetStatus"), node.status);
     if (node.fields?.length)
       body.append(
-        disclosure(
-          t("fieldsList") + " · " + node.fields.length,
-          ...node.fields.map((f) => reference(node.id, f.id)),
+        onOpen(disclosure(t("fieldsList") + " · " + node.fields.length), () =>
+          node.fields!.map((f) => reference(node.id, f.id)),
         ),
       );
     metadata(node.metadata);
@@ -103,9 +113,10 @@ export function inspect(
         "small",
         t("directLinks") + " " + direct + " · " + t("indirectLinks") + " " + (path.length - direct),
       ),
-      ...path.map(({ endpoint }) => reference(endpoint.nodeId, endpoint.fieldId)),
     );
-    body.append(group);
+    body.append(
+      onOpen(group, () => path.map(({ endpoint }) => reference(endpoint.nodeId, endpoint.fieldId))),
+    );
   }
   if (field) {
     body.append(element("h3", t("transforms")));

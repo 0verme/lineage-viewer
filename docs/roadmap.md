@@ -68,7 +68,7 @@ Address documented limits without becoming a general graph editor.
 
 - Host-side size thresholds and truncation guidance
 - Field-density strategies (related-fields expand preferred over full virtualization first)
-- Optional SVG / PNG export
+- SVG / PNG export in a separate follow-up covering foreignObject, fonts and theme fidelity
 - Constrained layout improvements only when fixtures justify them
 
 ### M5 — Accessibility and interaction polish (`1.4.0`)
@@ -114,3 +114,7 @@ M1 polish ──► M2 production host shell ──► M4 large graph / export
 ## Workbench progress
 
 The M2 read-only UI and synthetic root-neighborhood path are implemented in the [production reference](../examples/production-host-min/). The gallery demos and Playground share bilingual host controls. Broader subgraph contracts, fixture coverage and release/exit reviews remain tracked in the M2 backlog.
+
+## M4 implementation
+
+Field density, semantic zoom, bounded loaded-graph traversal, the Workbench MiniMap and the 9-second flight budget are implemented in this slice. The 1,000-node fixture measures stress behavior. [Benchmarks and browser evidence](./evidence/large-graph/README.md)

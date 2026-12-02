@@ -7,6 +7,7 @@ export interface RenderNode {
   readonly width: number;
   readonly height: number;
   readonly node: NormalizedLineageNode;
+  readonly totalFields?: number;
   readonly rank?: number;
   readonly componentKey?: string;
 }

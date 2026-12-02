@@ -48,12 +48,12 @@ test("gallery provides real viewer cards and stable demo navigation", async ({ p
   await expect(page.locator("lineage-viewer .column-edge")).toHaveCount(5);
   await expect(page.locator(".showcase-copy")).toContainText("Column transformations");
   const cards = page.locator("#demos article");
-  await expect(cards).toHaveCount(11);
-  await expect(cards.locator('img[loading="lazy"]')).toHaveCount(11);
+  await expect(cards).toHaveCount(12);
+  await expect(cards.locator('img[loading="lazy"]')).toHaveCount(12);
   await page.getByRole("button", { name: "Graph layouts" }).click();
   await expect(page.locator("#demos article:visible")).toHaveCount(3);
   await page.getByRole("button", { name: "All", exact: true }).click();
-  await expect(page.locator("#demos article:visible")).toHaveCount(11);
+  await expect(page.locator("#demos article:visible")).toHaveCount(12);
   await expect(cards.first()).toContainText("nodes");
   await expect(
     cards.getByRole("heading", { name: "Basic column lineage", exact: true }),

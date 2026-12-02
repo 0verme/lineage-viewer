@@ -29,6 +29,14 @@ export class ViewportController {
     this.baseline = initial ?? identityTransform;
     this.setTransform(this.baseline);
   }
+  updateBounds(scene: SceneBounds): void {
+    this.scene = scene;
+    this.baseline = fitTransform(scene, this.viewport) ?? identityTransform;
+  }
+  restore(value: ViewportTransform): void {
+    this.userInteracted = true;
+    this.setTransform(value);
+  }
   resize(viewport: ViewportSize, fitOnLoad: boolean): void {
     const previous = this.viewport;
     this.viewport = viewport;
@@ -55,7 +63,8 @@ export class ViewportController {
         translateX: viewport.width / 2 - centerX * this.transform.scale,
         translateY: viewport.height / 2 - centerY * this.transform.scale,
       });
-    }
+    } else if (previous.width !== viewport.width || previous.height !== viewport.height)
+      this.apply(this.getTransform());
   }
   getTransform(): ViewportTransform {
     return { ...this.transform };

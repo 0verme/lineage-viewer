@@ -1,3 +1,4 @@
+import { fieldIndex } from "../graph/field-index.js";
 import type { NormalizedLineageNode } from "../graph/types.js";
 
 const titleOnlyHeaderHeight = 48;
@@ -10,7 +11,7 @@ export function measureNodeHeight(node: NormalizedLineageNode, minimumHeight: nu
 }
 
 export function fieldRowCenter(node: NormalizedLineageNode, fieldId: string): number | null {
-  const index = node.fields?.findIndex((field) => field.id === fieldId) ?? -1;
+  const index = fieldIndex(node, fieldId);
   return index < 0 ? null : fieldRowCenterAt(nodeHeaderHeight(node), index);
 }
 

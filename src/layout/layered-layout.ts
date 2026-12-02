@@ -6,7 +6,6 @@ const compare = (left: string, right: string): number => left.localeCompare(righ
 interface Component {
   readonly key: string;
   readonly nodeIds: readonly string[];
-  readonly cyclic: boolean;
   readonly incoming: Set<string>;
   readonly outgoing: Set<string>;
   rank: number;
@@ -121,9 +120,6 @@ function createComponents(input: LayoutInput): Component[] {
     .map((nodeIds) => ({
       key: nodeIds.join("\u0000"),
       nodeIds,
-      cyclic:
-        nodeIds.length > 1 ||
-        input.edges.some((edge) => edge.source === nodeIds[0] && edge.target === nodeIds[0]),
       incoming: new Set<string>(),
       outgoing: new Set<string>(),
       rank: 0,

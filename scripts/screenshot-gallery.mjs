@@ -23,6 +23,7 @@ try {
     });
     for (const language of ["zh-CN", "en"]) {
       const demos = await page.evaluate(async (locale) => {
+        globalThis.document.documentElement.lang = locale;
         const { getLocalizedDemoData } = await import("/site/src/demo-registry.ts");
         return getLocalizedDemoData(locale);
       }, language);

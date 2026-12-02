@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Opt-in field density, semantic zoom, bounded local table and field traversal, public scene geometry and a Workbench MiniMap. The deterministic gallery now includes 240 assets and a separate 200-column revenue warehouse.
+- A nine-second magpie flight budget, explicit static fallback statuses and a stop control. [Performance and browser evidence](./docs/evidence/large-graph/README.md)
+
 - Bilingual Lineage Workbench for demos and the JSON Playground, with keyboard asset search, directed path summaries, a relationship inspector and synchronized viewport controls.
 - Additive viewport snapshots and change events. The production React reference demonstrates bounded host-side loading, root fit and evidence inspection.
 

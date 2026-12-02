@@ -77,3 +77,17 @@ through the component ref.
 Run the [standalone React example](../examples/production-host-min/README.md). The synthetic `fetchSubgraph(rootId, depth)` in [subgraph.ts](../examples/production-host-min/src/subgraph.ts) returns `rootId`, `depth`, `truncated`, domain nodes and domain edges. At depth one the orders neighborhood contains two assets. At depth two it also contains the report. The host shows the scope before the viewer and fits the root and its immediate neighbors after loading. Replace that function with your own data source and preserve the response boundary.
 
 The adapter maps node kinds and keeps supplied evidence in edge metadata. The example promotes its own aggregate expression to the viewer's expression field. Its own toolbar searches with the element returned by the React ref. It consumes node, field and relationship payloads for details and navigation. The workbench's optional styles and its path-summary presentation remain host code. For direction, field identity and counting rules see [Interactions](./interactions.md#host-analysis-and-search).
+
+## DAP and other large-graph hosts
+
+Start wide datasets with related fields and enable semantic zoom on the viewer element. Search still covers the loaded graph. Attach your own inspector to the existing selection and relation events. The React reference exposes the density selector beside its host-owned depth selector. Its `fetchSubgraph` fixture returns a bounded slice of synthetic data. Keep authorization, remote requests, truncation flags and stale-response handling in the host.
+
+```ts
+viewer.setOptions({ fieldDensity: "related", semanticZoom: true });
+viewer.setData(loadedGraph);
+viewer.setLineageScope({ nodeId: rootId, direction: "downstream", depth: 2 });
+```
+
+For a MiniMap, read `getSceneOverview()` initially and on `lineage-scene-change`. Draw one rectangle per node or batch the rectangles into one path. On `lineage-viewport-change`, use the event detail and viewer dimensions. The frame origin is `(-translateX / scale, -translateY / scale)` and its size is `(clientWidth / scale, clientHeight / scale)`. Convert map pointer coordinates into scene units using the map's inverse screen matrix and call `centerViewport(x, y)`. Remove host subscriptions when unmounting. [Workbench implementation](../site/src/workbench-minimap.ts)
+
+Report the server's loaded subset separately from the current visible subset. Use the local scope for interactive exploration of an existing response. Size the requested response from a benchmark of your own field widths, join density, device and viewport. [Measured workloads and integration limits](./evidence/large-graph/README.md)

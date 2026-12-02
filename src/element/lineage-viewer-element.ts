@@ -1,3 +1,10 @@
+import { fieldIndex } from "../graph/field-index.js";
+import type { FieldDensity } from "../public-api/options.js";
+import type { FlowStatus, LineageScope, SceneOverview } from "../public-api/scene.js";
+import { boundedLineage } from "../view/bounded-lineage.js";
+import { projectFields } from "../view/field-density.js";
+import { semanticLevel, type SemanticLevel } from "../interactions/semantic-zoom.js";
+import { fieldRowCenter } from "../render/node-metrics.js";
 import { normalizeLineageGraphData, type NormalizedLineageGraph } from "../graph/index.js";
 import {
   calculateInteractionState,
@@ -61,6 +68,14 @@ export class LineageViewerElement extends ElementBase {
   private graph: NormalizedLineageGraph | null = null;
   private viewGraph: NormalizedLineageGraph | null = null;
   private scene: RenderScene | null = null;
+  private scopedGraph: NormalizedLineageGraph | null = null;
+  private scope: LineageScope | null = null;
+  private fullViewport: ViewportTransform | null = null;
+  private readonly densities = new Map<string, FieldDensity>();
+  private focusedField: FieldReference | null = null;
+  private detailLevel: SemanticLevel | null = null;
+  private sceneNodes = new Map<string, RenderScene["nodes"][number]>();
+  private overview: SceneOverview | null = null;
   private diagnostics: readonly LineageDiagnostic[] = [];
   private input: unknown = null;
   private resolvedOptions: ResolvedLineageViewerOptions = defaultLineageViewerOptions;
@@ -72,6 +87,7 @@ export class LineageViewerElement extends ElementBase {
   private initialized = false;
   private readyDispatched = false;
   private hasObservedViewport = false;
+  private observedSize: ViewportSize | null = null;
   private drag: { pointerId: number; x: number; y: number; moved: boolean } | null = null;
   private suppressClick = false;
   constructor() {
@@ -122,6 +138,11 @@ export class LineageViewerElement extends ElementBase {
   setData(data: LineageGraphData | null): void {
     if (this.state === "destroyed") return;
     this.renderer?.stopFlowAnimation();
+    this.scope = null;
+    this.scopedGraph = null;
+    this.fullViewport = null;
+    this.focusedField = null;
+    this.densities.clear();
     this.input = data;
     this.process(true);
   }
@@ -143,20 +164,100 @@ export class LineageViewerElement extends ElementBase {
       previous.flowAnimation !== this.resolvedOptions.flowAnimation ||
       previous.flowAnimationStyle !== this.resolvedOptions.flowAnimationStyle ||
       previous.highlightMode !== this.resolvedOptions.highlightMode;
+    const densityChanged = previous.fieldDensity !== this.resolvedOptions.fieldDensity;
+    if (densityChanged) this.densities.clear();
+    if (
+      previous.semanticZoom !== this.resolvedOptions.semanticZoom ||
+      previous.semanticZoomThresholds !== this.resolvedOptions.semanticZoomThresholds
+    ) {
+      this.detailLevel = null;
+      this.updateDetail(this.viewport?.getTransform().scale ?? 1);
+    }
     if (viewModeChanged && this.resolvedOptions.viewMode === "table")
       this.updateFieldSelection(null, "api");
     if (normalizationChanged) this.process(true, flowOptionsChanged);
     else if ((layoutChanged || viewModeChanged) && this.initialized) this.renderCurrent(true);
+    else if (
+      densityChanged ||
+      (previous.highlightMode !== this.resolvedOptions.highlightMode && this.hasDensity())
+    )
+      this.renderCurrent(false);
     else if (
       previous.fitOnLoad !== this.resolvedOptions.fitOnLoad &&
       this.resolvedOptions.fitOnLoad &&
       this.scene
     )
       this.viewport?.setScene(bounds(this.scene), this.size(), true);
-    else if (previous.showEdgeLabels !== this.resolvedOptions.showEdgeLabels && this.initialized)
+    if (previous.showEdgeLabels !== this.resolvedOptions.showEdgeLabels && this.initialized)
       this.renderer?.setEdgeLabels(this.resolvedOptions.showEdgeLabels);
     this.applyInteractionState();
     if (flowOptionsChanged && !normalizationChanged) this.replayFlowAnimation();
+  }
+  getSceneOverview(): SceneOverview | null {
+    return this.overview;
+  }
+  getLineageScope(): LineageScope | null {
+    return this.scope ? { ...this.scope } : null;
+  }
+  setLineageScope(scope: LineageScope | null): void {
+    if (!this.graph) return;
+    if (
+      scope &&
+      (!this.graph.nodeById.has(scope.nodeId) ||
+        !Number.isSafeInteger(scope.depth) ||
+        scope.depth < 0 ||
+        !["both", "upstream", "downstream"].includes(scope.direction) ||
+        (scope.fieldId !== undefined &&
+          !this.findField({ nodeId: scope.nodeId, fieldId: scope.fieldId })))
+    )
+      return;
+    if (!scope && !this.scope) return;
+    if (!this.scope) this.fullViewport = this.getViewportTransform();
+    this.scope = scope ? { ...scope } : null;
+    this.scopedGraph = scope ? boundedLineage(this.graph, scope) : null;
+    this.renderCurrent(true);
+    if (scope) this.fitView();
+    else {
+      if (this.fullViewport) this.viewport?.restore(this.fullViewport);
+      this.fullViewport = null;
+    }
+  }
+  centerViewport(x: number, y: number): void {
+    this.viewport?.focus({ x, y });
+  }
+  setNodeFieldDensity(nodeId: string, mode: FieldDensity | null): void {
+    if (!this.graph?.nodeById.has(nodeId)) return;
+    if (mode === null) this.densities.delete(nodeId);
+    else if (mode === "all" || mode === "related" || mode === "collapsed")
+      this.densities.set(nodeId, mode);
+    else return;
+    this.focusedField = null;
+    this.renderCurrent(false, nodeId);
+  }
+  stopFlowAnimation(): void {
+    this.renderer?.stopFlowAnimation();
+  }
+  private hasDensity(): boolean {
+    return (
+      this.resolvedOptions.viewMode !== "table" &&
+      (this.resolvedOptions.fieldDensity !== "all" || this.densities.size > 0)
+    );
+  }
+  private updateDetail(scale: number): void {
+    if (!this.renderer) return;
+    if (!this.resolvedOptions.semanticZoom) {
+      if (this.renderer?.svg.hasAttribute("data-detail"))
+        this.renderer.svg.removeAttribute("data-detail");
+      this.detailLevel = null;
+      return;
+    }
+    const next = semanticLevel(
+      scale,
+      this.detailLevel,
+      this.resolvedOptions.semanticZoomThresholds,
+    );
+    if (this.detailLevel !== next) this.renderer?.svg.setAttribute("data-detail", next);
+    this.detailLevel = next;
   }
   getDiagnostics(): readonly LineageDiagnostic[] {
     return [...this.diagnostics];
@@ -188,7 +289,27 @@ export class LineageViewerElement extends ElementBase {
   }
   focusField(nodeId: string, fieldId: string): void {
     const reference = { nodeId: nodeId.trim(), fieldId: fieldId.trim() };
-    if (this.findField(reference) !== null) this.focusNode(reference.nodeId);
+    if (!this.findField(reference)) return;
+    if (!this.hasDensity() && !this.resolvedOptions.semanticZoom)
+      return this.focusNode(reference.nodeId);
+    let node = this.findSceneNode(reference.nodeId);
+    if (!node) return;
+    if (this.hasDensity() && fieldRowCenter(node.node, reference.fieldId) === null) {
+      this.focusedField = reference;
+      this.renderCurrent(false, reference.nodeId);
+      node = this.findSceneNode(reference.nodeId)!;
+    }
+    const row = fieldRowCenter(node.node, reference.fieldId);
+    if (
+      this.resolvedOptions.semanticZoom &&
+      row !== null &&
+      (this.viewport?.getTransform().scale ?? 1) < 1
+    )
+      this.viewport?.fitBounds(
+        { x: node.x, y: node.y + row - 14, width: node.width, height: 28 },
+        { minScale: 1, maxScale: 1, padding: 0 },
+      );
+    else this.viewport?.focus({ x: node.x + node.width / 2, y: node.y + (row ?? node.height / 2) });
   }
   zoomBy(factor: number): void {
     const size = this.size();
@@ -253,6 +374,13 @@ export class LineageViewerElement extends ElementBase {
     this.viewport?.destroy();
     this.viewport = null;
     this.root.replaceChildren();
+    this.input = null;
+    this.scopedGraph = null;
+    this.scope = null;
+    this.overview = null;
+    this.fullViewport = null;
+    this.densities.clear();
+    this.sceneNodes.clear();
     this.graph = null;
     this.viewGraph = null;
     this.scene = null;
@@ -271,9 +399,14 @@ export class LineageViewerElement extends ElementBase {
     const container = document.createElement("div");
     container.className = "root";
     this.root.append(style, container);
-    this.renderer = new SvgRenderer(this.root);
+    this.renderer = new SvgRenderer(this.root, (status: FlowStatus) =>
+      this.dispatchEvent(
+        new CustomEvent("lineage-flow-status", { detail: status, bubbles: true, composed: true }),
+      ),
+    );
     this.viewport = new ViewportController((transform) => {
       this.renderer?.setViewportTransform(transform);
+      this.updateDetail(transform.scale);
       this.dispatchEvent(
         new CustomEvent<ViewportTransform>("lineage-viewport-change", {
           detail: { ...transform },
@@ -306,6 +439,11 @@ export class LineageViewerElement extends ElementBase {
       showSelfLoops: this.resolvedOptions.showSelfLoops,
     });
     this.graph = result.graph;
+    this.scopedGraph =
+      this.scope && this.graph?.nodeById.has(this.scope.nodeId)
+        ? boundedLineage(this.graph, this.scope)
+        : null;
+    if (!this.scopedGraph) this.scope = null;
     this.diagnostics = result.diagnostics;
     this.state =
       result.graph === null ? "invalid" : result.graph.nodes.length === 0 ? "empty" : "rendered";
@@ -323,25 +461,99 @@ export class LineageViewerElement extends ElementBase {
     if (this.selectedId !== null || this.selectedFieldRef !== null)
       this.updateSelection(null, "data");
   }
-  private renderCurrent(newScene: boolean): void {
+  private renderCurrent(
+    newScene: boolean,
+    anchorId = this.selectedFieldRef?.nodeId ?? this.selectedId,
+  ): void {
     if (!this.initialized || this.renderer === null) return;
     this.renderer.stopFlowAnimation();
     this.root.querySelector(".state")?.remove();
-    this.scene = null;
-    this.viewGraph = null;
+    const oldAnchor = anchorId ? this.sceneNodes.get(anchorId) : null;
     if (this.state === "rendered" && this.graph !== null) {
-      this.viewGraph = createLineageViewGraph(this.graph, this.resolvedOptions.viewMode);
-      this.scene = createLayeredRenderScene(this.viewGraph, this.resolvedOptions);
+      this.viewGraph = createLineageViewGraph(
+        this.scopedGraph ?? this.graph,
+        this.resolvedOptions.viewMode,
+      );
+      const interaction = calculateInteractionState(
+        this.viewGraph,
+        this.selectedId,
+        this.resolvedOptions.highlightMode,
+        this.selectedFieldRef,
+      );
+      const display = this.hasDensity()
+        ? projectFields(
+            this.viewGraph,
+            this.resolvedOptions.fieldDensity,
+            this.densities,
+            interaction,
+            this.focusedField,
+          )
+        : undefined;
+      if (
+        !newScene &&
+        this.scene &&
+        this.scene.nodes.every((item) => {
+          const projected = display?.get(item.id);
+          if (item.totalFields !== projected?.total) return false;
+          if (!projected) return true;
+          const rows = projected.node.fields ?? [];
+          return (
+            rows.length === item.node.fields?.length &&
+            rows.every((field, i) => field === item.node.fields?.[i])
+          );
+        })
+      ) {
+        this.renderer.setInteractionState(interaction);
+        return;
+      }
+      this.sceneNodes.clear();
+      this.scene = createLayeredRenderScene(this.viewGraph, this.resolvedOptions, display);
+      this.overview = Object.freeze({
+        width: this.scene.width,
+        height: this.scene.height,
+        nodes: Object.freeze(
+          this.scene.nodes.map((n) => {
+            this.sceneNodes.set(n.id, n);
+            return Object.freeze({
+              id: n.id,
+              x: n.x,
+              y: n.y,
+              width: n.width,
+              height: n.height,
+              shownFields: n.node.fields?.length ?? 0,
+              totalFields: this.graph?.nodeById.get(n.id)?.fields?.length ?? 0,
+            });
+          }),
+        ),
+      });
       this.renderer.render(this.scene, this.resolvedOptions);
       const size = this.size();
       this.renderer.setViewportSize(size.width, size.height);
       if (newScene)
         this.viewport?.setScene(bounds(this.scene), size, this.resolvedOptions.fitOnLoad);
-      this.applyInteractionState();
+      else {
+        this.viewport?.updateBounds(bounds(this.scene));
+        const anchor = anchorId ? this.sceneNodes.get(anchorId) : null;
+        if (oldAnchor && anchor && (oldAnchor.x !== anchor.x || oldAnchor.y !== anchor.y)) {
+          const scale = this.viewport?.getTransform().scale ?? 1;
+          this.viewport?.pan((oldAnchor.x - anchor.x) * scale, (oldAnchor.y - anchor.y) * scale);
+        }
+      }
+      this.renderer.setInteractionState(interaction);
+      this.dispatchEvent(
+        new CustomEvent("lineage-scene-change", { detail: null, bubbles: true, composed: true }),
+      );
       this.applySearchState();
       return;
     }
+    this.viewGraph = null;
+    this.scene = null;
+    this.overview = null;
+    this.sceneNodes.clear();
     this.renderer.clear();
+    this.dispatchEvent(
+      new CustomEvent("lineage-scene-change", { detail: null, bubbles: true, composed: true }),
+    );
     this.viewport?.setScene(null, this.size(), false);
     const container = document.createElement("div");
     container.className = "state";
@@ -420,7 +632,9 @@ export class LineageViewerElement extends ElementBase {
     const previousSelectedField = this.selectedFieldRef;
     this.selectedId = next;
     this.selectedFieldRef = null;
-    this.applyInteractionState();
+    this.focusedField = null;
+    if (source !== "data" && this.hasDensity()) this.renderCurrent(false);
+    else this.applyInteractionState();
     this.replayFlowAnimation();
     const node = next === null ? null : (this.graph?.nodeById.get(next) ?? null);
     this.emitSelectionChange(
@@ -447,7 +661,9 @@ export class LineageViewerElement extends ElementBase {
     const previousSelectedField = this.selectedFieldRef;
     this.selectedId = null;
     this.selectedFieldRef = next;
-    this.applyInteractionState();
+    this.focusedField = null;
+    if (source !== "data" && this.hasDensity()) this.renderCurrent(false);
+    else this.applyInteractionState();
     this.replayFlowAnimation();
     const match = next === null ? null : this.findField(next);
     this.emitSelectionChange(
@@ -487,12 +703,12 @@ export class LineageViewerElement extends ElementBase {
     field: NonNullable<NormalizedLineageGraph["nodes"][number]["fields"]>[number];
   } | null {
     const node = this.graph?.nodeById.get(reference.nodeId);
-    const field = node?.fields?.find((candidate) => candidate.id === reference.fieldId);
+    const field = node?.fields?.[fieldIndex(node, reference.fieldId)];
     return node && field ? { node, field } : null;
   }
   private findSceneNode(value: string): RenderScene["nodes"][number] | undefined {
     const id = value.trim();
-    return id ? this.scene?.nodes.find((node) => node.id === id) : undefined;
+    return this.sceneNodes.get(id);
   }
   private readonly onWheel = (event: WheelEvent): void => {
     if (this.state !== "rendered") return;
@@ -561,6 +777,11 @@ export class LineageViewerElement extends ElementBase {
     const target =
       event.target instanceof Element ? event.target.closest<SVGGElement>(".node") : null;
     const id = target?.dataset["nodeId"];
+    if (id && event.target instanceof Element && event.target.closest(".density-toggle")) {
+      const n = this.sceneNodes.get(id);
+      this.setNodeFieldDensity(id, n?.node.fields?.length === n?.totalFields ? "collapsed" : "all");
+      return;
+    }
     const fieldId = fieldTarget?.dataset["fieldId"];
     if (id && fieldId && this.graph) {
       const match = this.findField({ nodeId: id, fieldId });
@@ -645,6 +866,7 @@ export class LineageViewerElement extends ElementBase {
       : { x: 0, y: 0 };
   }
   private size(): ViewportSize {
+    if (this.observedSize) return this.observedSize;
     const rect = this.renderer?.svg.getBoundingClientRect();
     return { width: rect?.width ?? 0, height: rect?.height ?? 0 };
   }
@@ -660,6 +882,7 @@ export class LineageViewerElement extends ElementBase {
       const entry = entries[0];
       if (!entry || this.state === "destroyed") return;
       const { width, height } = entry.contentRect;
+      this.observedSize = { width, height };
       this.renderer?.setViewportSize(width, height);
       this.viewport?.resize({ width, height }, this.resolvedOptions.fitOnLoad);
       this.hasObservedViewport = width > 0 && height > 0;
@@ -670,6 +893,7 @@ export class LineageViewerElement extends ElementBase {
   private stopObserving(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    this.observedSize = null;
   }
   private dispatchReadyIfPossible(): void {
     if (

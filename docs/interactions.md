@@ -42,3 +42,11 @@ The workbench uses `search(query, { dataType })` for table/field labels and IDs 
 A node summary counts distinct other assets reachable upstream or downstream over all normalized, loaded relationships. A field summary follows explicit field mappings using the pair (asset ID, field ID) as identity. Each direction is traversed independently. Direct means shortest distance one, indirect means distance two or more. A cycle never counts the starting asset/field, and parallel edges and converging paths do not multiply destinations. The status strip counts actual normalized relationships, including parallel mappings with distinct identities. Projection changes the drawing; the scope label refers to the loaded graph.
 
 Click a wire to inspect its event payload. In table projection a derived relationship has asset endpoints. Open a field mapping in column or mixed view to inspect its expression. Endpoint links select and focus the corresponding asset or field. Metadata and recent events open on demand.
+
+## Workbench on a large graph
+
+Search the loaded graph and choose an asset or field. Switch the field density next to the view selector. The global setting clears per-table overrides. The card footer and inspector let you expand or collapse one table. Choosing a hidden field reveals its row. Broad searches page their results in groups of 40. The keyboard can move through the complete match list.
+
+Choose a local upstream, downstream or both-direction scope. **Display settings → Depth** controls the hop limit. The status line names the root, direction, depth, visible assets and loaded assets. Inspector path summaries continue to describe the loaded graph. Full loaded graph restores the prior viewport and original selection. Searching outside the scope returns to the loaded graph.
+
+MiniMap outlines the scene and viewport, including empty space outside the nodes. Click to center or drag the frame to pan. It opens on desktop for large graphs and wide tables. The summary toggles it on smaller screens. **Replay trace** plays the current scope. **Stop trace** releases carriers and keeps the static selection. A status message reports completion, interruption or the reason for static fallback.

@@ -1,3 +1,4 @@
+import { largeWarehouse, revenueWarehouse } from "./warehouse-fixtures.js";
 import type {
   LineageEdge,
   LineageGraphData,
@@ -108,28 +109,6 @@ const warehouseEdges = [
   edge("dwd_order", "dws_finance"),
   edge("dwd_customer", "dwm_order_funnel"),
 ];
-
-function largeGraph(): LineageGraphData {
-  const nodes = Array.from({ length: 120 }, (_, index) =>
-    node(
-      `model_${String(index + 1).padStart(3, "0")}`,
-      `L${Math.floor(index / 20) + 1}`,
-      "Deterministic showcase model",
-    ),
-  );
-  const first = nodes[0];
-  if (!first) throw new Error("Large graph requires an initial node.");
-  const edges = nodes.slice(20).map((target, index) => {
-    const source = nodes[(index % 20) + Math.floor(index / 20) * 20] ?? first;
-    return edge(source.id, target.id);
-  });
-  for (let index = 20; index < 120; index += 3) {
-    const source = nodes[index - 20];
-    const target = nodes[index];
-    if (source && target) edges.push(edge(source.id, target.id));
-  }
-  return { schemaVersion: "1.0", nodes, edges };
-}
 
 function columnBasicGraph(): LineageGraphData {
   return {
@@ -677,11 +656,35 @@ export const demos: readonly LineageDemoDefinition[] = [
   {
     id: "large-graph",
     title: "Large deterministic graph",
-    summary: "120 nodes and stable generated edges for browsing at showcase scale.",
-    description: "This is a deterministic showcase scale, not a performance-limit claim.",
+    summary:
+      "Navigate 240 warehouse assets across ten layers and trace a revenue field from a 200-column source.",
+    description:
+      "Search net_revenue_30d, limit the trace to two downstream hops, then use the MiniMap to return to the surrounding models.",
     category: "topology",
-    tags: ["120 nodes", "fit", "pan"],
-    graph: largeGraph(),
+    tags: ["240 nodes", "MiniMap", "local lineage"],
+    graph: largeWarehouse(),
+    viewerOptions: {
+      fieldDensity: "collapsed",
+      semanticZoom: true,
+      highlightMode: "downstream",
+      flowAnimation: "selection",
+    },
+  },
+  {
+    id: "wide-revenue",
+    title: "Revenue across channels",
+    category: "fields",
+    summary: "Follow rolling revenue through five 200-column tables and three reporting views.",
+    description:
+      "Explore a synthetic commerce warehouse with field mappings for refunds, revenue and units sold.",
+    tags: ["200 columns", "field density", "aggregation"],
+    graph: revenueWarehouse(),
+    viewerOptions: {
+      fieldDensity: "related",
+      semanticZoom: true,
+      highlightMode: "downstream",
+      flowAnimation: "selection",
+    },
   },
 ];
 
@@ -758,11 +761,17 @@ const chineseDemoText: Record<
     description: "弱连通块被独立打包，互不重叠。",
     tags: ["连通分量", "打包"],
   },
+  "wide-revenue": {
+    title: "跨渠道营收宽表",
+    summary: "从五张 200 字段宽表追溯到三张报表视图。",
+    description: "查看合成零售数仓中的滚动营收、退款与销量汇总，展开其余字段。",
+    tags: ["200 个字段", "字段密度", "聚合"],
+  },
   "large-graph": {
     title: "大型确定性图",
-    summary: "120 个节点及稳定生成的边，适合浏览展示规模。",
-    description: "这是确定性的展示规模，不代表性能上限。",
-    tags: ["120 个节点", "适应画布", "拖拽"],
+    summary: "浏览十层数仓中的 240 个资产，追溯 200 字段来源表中的营收指标。",
+    description: "搜索 net_revenue_30d，查看两层下游映射，用小地图定位其他模型。",
+    tags: ["240 个节点", "小地图", "局部血缘"],
   },
 };
 const chineseNames: Record<string, [string, string]> = {

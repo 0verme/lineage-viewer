@@ -16,6 +16,7 @@ export interface LineageNode {
 }
 
 export interface LineageField {
+  metadata?: Record<string, unknown>;
   id: string;
   label?: string;
   dataType?: string;

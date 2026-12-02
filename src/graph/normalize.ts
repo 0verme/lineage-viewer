@@ -1,3 +1,4 @@
+import { fieldIndex } from "./field-index.js";
 import { buildAdjacencyIndexes } from "./adjacency.js";
 import { detectCycleGroups } from "./cycle-detection.js";
 import type {
@@ -209,6 +210,7 @@ function normalizeField(
   }
   return {
     id,
+    ...(isPlainRecord(candidate["metadata"]) ? { metadata: candidate["metadata"] } : {}),
     ...(candidate["label"] === undefined ? {} : { label: candidate["label"] }),
     ...(candidate["dataType"] === undefined ? {} : { dataType: candidate["dataType"] }),
     ...(candidate["description"] === undefined ? {} : { description: candidate["description"] }),
@@ -348,7 +350,7 @@ function isOptionalString(value: unknown): value is string | undefined {
 }
 
 function hasField(node: NormalizedLineageNode | undefined, fieldId: string): boolean {
-  return node?.fields?.some((field) => field.id === fieldId) ?? false;
+  return fieldIndex(node, fieldId) >= 0;
 }
 
 function copyOptionalString(

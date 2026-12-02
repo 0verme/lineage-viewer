@@ -63,6 +63,8 @@ export function traverseFieldLineage(
     }
   }
   const result = { fieldKeys, edgeKeys };
+  if (traversalIndex.results.size >= 32)
+    traversalIndex.results.delete(traversalIndex.results.keys().next().value!);
   traversalIndex.results.set(cacheKey, result);
   return result;
 }

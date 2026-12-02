@@ -12,6 +12,8 @@ export type {
 } from "./events.js";
 export { defaultLineageViewerOptions, resolveOptions } from "./options.js";
 export type {
+  FieldDensity,
+  SemanticZoomThresholds,
   FlowAnimationMode,
   FlowAnimationStyle,
   LineageViewerOptions,
@@ -25,3 +27,5 @@ export type {
   LineageSearchResult,
   LineageTableSearchResult,
 } from "./search.js";
+
+export type { LineageScope, SceneOverview, FlowStatus } from "./scene.js";

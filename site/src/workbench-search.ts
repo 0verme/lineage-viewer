@@ -25,6 +25,8 @@ export function assetSearch(viewer: LineageViewerElement, jump: (endpoint: Endpo
   root.append(input, filter, results);
   let matches: readonly LineageSearchResult[] = [];
   let active = -1;
+  let start = 0;
+  const pageSize = 40;
   let nodes = new Map<string, LineageGraphData["nodes"][number]>();
   function close() {
     results.hidden = true;
@@ -53,7 +55,13 @@ export function assetSearch(viewer: LineageViewerElement, jump: (endpoint: Endpo
     if (!input.value.trim() && !filter.value) return;
     results.hidden = false;
     input.setAttribute("aria-expanded", "true");
-    matches.forEach((match, i) => {
+    start = 0;
+    drawPage();
+  }
+  function drawPage() {
+    results.replaceChildren();
+    matches.slice(start, start + pageSize).forEach((match, offset) => {
+      const i = start + offset;
       const node = nodes.get(match.nodeId);
       const field =
         match.kind === "field" ? node?.fields?.find((f) => f.id === match.fieldId) : undefined;
@@ -74,6 +82,27 @@ export function assetSearch(viewer: LineageViewerElement, jump: (endpoint: Endpo
       item.onclick = () => choose(i);
       results.append(item);
     });
+    if (matches.length > pageSize) {
+      const more = element(
+        "button",
+        t("moreResults") +
+          " · " +
+          (start + 1) +
+          "–" +
+          Math.min(start + pageSize, matches.length) +
+          " / " +
+          matches.length,
+      );
+      more.type = "button";
+      more.onmousedown = (e) => e.preventDefault();
+      more.onclick = () => {
+        start = start + pageSize < matches.length ? start + pageSize : 0;
+        active = -1;
+        input.removeAttribute("aria-activedescendant");
+        drawPage();
+      };
+      results.append(more);
+    }
     if (!matches.length) results.append(element("p", t("noMatches")));
   }
   input.oninput = update;
@@ -94,21 +123,25 @@ export function assetSearch(viewer: LineageViewerElement, jump: (endpoint: Endpo
     if (e.target !== input) return;
     if (e.key === "Enter" && !results.hidden) {
       e.preventDefault();
-      choose(Math.max(0, active));
+      choose(active < 0 ? start : active);
       return;
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     if (results.hidden) update();
     if (!matches.length) return;
     e.preventDefault();
-    results.children[active]?.setAttribute("aria-selected", "false");
+    results.children[active - start]?.setAttribute("aria-selected", "false");
     active =
       e.key === "ArrowDown"
-        ? (active + 1) % matches.length
+        ? (active < 0 ? start : active + 1) % matches.length
         : active <= 0
           ? matches.length - 1
           : active - 1;
-    const option = results.children[active]!;
+    if (active < start || active >= start + pageSize) {
+      start = Math.floor(active / pageSize) * pageSize;
+      drawPage();
+    }
+    const option = results.children[active - start]!;
     option.setAttribute("aria-selected", "true");
     input.setAttribute("aria-activedescendant", option.id);
     option.scrollIntoView({ block: "nearest" });

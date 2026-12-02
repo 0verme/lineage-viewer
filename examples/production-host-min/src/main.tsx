@@ -30,6 +30,7 @@ function App() {
     viewMode: "mixed",
     highlightMode: "downstream",
     fitOnLoad: false,
+    fieldDensity: "related",
   });
   const graph = useMemo(() => fetchSubgraph("raw_orders", depth), [depth]);
   const data = useMemo(() => {
@@ -65,7 +66,7 @@ function App() {
       setDetail({ kind: "asset", node });
     }
   }
-  function control<K extends "direction" | "viewMode" | "highlightMode">(
+  function control<K extends "direction" | "viewMode" | "highlightMode" | "fieldDensity">(
     key: K,
     label: string,
     values: readonly (readonly [NonNullable<LineageViewerOptions[K]>, string])[],
@@ -135,6 +136,11 @@ function App() {
             }}
           />
         </label>
+        {control("fieldDensity", tr("Field density", "字段展示"), [
+          ["all", tr("All fields", "全部字段")],
+          ["related", tr("Related fields", "相关字段")],
+          ["collapsed", tr("Collapsed fields", "折叠字段")],
+        ])}
         {control(
           "direction",
           tr("Direction", "方向"),

@@ -42,7 +42,8 @@ export class NodeRenderer {
       .join("\n");
     group.setAttribute("role", "group");
     group.setAttribute("aria-label", fullTitle);
-    const headerHeight = node.fields?.length ? nodeHeaderHeight(node) : height;
+    const headerHeight =
+      node.fields?.length || item.totalFields !== undefined ? nodeHeaderHeight(node) : height;
     const header = textBox(0, width, headerHeight);
     const copy = document.createElement("div");
     copy.className = context ? "node-heading" : "node-heading inline-icon";
@@ -68,6 +69,33 @@ export class NodeRenderer {
       }
     }
     this.fieldRenderer.render(group, item);
+    if (item.totalFields !== undefined) {
+      const shown = node.fields?.length ?? 0;
+      const box = textBox(height - 28, width, 28);
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "density-toggle";
+      const zh = group.ownerDocument.documentElement.lang.startsWith("zh");
+      const hidden = item.totalFields - shown;
+      toggle.textContent = zh
+        ? `${shown}/${item.totalFields} 个字段 · 隐藏 ${hidden}`
+        : `${shown}/${item.totalFields} fields · ${hidden} hidden`;
+      toggle.title = zh
+        ? "展开或折叠字段，共用端口连接隐藏字段"
+        : "Expand or collapse fields. Shared ports connect hidden fields.";
+      box.append(toggle);
+      group.append(box);
+      if (hidden)
+        for (const x of [0, width]) {
+          const port = createSvgElement("rect");
+          port.setAttribute("class", "aggregate-port");
+          port.setAttribute("x", String(x - 3));
+          port.setAttribute("y", String(height - 17));
+          port.setAttribute("width", "6");
+          port.setAttribute("height", "6");
+          group.append(port);
+        }
+    }
     return group;
   }
 }

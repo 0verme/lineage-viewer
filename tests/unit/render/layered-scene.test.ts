@@ -109,6 +109,21 @@ describe("createLayeredRenderScene", () => {
     expect(result.edges[0]?.labelX).toBeGreaterThan(positions(result).get("a")!.x);
   });
 
+  it.each(["LR", "RL", "TB", "BT"] as const)(
+    "allocates deterministic parallel ports in %s",
+    (direction) => {
+      const nodes = ["a", "b"].map((id) => ({ id, label: id, fields: [{ id: "col" }] }));
+      for (const endpoints of [{}, { sourceField: "col", targetField: "col" }]) {
+        for (const target of ["a", "b"]) {
+          const edges = ["b-id", "a-id"].map((id) => ({ id, source: "a", target, ...endpoints }));
+          const routed = scene({ nodes, edges }, direction).edges;
+          expect(new Set(routed.map((edge) => edge.path)).size).toBe(2);
+          expect(scene({ nodes, edges: edges.reverse() }, direction).edges).toEqual(routed);
+        }
+      }
+    },
+  );
+
   it("reuses cached layout and routed paths for identical graph options", () => {
     const graph = normalizeLineageGraphData(chain).graph!;
     const options = { ...defaultLineageViewerOptions };

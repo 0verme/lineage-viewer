@@ -41,7 +41,7 @@ describe("graph normalization", () => {
     expect(normalizeLineageGraphData(data, { validationMode: "strict" }).graph).toBeNull();
   });
 
-  it("deduplicates semantic edges regardless of id and metadata", () => {
+  it("preserves parallel IDs and deduplicates repeated IDs and anonymous semantic edges", () => {
     const result = normalizeLineageGraphData({
       nodes: [
         { id: "a", label: "A" },
@@ -50,9 +50,14 @@ describe("graph normalization", () => {
       edges: [
         { id: "one", source: "a", target: "b", metadata: { source: 1 } },
         { id: "two", source: "a", target: "b", type: "lineage", metadata: { source: 2 } },
+        { id: " one ", source: "b", target: "a" },
+        { source: "a", target: "b" },
+        { source: "a", target: "b", metadata: { other: true } },
       ],
     });
-    expect(result.graph?.edges).toHaveLength(1);
+    expect(result.graph?.edges.map((edge) => edge.id)).toEqual([undefined, "one", "two"]);
+    expect(new Set(result.graph?.edges.map((edge) => edge.key)).size).toBe(3);
+    expect(result.diagnostics).toHaveLength(2);
     expect(result.diagnostics).toContainEqual(
       expect.objectContaining({ code: "DUPLICATE_EDGE", level: "warning" }),
     );
@@ -136,7 +141,7 @@ describe("graph normalization", () => {
           targetField: "second",
         },
         {
-          id: "duplicate",
+          id: "first",
           source: "a",
           target: "b",
           sourceField: "first",
@@ -152,7 +157,7 @@ describe("graph normalization", () => {
       ["second", "second"],
     ]);
     expect(result.diagnostics).toContainEqual(
-      expect.objectContaining({ code: "DUPLICATE_EDGE", edgeId: "duplicate" }),
+      expect.objectContaining({ code: "DUPLICATE_EDGE", edgeId: "first" }),
     );
   });
 

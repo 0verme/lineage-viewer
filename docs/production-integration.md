@@ -13,6 +13,10 @@ npm install lineage-viewer@1.3.1 @lineage-viewer/domain-adapter@1.3.1 @lineage-v
 
 The example's independent SVG download obtains the component via `canvas.current?.getElement()`. A server-truncated response can produce a complete picture of that response only. [Export scopes and code](./export.md)
 
+### Candidate integration
+
+The published install above uses 1.3.1. To evaluate the unreleased 1.3.2 source, install its three tarballs together using the steps below. Give each fact a stable, graph-wide unique edge ID. Route pointer events to your inspector using `detail.edge.id`. When opening evidence from a list or the keyboard, call `viewer.inspectEdgeById(id)` and optionally `viewer.focusEdgeById(id)`. Both also work through a React canvas ref. [Relationship inspection](./public-api.md#relationship-inspection)
+
 ## Source development and offline builds
 
 Vanilla and Vue hosts can install just the published core. To test a specific revision, check out its tag or commit and build all three packages from the same checkout using Node.js 22.13 or later:

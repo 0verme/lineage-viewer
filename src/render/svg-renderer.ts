@@ -42,6 +42,8 @@ export class SvgRenderer {
   private readonly nodeElements = new Map<string, NodeElement>();
   private fieldElements = new Map<string, SVGGElement>();
   private touchLabel: HTMLElement | null = null;
+  private hitContext: CanvasRenderingContext2D | null = null;
+  private hoveredPath: SVGPathElement | undefined;
   private inspectedEdge: EdgeElements | null = null;
   private interactionState: InteractionState | null = null;
   private searchState: SearchState | null = null;
@@ -79,7 +81,7 @@ export class SvgRenderer {
     this.motionLayer.setAttribute("class", "motion-layer");
     this.nodesGroup = createSvgElement("g");
     this.nodesGroup.setAttribute("class", "nodes");
-    this.hitAreasGroup.addEventListener("pointerover", this.onHitAreaHover);
+    this.hitAreasGroup.addEventListener("pointermove", this.onHitAreaHover);
     this.hitAreasGroup.addEventListener("pointerout", this.onHitAreaHover);
     this.sceneGroup.append(
       this.hitAreasGroup,
@@ -94,11 +96,53 @@ export class SvgRenderer {
     host.append(this.svg);
   }
   private readonly onHitAreaHover = (event: PointerEvent): void => {
-    if (!(event.target instanceof SVGPathElement)) return;
-    const key = event.target.dataset["edgeKey"];
-    if (key !== undefined)
-      setFlag(this.edgeElements.get(key)?.path, "hovered", event.type === "pointerover");
+    const key = event.type === "pointerout" ? undefined : this.hitEdgeKey(event);
+    const path = key === undefined ? undefined : this.edgeElements.get(key)?.path;
+    if (path === this.hoveredPath) return;
+    setFlag(this.hoveredPath, "hovered", false);
+    setFlag(path, "hovered", true);
+    this.hoveredPath = path;
   };
+  hitEdgeKey(event: MouseEvent): string | undefined {
+    const target = event.target;
+    if (!(target instanceof SVGPathElement)) return undefined;
+    const key = target.dataset["edgeKey"];
+    if (key === undefined || !target.classList.contains("edge-hit-area")) return key;
+    const root = this.svg.getRootNode() as ShadowRoot;
+    const halos = root
+      .elementsFromPoint(event.clientX, event.clientY)
+      .filter(
+        (element): element is SVGPathElement =>
+          element.parentElement === target.parentElement && element instanceof SVGPathElement,
+      );
+    if (halos.length < 2 || !halos.includes(target)) return key;
+    const matrix = target.getScreenCTM();
+    this.hitContext ??= document.createElement("canvas").getContext("2d");
+    if (!matrix || !this.hitContext) return key;
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    // Ask the native stroker for the narrowest stroke covering the pointer. This also
+    // handles loops and steep curves. Only overlapping transparent targets need a tie-break.
+    let nearest = key;
+    let best = parseFloat(getComputedStyle(target).strokeWidth);
+    for (const halo of halos) {
+      const path = new Path2D(halo.getAttribute("d")!);
+      this.hitContext.lineWidth = best;
+      if (!this.hitContext.isPointInStroke(path, point.x, point.y)) continue;
+      let low = 0,
+        high = best;
+      for (let step = 0; step < 10; step++) {
+        this.hitContext.lineWidth = (low + high) / 2;
+        if (this.hitContext.isPointInStroke(path, point.x, point.y))
+          high = this.hitContext.lineWidth;
+        else low = this.hitContext.lineWidth;
+      }
+      if (high < best) {
+        best = high;
+        nearest = halo.dataset["edgeKey"]!;
+      }
+    }
+    return nearest;
+  }
   render(scene: RenderScene, options: ResolvedLineageViewerOptions): void {
     if (this.destroyed) return;
     this.hideTouchLabel();

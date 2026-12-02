@@ -82,6 +82,8 @@ Both styles fall back to static highlights for traces over 48 edges, unavailable
 | `fitView()` / `resetView()`    | Fits the scene or restores its baseline.                                                                         |
 | `fitBounds(bounds, options?)`  | Fits an arbitrary scene rectangle.                                                                               |
 | `fitNodes(nodeIds, options?)`  | Fits existing nodes.                                                                                             |
+| `inspectEdgeById(id)`          | Marks a visible edge and label, or clears the mark (1.3.2 candidate).                                            |
+| `focusEdgeById(id: string)`    | Centers a visible edge at the current zoom (1.3.2 candidate).                                                    |
 | `focusNode(nodeId)`            | Centers an existing node.                                                                                        |
 | `focusField(nodeId, fieldId)`  | Reveals and centers the field row in column and mixed views. In table view, centers its owner.                   |
 | `getViewportTransform()`       | Returns a snapshot of the applied scale and translations, or `null` before initialization and after destruction. |
@@ -95,6 +97,22 @@ Both styles fall back to static highlights for traces over 48 edges, unavailable
 | `searchFields(keyword)`        | Finds fields by field/table/type and focuses the first result.                                                   |
 | `clearSearch()`                | Clears search highlighting and results.                                                                          |
 | `destroy()`                    | Idempotently disables the instance and releases resources.                                                       |
+
+### Relationship inspection
+
+The 1.3.2 candidate exposes these methods on `LineageViewerElement` and `LineageViewerCanvasHandle`. Use the supplied `edge.id` for round trips between a host inspector and the graph. `lineage-edge-click` supplies that ID in `detail.edge.id`. Treat `detail.edgeKey` as opaque.
+
+```ts
+viewer.inspectEdgeById(relationId);
+viewer.focusEdgeById(relationId); // Optional camera navigation
+viewer.inspectEdgeById(null);
+```
+
+Inspection marks one visible stroke and its label and preserves the current camera and node/field selection. Repeating a call is idempotent. A missing ID, an edge hidden by the current view or scope, or `null` clears the mark. Focus centers the routed midpoint and preserves scale. A missing or hidden ID leaves the camera in place. Both methods return `void` and emit no edge-click event.
+
+In this candidate, `fitView` and `fitNodes` can fit below 0.1×. Each axis caps fit padding at a quarter of the canvas dimension. An explicit positive `minScale` can favor readability over full visibility. Subsequent wheel and programmatic zoom start at the applied scale.
+
+### Search
 
 Search is case-insensitive. Name matching is substring-based; `dataType` filtering is an exact case-insensitive match. Empty criteria clear search.
 

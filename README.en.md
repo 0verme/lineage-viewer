@@ -73,7 +73,9 @@ import "lineage-viewer/define";
 
 ## Project status
 
-The current source version is `1.3.1`; public schemas, exported types, component properties, methods, and events follow Semantic Versioning; breaking changes are reserved for a new major version.
+The current npm release is `1.3.1`. The unreleased `1.3.2` source adds inspection and focus by relation ID, independent parallel paths and full-scene fit on small canvases. [Public API](docs/public-api.md#relationship-inspection)
+
+Public schemas, exported types, component properties, methods, and events follow Semantic Versioning; breaking changes are reserved for a new major version.
 
 ## Live demo
 

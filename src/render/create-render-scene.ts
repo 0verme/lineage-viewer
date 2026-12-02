@@ -40,6 +40,7 @@ export function createLayeredRenderScene(
     ...(display?.has(position.id) ? { totalFields: display.get(position.id)!.total } : {}),
   }));
   const byId = new Map(nodes.map((node) => [node.id, node]));
+  const fractions = parallelPortFractions(graph, byId);
   const edges: RenderEdge[] = graph.edges.flatMap((edge) => {
     const source = byId.get(edge.source);
     const target = byId.get(edge.target);
@@ -49,7 +50,7 @@ export function createLayeredRenderScene(
           {
             key: edge.key,
             edge,
-            ...routeEdge(source, target, edge, options.direction),
+            ...routeEdge(source, target, edge, options.direction, fractions.get(edge.key) ?? 0),
           },
         ];
   });
@@ -60,6 +61,40 @@ export function createLayeredRenderScene(
   graphCache.set(cacheKey, scene);
   sceneCache.set(graph, graphCache);
   return scene;
+}
+
+/** Distribute siblings across their shared face (or field row) in normalized edge order. */
+function parallelPortFractions(
+  graph: NormalizedLineageGraph,
+  nodes: ReadonlyMap<string, RenderNode>,
+) {
+  const groups = new Map<string, string[]>();
+  for (const edge of graph.edges) {
+    const ports =
+      edge.sourceField !== undefined && edge.targetField !== undefined
+        ? [
+            rowCenter(nodes.get(edge.source)!, edge.sourceField),
+            rowCenter(nodes.get(edge.target)!, edge.targetField),
+          ]
+        : [];
+    const pair = JSON.stringify([edge.source, edge.target, ...ports]);
+    const group = groups.get(pair);
+    if (group) group.push(edge.key);
+    else groups.set(pair, [edge.key]);
+  }
+  const fractions = new Map<string, number>();
+  for (const keys of groups.values()) {
+    if (keys.length > 1)
+      keys.forEach((key, i) => fractions.set(key, (i + 1) / (keys.length + 1) - 0.5));
+  }
+  return fractions;
+}
+
+function rowCenter(node: RenderNode, field: string) {
+  return (
+    fieldRowCenter(node.node, field) ??
+    (node.totalFields === undefined ? null : node.height - fieldRowHeight / 2)
+  );
 }
 
 function layoutCacheKey(options: ResolvedLineageViewerOptions): string {
@@ -88,6 +123,7 @@ function routeEdge(
   target: RenderNode,
   edge: NormalizedLineageGraph["edges"][number],
   direction: ResolvedLineageViewerOptions["direction"],
+  fraction: number,
 ): RoutedEdge {
   if (edge.sourceField !== undefined && edge.targetField !== undefined) {
     const columnRoute = routeColumnEdge(
@@ -97,11 +133,20 @@ function routeEdge(
       edge.targetField,
       direction,
       edge.key,
+      fraction * fieldRowHeight,
     );
     if (columnRoute !== null) return columnRoute;
   }
-  if (source.id === target.id) return selfLoop(source, direction);
   const vertical = direction === "TB" || direction === "BT";
+  if (fraction !== 0) {
+    const port = (node: RenderNode) =>
+      vertical
+        ? { ...node, x: node.x + node.width * fraction }
+        : { ...node, y: node.y + node.height * fraction };
+    source = port(source);
+    target = port(target);
+  }
+  if (source.id === target.id) return selfLoop(source, direction);
   const forward = direction === "LR" || direction === "TB";
   const sameRank = source.rank === target.rank;
   if (sameRank) return sameLayerCurve(source, target, vertical, edge.key);
@@ -124,22 +169,19 @@ function routeColumnEdge(
   targetField: string,
   direction: ResolvedLineageViewerOptions["direction"],
   key: string,
+  offset: number,
 ): RoutedEdge | null {
-  const sourceCenter =
-    fieldRowCenter(source.node, sourceField) ??
-    (source.totalFields === undefined ? null : source.height - fieldRowHeight / 2);
-  const targetCenter =
-    fieldRowCenter(target.node, targetField) ??
-    (target.totalFields === undefined ? null : target.height - fieldRowHeight / 2);
+  const sourceCenter = rowCenter(source, sourceField);
+  const targetCenter = rowCenter(target, targetField);
   if (sourceCenter === null || targetCenter === null) return null;
   const forward = direction === "LR" || direction === "TB";
   const start = {
     x: source.x + (forward ? source.width : 0),
-    y: source.y + sourceCenter,
+    y: source.y + sourceCenter + offset,
   };
   const end = {
     x: target.x + (forward ? 0 : target.width),
-    y: target.y + targetCenter,
+    y: target.y + targetCenter + offset,
   };
   if (source.id === target.id) return columnSelfLoop(source, start, end, forward, key);
   if (source.rank === target.rank)

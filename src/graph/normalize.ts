@@ -322,7 +322,10 @@ function normalizeEdge(
     target,
     type,
     label,
-    key: edgeKey(source, target, type, label, normalizedSourceField, normalizedTargetField),
+    key:
+      typeof edgeId === "string"
+        ? JSON.stringify([edgeId])
+        : edgeKey(source, target, type, label, normalizedSourceField, normalizedTargetField),
   };
   if (edgeId !== undefined) edge.id = edgeId;
   if (normalizedSourceField !== undefined && normalizedTargetField !== undefined) {

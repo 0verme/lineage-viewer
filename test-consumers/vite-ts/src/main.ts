@@ -7,6 +7,7 @@ if (!viewer) throw new Error("The lineage-viewer host is missing.");
 const typedViewer = viewer as LineageViewerElement;
 
 typedViewer.addEventListener("lineage-ready", (event) => {
+  typedViewer.inspectEdgeById(null);
   if (isReadyEvent(event)) document.title = `ready:${event.detail.nodeCount}`;
 });
 typedViewer.data = {

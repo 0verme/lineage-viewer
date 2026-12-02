@@ -34,7 +34,7 @@ describe("release helpers", () => {
       engines: { node: string };
       files: string[];
     };
-    expect(packageJson.version).toBe("1.3.1");
+    expect(packageJson.version).toBe("1.3.2");
     expect(packageJson.keywords).toEqual([
       "data-lineage",
       "column-lineage",
@@ -51,7 +51,7 @@ describe("release helpers", () => {
   });
 
   it("requires all public workspace packages to share a release version", () => {
-    expect(validateWorkspaceVersions(readWorkspacePackageVersions())).toBe("1.3.1");
+    expect(validateWorkspaceVersions(readWorkspacePackageVersions())).toBe("1.3.2");
     expect(() =>
       validateWorkspaceVersions({
         "lineage-viewer": "1.1.0",

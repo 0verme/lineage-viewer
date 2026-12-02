@@ -21,6 +21,26 @@ type Detail =
   | { kind: "relation"; relation: LineageEdgeClickEventDetail };
 function App() {
   const canvas = useRef<LineageViewerCanvasHandle>(null);
+  const [exportStatus, setExportStatus] = useState("");
+  async function downloadSvg() {
+    const viewer = canvas.current?.getElement();
+    if (!viewer) return;
+    try {
+      const blob = await viewer.exportSvg({ scope: "scene" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "sales-lineage.svg";
+      try {
+        link.click();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      setExportStatus(tr("Download started", "已开始下载"));
+    } catch {
+      setExportStatus(tr("Export failed", "导出失败"));
+    }
+  }
   const [depth, setDepth] = useState(1);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [query, setQuery] = useState("");
@@ -125,6 +145,8 @@ function App() {
         </span>
       </div>
       <div className="tools">
+        <button onClick={() => void downloadSvg()}>{tr("Export SVG", "导出 SVG")}</button>
+        <output>{exportStatus}</output>
         <label>
           {tr("Search", "搜索")}
           <input

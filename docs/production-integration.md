@@ -5,26 +5,19 @@ subgraph APIs, pagination or truncation, routing, toolbars, and detail panels.
 
 ## Public npm packages
 
-The release process publishes the three packages publicly to npm together with the same version.
-Verify that the target version is present in the official Registry before installing it:
-
-```text
-lineage-viewer@1.1.0
-@lineage-viewer/domain-adapter@1.1.0
-@lineage-viewer/react@1.1.0
-```
-
-For the aligned `1.1.0` release, install fixed compatible versions in each host:
+The public core version is `0.1.0-alpha.2`. The two scoped packages have no public version as of 2026-12-02. For a host using the export API, build and pack this checkout. Run these commands in the repository, then install the three resulting tarballs together in the consumer:
 
 ```sh
-npm install --save-exact lineage-viewer@1.1.0 \
-  @lineage-viewer/domain-adapter@1.1.0 \
-  @lineage-viewer/react@1.1.0
+npm ci
+npm run build
+npm pack --workspaces --include-workspace-root
 ```
 
-All three packages follow Semantic Versioning and always share the same release version. Hosts
-should upgrade and validate one minor release at a time; breaking schema or element API changes
-are reserved for a new major version.
+```sh
+npm install /path/to/lineage-viewer-1.1.0.tgz /path/to/lineage-viewer-domain-adapter-1.1.0.tgz /path/to/lineage-viewer-react-1.1.0.tgz
+```
+
+The workspace manifests still carry the source version 1.1.0. Use aligned versions for all three packages at formal release. The example's independent SVG download obtains the component via `canvas.current?.getElement()`. A server-truncated response can produce a complete picture of that response only. [Export scopes and code](./export.md)
 
 ## Enterprise registry mirror (optional)
 

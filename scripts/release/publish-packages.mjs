@@ -70,18 +70,24 @@ function runNpm(args) {
   return result.stdout;
 }
 
-function viewMetadata(name) {
-  const [command, commandArgs] = npmInvocation(["view", name, "--json", "--registry", registry]);
-  const result = spawnSync(command, commandArgs, {
-    cwd: root,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
+export async function viewMetadata(name) {
+  // npm view --json returns the latest manifest, whose versions field is only a list of strings.
+  // The registry packument also contains the immutable integrity of every historical version.
+  const response = await fetch(registry + "/" + encodeURIComponent(name), {
+    headers: { accept: "application/vnd.npm.install-v1+json" },
   });
-  if (result.status === 0) return JSON.parse(result.stdout);
-  if (/\bE404\b|404 Not Found/u.test(`${result.stdout}\n${result.stderr}`)) return null;
-  throw new Error(
-    result.stderr || result.stdout || `npm view ${name} failed with status ${result.status}.`,
-  );
+  if (response.status === 404) return null;
+  if (!response.ok)
+    throw new Error(`Registry preflight for ${name} failed (HTTP ${response.status}).`);
+  const metadata = await response.json();
+  if (
+    metadata.name !== name ||
+    !metadata.versions ||
+    typeof metadata.versions !== "object" ||
+    Array.isArray(metadata.versions)
+  )
+    throw new Error(`Invalid registry version metadata for ${name}.`);
+  return metadata;
 }
 
 function packPackage(pkg, destination) {
@@ -105,7 +111,9 @@ async function main() {
 
   try {
     const packages = publicPackages.map((pkg) => packPackage(pkg, destination));
-    const metadataEntries = packages.map((pkg) => [pkg.name, viewMetadata(pkg.name)]);
+    const metadataEntries = await Promise.all(
+      packages.map(async (pkg) => [pkg.name, await viewMetadata(pkg.name)]),
+    );
     const plan = createPublishPlan(packages, Object.fromEntries(metadataEntries), version);
     for (const item of plan) process.stdout.write(`${item.action}: ${item.name}@${item.version}\n`);
     if (dryRun) return;

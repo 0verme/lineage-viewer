@@ -1,3 +1,4 @@
+import { exportControls } from "./workbench-export.js";
 import type {
   LineageViewerElement,
   FlowStatus,
@@ -280,6 +281,7 @@ export function createWorkbench(viewer: LineageViewerElement) {
   );
   canvas.append(viewer, viewport, map);
   stage.append(canvas, side);
+  const imageExport = exportControls(viewer);
   toolbar.append(
     search.root,
     mode,
@@ -290,9 +292,10 @@ export function createWorkbench(viewer: LineageViewerElement) {
     stop,
     clear,
     settings,
+    imageExport.trigger,
     toggle,
   );
-  root.append(toolbar, stage, summary);
+  root.append(toolbar, stage, summary, imageExport.dialog);
   viewer.addEventListener("lineage-viewport-change", (ev) => {
     scale.value = Math.round((ev as CustomEvent<ViewportTransform>).detail.scale * 100) + "%";
   });

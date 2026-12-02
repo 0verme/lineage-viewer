@@ -526,3 +526,59 @@
   stroke: var(--line);
   vector-effect: non-scaling-stroke;
 }
+
+.wb-export {
+  width: min(350px, calc(100% - 24px));
+  max-height: 90dvh;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.wb-export::backdrop {
+  background: rgb(12 23 18 / 38%);
+}
+.wb-export header,
+.wb-export label:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.wb-export input,
+.wb-export select {
+  width: 62%;
+  min-width: 0;
+}
+.wb-export input {
+  padding: 6px;
+  color: var(--ink);
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.wb-export [role="status"]:empty {
+  display: none;
+}
+.wb-export output {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.wb-shell .wb-export > button {
+  background: var(--accent);
+  color: var(--paper);
+}
+.wb-shell .wb-export label {
+  color: var(--ink);
+  font-weight: 500;
+}
+.wb-export header svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
+}

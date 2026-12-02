@@ -33,3 +33,7 @@ There is no obstacle avoidance, node dragging, editable connection routing, or v
 Field indexes are weakly keyed by logical or projected node identity. Layout caching retains up to eight layouts per graph for ordinary projections. A changing field subset uses the current scene and compares visible rows before relayout. SVG elements retain their identity when only their position changes. MiniMap geometry is produced once per scene. Pan and zoom update the viewport transform.
 
 Flight has a 9,000 ms playback budget. A bounded queue estimates serial handoffs with up to three seats and reserves scheduling slack. Long routes can shorten a leg to 420 ms. A plan requiring faster legs, more than 48 edges, unavailable geometry, or reduced motion yields a static trace. The frame callback enforces the deadline if frames arrive late. The full static highlight survives every fallback. Classic particles keep their original timing.
+
+## Static export pass
+
+A temporary inert SVG in the same shadow root measures static copies of painted primitives and HTML line boxes. The output tree permits geometry, native text and local color-specific markers. XML serialization runs only on this new tree. Curves and edge labels contribute to scene bounds. PNG decodes the corresponding target-sized SVG. [Rendering limits](./export.md)

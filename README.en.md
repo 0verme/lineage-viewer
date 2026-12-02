@@ -62,10 +62,10 @@ datasets, schemas, and column lineage facets into the same Viewer schema.
 
 ## Quick start
 
-The source currently targets `1.1.0`. After confirming that this version is present in the official npm Registry, install it exactly:
+The public Registry currently serves `0.1.0-alpha.2`. Use the following command for the published API. Image export and the React wrapper are available in locally packed builds. [Image export guide](docs/export.md)
 
 ```sh
-npm install --save-exact lineage-viewer@1.1.0
+npm install --save-exact lineage-viewer@0.1.0-alpha.2
 ```
 
 ```html
@@ -108,7 +108,7 @@ Use lineage-viewer to visualize standardized nodes and edges for warehouses, ETL
 Install from npm:
 
 ```sh
-npm install --save-exact lineage-viewer@1.1.0
+npm install --save-exact lineage-viewer@0.1.0-alpha.2
 ```
 
 ```html
@@ -265,7 +265,7 @@ npm ci
 npm run check
 ```
 
-Playwright may require `npx playwright install chromium` in a fresh environment.
+Playwright may require `npx playwright install chromium webkit firefox` in a fresh environment.
 
 ## Build commands
 

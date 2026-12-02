@@ -29,3 +29,7 @@ Use the depth selector to compare a truncated neighborhood with the full three-a
 `src/subgraph.ts` owns `fetchSubgraph(rootId, depth)`. Replace that function when wiring a service. The returned root, requested depth and truncation flag stay in the host. Domain nodes and edges go through the adapter. The React ref delegates search, selection, focus and fit to the element. Within the repository, `npm run dev` also serves this example at `/examples/production-host-min/`.
 
 The field density selector operates on the current response. Changing it preserves the host depth and truncation flag. The large-graph APIs in this checkout are available when the example uses matching workspace or packed builds.
+
+## Export
+
+Use the toolbar’s Export SVG button to save the current host-loaded subgraph. It calls `exportSvg` on the public React ref’s element. A partial server response remains a partial data set in the image.

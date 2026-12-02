@@ -44,8 +44,8 @@ jobs:
       - run: npm run test:workflows
       - run: npm run build
       - run: npm run build:site
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install browser engines
+        run: npx playwright install --with-deps chromium webkit firefox
       - run: npm run test:package
       - run: npm run pack:check
       - run: npm pack --dry-run

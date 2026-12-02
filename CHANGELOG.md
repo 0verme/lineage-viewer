@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Browser-local SVG and 1×–3× PNG export for the viewport, current projected scene and bounded lineage. Bilingual Workbench download controls, snapshot sizing, portable text, static selection and pre-allocation PNG limits. [Export guide](./docs/export.md)
+
 - Opt-in field density, semantic zoom, bounded local table and field traversal, public scene geometry and a Workbench MiniMap. The deterministic gallery now includes 240 assets and a separate 200-column revenue warehouse.
 - A nine-second magpie flight budget, explicit static fallback statuses and a stop control. [Performance and browser evidence](./docs/evidence/large-graph/README.md)
 
@@ -17,6 +19,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Opt-in magpie flight with selection-rooted table and field propagation, bounded branching and `replayFlowAnimation()`. The bilingual Lineage Flow demo compares flight with classic particles.
 - Asset glyphs, business status marks, CSS-driven light and dark host palettes, and responsive field typography with full-value hints.
 - Registry-backed gallery categories and bilingual previews. The default featured example supports manual magpie playback and replay.
+
+### Fixed
+
+- SVG edge hit priority and pointer click handling after dragging (PR #13).
+- Workspace tarballs include license and notice files. Registry preflight reads version-specific integrity before a retry.
 
 ## [1.1.0] - 2026-07-25
 

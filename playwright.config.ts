@@ -16,6 +16,8 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
+    { name: "webkit-export", testMatch: "export.spec.ts", use: { ...devices["Desktop Safari"] } },
+    { name: "firefox-export", testMatch: "export.spec.ts", use: { ...devices["Desktop Firefox"] } },
   ],
   webServer: {
     command: "npm run dev -- --host 127.0.0.1 --port 4173",

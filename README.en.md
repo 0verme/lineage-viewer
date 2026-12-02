@@ -57,10 +57,10 @@ datasets, schemas, and column lineage facets into the same Viewer schema.
 
 ## Quick start
 
-The public Registry currently serves `0.1.0-alpha.2`. Use the following command for the published API. For 1.3.0 candidate features, including export, the React wrapper and the domain adapter, follow the [tarball install instructions](docs/production-integration.md). [Image export guide](docs/export.md)
+In 1.3.1, a host can distinguish planned and observed dependencies with `metadata.styleToken` and CSS `::part()`. [Host integration](docs/production-integration.md) · [Image export](docs/export.md)
 
 ```sh
-npm install --save-exact lineage-viewer@0.1.0-alpha.2
+npm install --save-exact lineage-viewer@1.3.1
 ```
 
 ```html
@@ -73,7 +73,7 @@ import "lineage-viewer/define";
 
 ## Project status
 
-The current source version is `1.3.0`; public schemas, exported types, component properties, methods, and events follow Semantic Versioning; breaking changes are reserved for a new major version.
+The current source version is `1.3.1`; public schemas, exported types, component properties, methods, and events follow Semantic Versioning; breaking changes are reserved for a new major version.
 
 ## Live demo
 
@@ -103,7 +103,7 @@ Use lineage-viewer to visualize standardized nodes and edges for warehouses, ETL
 Install from npm:
 
 ```sh
-npm install --save-exact lineage-viewer@0.1.0-alpha.2
+npm install --save-exact lineage-viewer@1.3.1
 ```
 
 ```html

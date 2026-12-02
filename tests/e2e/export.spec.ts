@@ -500,3 +500,57 @@ test("gallery projections export all painted assets and every directed relation"
     expect(check.dimensionsMatch).toBe(true);
   }
 });
+
+test("edge shadow parts retain their color and dash pattern in standalone SVG and PNG", async ({
+  page,
+}) => {
+  await page.goto("/tests/e2e/fixtures/edge-events.html");
+  const viewer = page.locator("lineage-viewer");
+  await expect(viewer.locator(".edge")).toHaveCount(1);
+  await page.addStyleTag({
+    content:
+      "lineage-viewer::part(edge-planned) { stroke: #de127a; stroke-width: 4px; stroke-dasharray: 12px 8px; stroke-dashoffset: 2px; }",
+  });
+  const snapshot = await viewer.evaluate(async (v: LineageViewerElement) => {
+    const data = v.data!;
+    v.setData({
+      ...data,
+      edges: data.edges.map((e) => ({ ...e, metadata: { styleToken: "planned" } })),
+    });
+    const xml = await (await v.exportSvg({ scope: "scene", background: "transparent" })).text();
+    const svg = new DOMParser().parseFromString(xml, "image/svg+xml");
+    const wire = svg.querySelector("path[marker-end]")!;
+    const [left, top] = svg.documentElement.getAttribute("viewBox")!.split(" ").map(Number);
+    const path = v.shadowRoot!.querySelector<SVGPathElement>(".edge")!;
+    const raster = await createImageBitmap(
+      await v.exportPng({ scope: "scene", background: "transparent", scale: 2 }),
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = raster.width;
+    canvas.height = raster.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(raster, 0, 0);
+    raster.close();
+    // The first dash spans lengths 0–10, then the gap spans 10–18. Sample away from both nodes.
+    const rgba = (length: number) => {
+      const p = path.getPointAtLength(length);
+      return [
+        ...ctx.getImageData(Math.floor((p.x - left!) * 2), Math.floor((p.y - top!) * 2), 1, 1).data,
+      ];
+    };
+    return {
+      stroke: wire.getAttribute("stroke"),
+      dash: wire.getAttribute("stroke-dasharray"),
+      offset: wire.getAttribute("stroke-dashoffset"),
+      ink: rgba(25),
+      gap: rgba(34),
+    };
+  });
+  expect(snapshot).toEqual({
+    stroke: "#de127a",
+    dash: "12px, 8px",
+    offset: "2px",
+    ink: [222, 18, 122, 255],
+    gap: [0, 0, 0, 0],
+  });
+});

@@ -1,7 +1,9 @@
-import { useRef, useState } from "react";
+import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { toViewerGraph, type DomainLineageGraph } from "@lineage-viewer/domain-adapter";
 import { LineageViewerCanvas, type LineageViewerCanvasHandle } from "@lineage-viewer/react";
+
+import { mountMiniMap, type MiniMapHandle } from "lineage-viewer/minimap";
 
 const graph: DomainLineageGraph = {
   nodes: [
@@ -13,6 +15,15 @@ const graph: DomainLineageGraph = {
 
 function App() {
   const ref = useRef<LineageViewerCanvasHandle>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const viewer = ref.current?.getElement();
+    if (!viewer || !panel.current) return;
+    const map: MiniMapHandle = mountMiniMap(panel.current, viewer, {
+      labels: { title: "React overview" },
+    });
+    return () => map.destroy();
+  }, []);
   const [detail, setDetail] = useState("waiting");
   return (
     <>
@@ -22,6 +33,7 @@ function App() {
         data={toViewerGraph(graph, { nodeTypes: { dataset: "table" } })}
         onNodeSelect={({ nodeId }) => setDetail(`selected:${nodeId}`)}
       />
+      <div ref={panel} />
       <button
         onClick={async () => {
           const viewer = ref.current!.getElement()!;
@@ -38,4 +50,8 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

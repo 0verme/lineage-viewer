@@ -19,3 +19,15 @@ lineage-viewer {
     --lineage-color-scheme: dark;
   }
 }
+
+.viewer-host {
+  position: relative;
+}
+.viewer-host > :first-child {
+  height: 100%;
+}
+.map-panel {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+}

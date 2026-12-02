@@ -18,12 +18,12 @@ export default defineConfig({
     },
     {
       name: "webkit-export",
-      testMatch: ["export.spec.ts", "integration-blockers.spec.ts"],
+      testMatch: ["export.spec.ts", "integration-blockers.spec.ts", "minimap.spec.ts"],
       use: { ...devices["Desktop Safari"] },
     },
     {
       name: "firefox-export",
-      testMatch: ["export.spec.ts", "integration-blockers.spec.ts"],
+      testMatch: ["export.spec.ts", "integration-blockers.spec.ts", "minimap.spec.ts"],
       use: { ...devices["Desktop Firefox"] },
     },
   ],

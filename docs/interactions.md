@@ -1,6 +1,6 @@
 # Interactions
 
-The SVG scene lives inside a viewport group with a `translate(x y) scale(s)` transform. Wheel zoom is pointer-anchored, primary-button background dragging pans, and manual zoom normally ranges from 0.1× to 4×. In the 1.3.2 candidate, a fit below 0.1× establishes a lower manual zoom limit at the fitted scale. `fitView`, `fitBounds`, `fitNodes`, `resetView`, `focusNode`, `focusField`, and `zoomBy` provide programmatic viewport control.
+The SVG scene lives inside a viewport group with a `translate(x y) scale(s)` transform. Wheel zoom is pointer-anchored, primary-button background dragging pans, and manual zoom normally ranges from 0.1× to 4×. In the 1.4.0 candidate, a fit below 0.1× establishes a lower manual zoom limit at the fitted scale. `fitView`, `fitBounds`, `fitNodes`, `resetView`, `focusNode`, `focusField`, and `zoomBy` provide programmatic viewport control.
 
 ## Node and field selection
 

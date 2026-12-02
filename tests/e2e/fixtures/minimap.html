@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MiniMap host fixture</title>
+    <style>
+      lineage-viewer {
+        display: block;
+        width: 360px;
+        height: 150px;
+      }
+      #primary {
+        --lineage-minimap-accent: #9634ed;
+        color-scheme: dark;
+      }
+    </style>
+  </head>
+  <body>
+    <section id="primary"><span>Host content</span></section>
+    <section id="secondary"></section>
+    <script type="module" src="./minimap.ts"></script>
+  </body>
+</html>

@@ -10,6 +10,7 @@ export default defineConfig({
         import.meta.dirname,
         "packages/domain-adapter/src/index.ts",
       ),
+      "lineage-viewer/minimap": resolve(import.meta.dirname, "src/minimap.ts"),
       "lineage-viewer/define": resolve(import.meta.dirname, "src/define.ts"),
       "lineage-viewer": resolve(import.meta.dirname, "src/index.ts"),
     },
@@ -18,6 +19,7 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(import.meta.dirname, "src/index.ts"),
+        minimap: resolve(import.meta.dirname, "src/minimap.ts"),
         define: resolve(import.meta.dirname, "src/define.ts"),
       },
       formats: ["es"],

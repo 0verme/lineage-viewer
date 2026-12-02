@@ -19,6 +19,39 @@ viewer.data = {
 
 `data` accepts `LineageGraphData | null`. Object mutation after assignment is not observed; assign again or call `setData()` after changing the input.
 
+## Workbench MiniMap
+
+The 1.4.0 candidate exports `mountMiniMap(container, viewer, options?)` and the types `MiniMapHandle`, `MiniMapOptions` and `MiniMapLabels` from `lineage-viewer/minimap`. The gallery and Playground use this entry. Mount it in a toolbar, sidebar or overlay beside a registered viewer.
+
+```ts
+import { mountMiniMap } from "lineage-viewer/minimap";
+
+const map = mountMiniMap(panel, viewer, {
+  labels: { title: "小地图", instructions: "方向键平移，加减键缩放，Home 适配全图，Esc 收起。" },
+  onOpenChange: (open) => toggle.setAttribute("aria-expanded", String(open)),
+});
+toggle.setAttribute("aria-expanded", String(map.open));
+toggle.onclick = () => {
+  map.setOpen(!map.open);
+  map.focus();
+};
+// In the host's unmount hook
+map.destroy();
+```
+
+| API                                     | Behavior                                                                                                                                                                                   |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `initialOpen?: boolean`                 | Overrides the initial disclosure state. By default the map opens on wide screens.                                                                                                          |
+| `collapseOnNarrow?: boolean`            | Defaults to true. The map starts collapsed at or below 760 CSS pixels and collapses when crossing into that range. Users can reopen it at any width. Set to false for host-managed sizing. |
+| `labels`, `setLabels(patch)`            | Set or update the visible and accessible `title` and keyboard `instructions` independently. Both default to English.                                                                       |
+| `open`, `setOpen(open)`, `onOpenChange` | Read or change disclosure state. The callback follows native toggle notifications, including keyboard and responsive changes.                                                              |
+| `focus()`                               | Focus the interactive map when open or its disclosure when closed.                                                                                                                         |
+| `element`, `destroy()`                  | Position the returned panel element in the host. Destroy removes only that instance and its listeners. Remount by calling the helper again.                                                |
+
+Click a point to center the viewer there. Drag inside the frame to pan from the grabbed point. With the map focused, arrow keys pan by a quarter viewport, +/− zoom, Home fits the current scene, and Escape collapses and focuses the disclosure. Enter or Space on the disclosure toggles it. Viewer pan, zoom, resize and local scope changes update the map. An empty scene clears the drawing.
+
+The panel inherits fonts and the host color scheme. Set standard `color-scheme` or `--lineage-color-scheme` on a container. Its shadow styles accept `--lineage-minimap-background`, `--lineage-minimap-text`, `--lineage-minimap-border`, `--lineage-minimap-scene`, `--lineage-minimap-nodes` and `--lineage-minimap-accent` (frame and focus ring). No separate stylesheet is required.
+
 ## Properties and options
 
 Reading `options` returns a resolved snapshot. Setting it accepts a partial `LineageViewerOptions` patch.
@@ -82,8 +115,8 @@ Both styles fall back to static highlights for traces over 48 edges, unavailable
 | `fitView()` / `resetView()`    | Fits the scene or restores its baseline.                                                                         |
 | `fitBounds(bounds, options?)`  | Fits an arbitrary scene rectangle.                                                                               |
 | `fitNodes(nodeIds, options?)`  | Fits existing nodes.                                                                                             |
-| `inspectEdgeById(id)`          | Marks a visible edge and label, or clears the mark (1.3.2 candidate).                                            |
-| `focusEdgeById(id: string)`    | Centers a visible edge at the current zoom (1.3.2 candidate).                                                    |
+| `inspectEdgeById(id)`          | Marks a visible edge and label, or clears the mark (1.4.0 candidate).                                            |
+| `focusEdgeById(id: string)`    | Centers a visible edge at the current zoom (1.4.0 candidate).                                                    |
 | `focusNode(nodeId)`            | Centers an existing node.                                                                                        |
 | `focusField(nodeId, fieldId)`  | Reveals and centers the field row in column and mixed views. In table view, centers its owner.                   |
 | `getViewportTransform()`       | Returns a snapshot of the applied scale and translations, or `null` before initialization and after destruction. |
@@ -100,7 +133,7 @@ Both styles fall back to static highlights for traces over 48 edges, unavailable
 
 ### Relationship inspection
 
-The 1.3.2 candidate exposes these methods on `LineageViewerElement` and `LineageViewerCanvasHandle`. Use the supplied `edge.id` for round trips between a host inspector and the graph. `lineage-edge-click` supplies that ID in `detail.edge.id`. Treat `detail.edgeKey` as opaque.
+The 1.4.0 candidate exposes these methods on `LineageViewerElement` and `LineageViewerCanvasHandle`. Use the supplied `edge.id` for round trips between a host inspector and the graph. `lineage-edge-click` supplies that ID in `detail.edge.id`. Treat `detail.edgeKey` as opaque.
 
 ```ts
 viewer.inspectEdgeById(relationId);

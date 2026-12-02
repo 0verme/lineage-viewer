@@ -1,13 +1,5 @@
 # React example
 
-This example shows how to mount `lineage-viewer` from React without a framework adapter.
+Mount the Workbench MiniMap beside a `LineageViewerCanvas` using its public ref. React effect cleanup detaches the map when the host unmounts, including during Strict Mode remounts.
 
-Create a Vite React TypeScript app, install the core package, and copy `main.tsx` into the app's `src/` directory:
-
-```sh
-npm create vite@latest lineage-react-demo -- --template react-ts
-cd lineage-react-demo
-npm install lineage-viewer@1.3.1
-```
-
-The example uses a ref and the Web Component's public properties, so it works with React 18 and React 19.
+This example uses the unreleased **1.4.0** core and React wrapper. For a standalone Vite React TypeScript app, install the matching candidate tarballs and copy `main.tsx` and `style.css` into `src/`. [Build the candidate packages](../../docs/production-integration.md#source-development-and-offline-builds)

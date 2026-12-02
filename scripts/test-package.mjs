@@ -140,6 +140,8 @@ try {
   )
     throw new Error("Vanilla consumer did not render the expected SVG nodes.");
 
+  await page.getByRole("application", { name: "Vanilla overview" }).press("+");
+
   const decoded = await page.locator("lineage-viewer").evaluate(async (viewer) => {
     const size = viewer.getExportSize({ scope: "scene", scale: 2 });
     const image = await globalThis.createImageBitmap(
@@ -171,6 +173,7 @@ try {
   });
   if (!dense) throw new Error("Packed viewer failed to collapse fields.");
   const reactPage = await openConsumer("react-domain");
+  await reactPage.getByRole("application", { name: "React overview" }).press("ArrowRight");
   const node = reactPage.locator("lineage-viewer .node").first();
   await node.click();
   await reactPage.waitForFunction(() =>

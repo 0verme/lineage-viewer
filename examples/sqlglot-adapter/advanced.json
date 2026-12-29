@@ -1,0 +1,367 @@
+{
+  "schemaVersion": "1.0",
+  "nodes": [
+    {
+      "id": "orders",
+      "label": "orders",
+      "type": "table",
+      "fields": [
+        {
+          "id": "amount"
+        },
+        {
+          "id": "customer_id"
+        },
+        {
+          "id": "paid_at"
+        },
+        {
+          "id": "status"
+        }
+      ]
+    },
+    {
+      "id": "refunds",
+      "label": "refunds",
+      "type": "table",
+      "fields": [
+        {
+          "id": "amount"
+        },
+        {
+          "id": "customer_id"
+        },
+        {
+          "id": "refunded_at"
+        },
+        {
+          "id": "approved"
+        }
+      ]
+    },
+    {
+      "id": "customer_balance",
+      "label": "customer_balance",
+      "type": "view",
+      "fields": [
+        {
+          "id": "running_net",
+          "metadata": {
+            "sqlglot": {
+              "dependencies": [
+                {
+                  "role": "partition",
+                  "clause": "PARTITION BY",
+                  "branch": [1],
+                  "via": [
+                    {
+                      "cte": "paid",
+                      "field": "customer_id",
+                      "expression": "customer_id",
+                      "role": "value"
+                    }
+                  ],
+                  "source": "orders",
+                  "sourceField": "customer_id",
+                  "expression": "customer_id"
+                },
+                {
+                  "role": "partition",
+                  "clause": "PARTITION BY",
+                  "branch": [2],
+                  "via": [
+                    {
+                      "cte": "paid",
+                      "field": "customer_id",
+                      "expression": "customer_id",
+                      "role": "value"
+                    }
+                  ],
+                  "source": "refunds",
+                  "sourceField": "customer_id",
+                  "expression": "customer_id"
+                },
+                {
+                  "role": "order",
+                  "clause": "ORDER BY",
+                  "branch": [1],
+                  "via": [
+                    {
+                      "cte": "paid",
+                      "field": "ts",
+                      "expression": "paid_at",
+                      "role": "value"
+                    }
+                  ],
+                  "source": "orders",
+                  "sourceField": "paid_at",
+                  "expression": "ts"
+                },
+                {
+                  "role": "order",
+                  "clause": "ORDER BY",
+                  "branch": [2],
+                  "via": [
+                    {
+                      "cte": "paid",
+                      "field": "ts",
+                      "expression": "refunded_at",
+                      "role": "value"
+                    }
+                  ],
+                  "source": "refunds",
+                  "sourceField": "refunded_at",
+                  "expression": "ts"
+                },
+                {
+                  "role": "filter",
+                  "clause": "WHERE",
+                  "branch": [1],
+                  "via": [
+                    {
+                      "cte": "paid",
+                      "field": "",
+                      "expression": "status = 'paid'",
+                      "role": "filter"
+                    }
+                  ],
+                  "source": "orders",
+                  "sourceField": "status",
+                  "expression": "status = 'paid'"
+                },
+                {
+                  "role": "filter",
+                  "clause": "WHERE",
+                  "branch": [2],
+                  "via": [
+                    {
+                      "cte": "paid",
+                      "field": "",
+                      "expression": "approved = TRUE",
+                      "role": "filter"
+                    }
+                  ],
+                  "source": "refunds",
+                  "sourceField": "approved",
+                  "expression": "approved = TRUE"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "orders",
+      "target": "customer_balance",
+      "sourceField": "amount",
+      "targetField": "running_net",
+      "label": "aggregate",
+      "transformType": "aggregate",
+      "expression": "SUM(net) OVER (PARTITION BY customer_id ORDER BY ts ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)",
+      "id": "sql:customer_balance:1:1",
+      "metadata": {
+        "sqlglot": {
+          "role": "value",
+          "branch": [1],
+          "via": [
+            {
+              "cte": "paid",
+              "field": "net",
+              "expression": "amount",
+              "role": "value"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "source": "refunds",
+      "target": "customer_balance",
+      "sourceField": "amount",
+      "targetField": "running_net",
+      "label": "aggregate",
+      "transformType": "aggregate",
+      "expression": "SUM(net) OVER (PARTITION BY customer_id ORDER BY ts ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)",
+      "id": "sql:customer_balance:1:2",
+      "metadata": {
+        "sqlglot": {
+          "role": "value",
+          "branch": [2],
+          "via": [
+            {
+              "cte": "paid",
+              "field": "net",
+              "expression": "-amount",
+              "role": "value"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "source": "orders",
+      "target": "customer_balance",
+      "sourceField": "customer_id",
+      "targetField": "running_net",
+      "label": "partition",
+      "transformType": "unknown",
+      "expression": "customer_id",
+      "id": "sql:customer_balance:1:3",
+      "metadata": {
+        "sqlglot": {
+          "role": "partition",
+          "clause": "PARTITION BY",
+          "branch": [1],
+          "via": [
+            {
+              "cte": "paid",
+              "field": "customer_id",
+              "expression": "customer_id",
+              "role": "value"
+            }
+          ]
+        },
+        "styleToken": "partition"
+      },
+      "type": "dependency"
+    },
+    {
+      "source": "refunds",
+      "target": "customer_balance",
+      "sourceField": "customer_id",
+      "targetField": "running_net",
+      "label": "partition",
+      "transformType": "unknown",
+      "expression": "customer_id",
+      "id": "sql:customer_balance:1:4",
+      "metadata": {
+        "sqlglot": {
+          "role": "partition",
+          "clause": "PARTITION BY",
+          "branch": [2],
+          "via": [
+            {
+              "cte": "paid",
+              "field": "customer_id",
+              "expression": "customer_id",
+              "role": "value"
+            }
+          ]
+        },
+        "styleToken": "partition"
+      },
+      "type": "dependency"
+    },
+    {
+      "source": "orders",
+      "target": "customer_balance",
+      "sourceField": "paid_at",
+      "targetField": "running_net",
+      "label": "order",
+      "transformType": "unknown",
+      "expression": "ts",
+      "id": "sql:customer_balance:1:5",
+      "metadata": {
+        "sqlglot": {
+          "role": "order",
+          "clause": "ORDER BY",
+          "branch": [1],
+          "via": [
+            {
+              "cte": "paid",
+              "field": "ts",
+              "expression": "paid_at",
+              "role": "value"
+            }
+          ]
+        },
+        "styleToken": "order"
+      },
+      "type": "dependency"
+    },
+    {
+      "source": "refunds",
+      "target": "customer_balance",
+      "sourceField": "refunded_at",
+      "targetField": "running_net",
+      "label": "order",
+      "transformType": "unknown",
+      "expression": "ts",
+      "id": "sql:customer_balance:1:6",
+      "metadata": {
+        "sqlglot": {
+          "role": "order",
+          "clause": "ORDER BY",
+          "branch": [2],
+          "via": [
+            {
+              "cte": "paid",
+              "field": "ts",
+              "expression": "refunded_at",
+              "role": "value"
+            }
+          ]
+        },
+        "styleToken": "order"
+      },
+      "type": "dependency"
+    },
+    {
+      "source": "orders",
+      "target": "customer_balance",
+      "sourceField": "status",
+      "targetField": "running_net",
+      "label": "filter",
+      "transformType": "unknown",
+      "expression": "status = 'paid'",
+      "id": "sql:customer_balance:1:7",
+      "metadata": {
+        "sqlglot": {
+          "role": "filter",
+          "clause": "WHERE",
+          "branch": [1],
+          "via": [
+            {
+              "cte": "paid",
+              "field": "",
+              "expression": "status = 'paid'",
+              "role": "filter"
+            }
+          ]
+        },
+        "styleToken": "filter"
+      },
+      "type": "dependency"
+    },
+    {
+      "source": "refunds",
+      "target": "customer_balance",
+      "sourceField": "approved",
+      "targetField": "running_net",
+      "label": "filter",
+      "transformType": "unknown",
+      "expression": "approved = TRUE",
+      "id": "sql:customer_balance:1:8",
+      "metadata": {
+        "sqlglot": {
+          "role": "filter",
+          "clause": "WHERE",
+          "branch": [2],
+          "via": [
+            {
+              "cte": "paid",
+              "field": "",
+              "expression": "approved = TRUE",
+              "role": "filter"
+            }
+          ]
+        },
+        "styleToken": "filter"
+      },
+      "type": "dependency"
+    }
+  ]
+}

@@ -115,10 +115,13 @@ class SqlGlotAdapterTests(unittest.TestCase):
 
     def test_never_returns_a_partial_query_or_crosses_scopes(self) -> None:
         for query, message in [
-            ("SELECT amount FROM sales UNION ALL SELECT amount FROM refunds", "UNION"),
+            (
+                "SELECT amount FROM sales UNION ALL SELECT amount, x FROM refunds",
+                "UNION",
+            ),
             ("SELECT x FROM a INTERSECT SELECT x FROM b", "INTERSECT"),
             ("SELECT x FROM a EXCEPT SELECT x FROM b", "EXCEPT"),
-            ("WITH t AS (SELECT x FROM a) SELECT t.x FROM t", "CTE"),
+            ("WITH t AS (SELECT x FROM a) SELECT t.missing FROM t", "CTE"),
             ("SELECT n.x FROM (SELECT x FROM a) n", "subqueries"),
             ("SELECT x, (SELECT MAX(y) FROM b) AS y FROM a", "subqueries"),
             (
@@ -133,8 +136,11 @@ class SqlGlotAdapterTests(unittest.TestCase):
             ("SELECT a.* FROM a", "Wildcard"),
             ("SELECT x FROM a AS t(x)", "named tables"),
             ("SELECT v.x FROM a CROSS JOIN UNNEST(a.items) AS v(x)", "named tables"),
-            ("SELECT SUM(x) OVER (PARTITION BY id ORDER BY y) FROM a", "Window"),
-            ("SELECT SUM(x) FILTER (WHERE y > 0) FROM a", "FILTER"),
+            ("SELECT SUM(x) OVER missing FROM a", "window"),
+            (
+                "SELECT SUM(x) FILTER (WHERE EXISTS (SELECT y FROM b)) FROM a",
+                "subqueries",
+            ),
         ]:
             with self.subTest(query=query):
                 with self.assertRaisesRegex(SqlGlotAdapterError, message):
@@ -186,7 +192,7 @@ class SqlGlotAdapterTests(unittest.TestCase):
             source = Path(directory) / "query.sql"
             output = Path(directory) / "graph.json"
             source.write_text(
-                "SELECT x FROM a UNION ALL SELECT x FROM b", encoding="utf-8"
+                "SELECT x FROM a UNION ALL SELECT x, y FROM b", encoding="utf-8"
             )
             output.write_text("previous result", encoding="utf-8")
             with (

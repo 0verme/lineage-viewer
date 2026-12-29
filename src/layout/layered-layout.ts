@@ -161,23 +161,17 @@ function rankAndOrder(block: Block): Component[][] {
   const indegree = new Map(
     block.components.map((component) => [component.key, component.incoming.size]),
   );
-  const ready = block.components
-    .filter((component) => (indegree.get(component.key) ?? 0) === 0)
-    .sort((a, b) => compare(a.key, b.key));
-  const ordered: Component[] = [];
-  while (ready.length > 0) {
-    const current = ready.shift();
+  // The processed prefix is the topological order. Equal-rank ties are sorted below.
+  const ordered = block.components.filter((component) => component.incoming.size === 0);
+  for (let cursor = 0; cursor < ordered.length; cursor++) {
+    const current = ordered[cursor];
     if (current === undefined) continue;
-    ordered.push(current);
     for (const key of [...current.outgoing].sort(compare)) {
       const value = (indegree.get(key) ?? 1) - 1;
       indegree.set(key, value);
       if (value === 0) {
         const target = byKey.get(key);
-        if (target !== undefined) {
-          ready.push(target);
-          ready.sort((a, b) => compare(a.key, b.key));
-        }
+        if (target !== undefined) ordered.push(target);
       }
     }
   }

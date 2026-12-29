@@ -2,7 +2,7 @@
 
 Layout consumes the normalized graph, never DOM or browser APIs. It forms strongly connected components (SCCs) from the graph's stable cycle groups and singleton nodes, then deduplicates edges between SCCs to form a condensation DAG.
 
-Weakly connected condensation components are laid out as independent blocks, sorted by their canonical minimum node key. Each block uses deterministic Kahn topological processing and longest-path ranks. Equal-rank components start in canonical-key order and run four fixed forward/backward barycentric sweeps for basic crossing reduction.
+Weakly connected condensation components are laid out as independent blocks, sorted by their canonical minimum node key. Each block uses Kahn's algorithm with an append-only queue and a read cursor. A component enters the queue once, when all its inputs have been processed. Longest-path ranks depend on predecessors, so ties can be sorted once per layer before the four forward/backward barycentric sweeps.
 
 A cyclic SCC remains one DAG component; its member nodes are sorted by ID and placed as a same-rank mini-stack. Logical primary/cross coordinates are mapped to LR, RL, TB, and BT after ranking. Disconnected blocks are packed on the cross axis. Edges use direction-aware node-side anchors and cubic paths; same-rank and self-loop edges use stable curves.
 

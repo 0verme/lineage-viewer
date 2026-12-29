@@ -46,6 +46,7 @@ export function layoutLineageGraph(input: LayoutInput, options: LayoutOptions): 
     width: number;
     height: number;
     rank: number;
+    blockKey: string;
     componentKey: string;
   }> = [];
   let crossOffset = 0;
@@ -88,6 +89,7 @@ export function layoutLineageGraph(input: LayoutInput, options: LayoutOptions): 
             width: options.nodeWidth,
             height: heightFor(id),
             rank: component.rank,
+            blockKey: block.key,
             componentKey: component.key,
           });
           memberCross += crossSizeFor(id) + options.nodeGap;
@@ -224,6 +226,7 @@ function mapDirection(
     width: number;
     height: number;
     rank: number;
+    blockKey: string;
     componentKey: string;
   },
   options: LayoutOptions,
@@ -240,6 +243,7 @@ function mapDirection(
     width: item.width,
     height: item.height,
     rank: item.rank,
+    blockKey: item.blockKey,
     componentKey: item.componentKey,
   };
 }

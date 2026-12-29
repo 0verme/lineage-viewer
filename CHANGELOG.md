@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Trace upstream and downstream independently in the workbench and gallery. Embedded viewers can opt in with `directedTrace: true` and `highlightMode: "both"`. Use `connected` to include shared inputs and sibling branches.
+- Route direct dependencies around intermediate cards in all four layout directions. Keep field ports, pointer targets, focus, animation and exported paths aligned.
+- Report unsupported SQL scopes, ambiguous or duplicate outputs and row counts through `SqlGlotAdapterError`. The CLI exits with status 2 and preserves the previous output file.
+- Avoid sorting the entire ready queue after each insertion when ranking wide graphs.
+
 ## [1.4.0] - 2026-12-02
 
 - Embed the Workbench MiniMap using `mountMiniMap` from `lineage-viewer/minimap`. Hosts control placement, disclosure, focus, translated labels and theme. The panel follows the current scene and camera and supports pointer and keyboard navigation. [#29](https://github.com/0verme/lineage-viewer/issues/29)

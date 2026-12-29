@@ -8,6 +8,7 @@ export interface PositionedLayoutNode {
   readonly width: number;
   readonly height: number;
   readonly rank: number;
+  readonly blockKey: string;
   readonly componentKey: string;
 }
 

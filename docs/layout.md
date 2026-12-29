@@ -6,7 +6,7 @@ Weakly connected condensation components are laid out as independent blocks, sor
 
 A cyclic SCC remains one DAG component; its member nodes are sorted by ID and placed as a same-rank mini-stack. Logical primary/cross coordinates are mapped to LR, RL, TB, and BT after ranking. Disconnected blocks are packed on the cross axis. Edges use direction-aware node-side anchors and cubic paths; same-rank and self-loop edges use stable curves.
 
-The output is independent of input node and edge array order for ranks, layer order, coordinates, block order, SCC member placement, paths, and bounds. Node dimensions are fixed. The implementation does not measure text, avoid obstacles, insert dummy nodes for long edges, use full orthogonal routing, or guarantee minimum crossings. Large-graph optimization is a later phase.
+The output is independent of input node and edge array order for ranks, layer order, coordinates, block order, SCC member placement, paths, and bounds. Node width and row height are fixed. Skipped ranks share a cache of occupied intervals within each block. Long edges bend in the gaps between ranks to reach a clear channel. Vertical field edges leave and enter through their row's side ports. The renderer places the focus and label anchor on the channel. This routing avoids intermediate cards but cannot guarantee disjoint wires or labels.
 
 ## Local scope and field density
 

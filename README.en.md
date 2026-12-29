@@ -299,7 +299,7 @@ Core viewer phases 1–9 and the stable 1.x kernel are complete. Post-1.0 work f
 
 ## Known limitations
 
-Layout uses a fixed node width and field-row height and does not measure text, avoid obstacles, add dummy nodes for long edges, provide complete orthogonal routing, or guarantee minimum crossings. Cyclic SCCs use a deterministic same-layer mini-stack. `readonly` is currently stored but has no distinct interaction behavior. Internal Shadow DOM classes, SVG structure, and generated IDs are not compatibility guarantees.
+Layout uses a fixed node width and field-row height and does not measure text. Long edges avoid intervening cards. Wires and labels can still overlap in dense graphs. Cyclic SCCs use a deterministic same-layer mini-stack. `readonly` is currently stored but has no distinct interaction behavior. Internal Shadow DOM classes, SVG structure, and generated IDs are not compatibility guarantees.
 
 ## Contributing
 

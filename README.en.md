@@ -50,8 +50,9 @@ lineage-viewer is:
 
 It does not parse SQL, discover lineage, or store metadata. Those concerns can be added through independent adapters.
 
-The optional [SQLGlot Adapter](docs/sqlglot-adapter.md) converts `SELECT`, `JOIN`, aliases, and
-aggregates into Viewer JSON from Python without adding SQL parsing to the Web Component.
+The optional [SQLGlot Adapter](docs/sqlglot-adapter.md) traces projected values in a single
+`SELECT` with joins, aliases and column aggregates. It reports errors for unsupported inputs
+such as unions, CTEs, subqueries and duplicate output names. SQL parsing stays in Python.
 The dependency-free [OpenLineage Adapter](docs/openlineage-adapter.md) converts RunEvent jobs,
 datasets, schemas, and column lineage facets into the same Viewer schema.
 

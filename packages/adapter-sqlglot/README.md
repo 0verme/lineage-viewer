@@ -30,7 +30,11 @@ graph = sql_to_lineage(
 lineage-viewer-sqlglot query.sql --target order_summary --output graph.json
 ```
 
-The first release supports projected columns, table aliases, joins with qualified projected
-columns, column aliases, scalar transformations, and aggregate functions. Wildcard expansion and
-ambiguous unqualified columns across multiple tables are rejected rather than guessed. CTE output
-resolution and correlated subqueries remain outside the supported P2 scope.
+Use one top-level `SELECT` with named tables, qualified join columns and unique output names.
+The graph tracks value sources in projections, including scalar transformations and aggregates
+such as `SUM(amount)`. Columns used only for filtering, joining or grouping have no value edges.
+
+Unsupported inputs raise `SqlGlotAdapterError`. These include set operations, CTEs, subqueries,
+write statements, ambiguous references, duplicate output names, wildcard projections, window
+functions and row counts such as `COUNT(*)` with no source field. The CLI reports the reason
+on stderr, exits with status 2 and leaves any existing output file untouched.

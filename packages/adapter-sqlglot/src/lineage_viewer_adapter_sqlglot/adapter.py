@@ -3,8 +3,8 @@ from __future__ import annotations
 from collections import OrderedDict
 from typing import Any
 
-from sqlglot import exp, parse_one
-from sqlglot.errors import ParseError
+from sqlglot import exp, parse
+from sqlglot.errors import SqlglotError
 
 
 class SqlGlotAdapterError(ValueError):
@@ -17,52 +17,44 @@ def sql_to_lineage(
     target_table: str = "query_result",
     dialect: str | None = None,
 ) -> dict[str, Any]:
-    """Convert one SELECT statement into lineage-viewer graph JSON."""
+    """Convert the projected column dependencies of one single-scope SELECT."""
     if not sql.strip():
         raise SqlGlotAdapterError("SQL must not be empty.")
     target_id = target_table.strip()
     if not target_id:
         raise SqlGlotAdapterError("target_table must not be empty.")
-    try:
-        statement = parse_one(sql, read=dialect)
-    except ParseError as error:
-        raise SqlGlotAdapterError(
-            f"SQLGlot could not parse the SQL: {error}"
-        ) from error
-
-    select = (
-        statement if isinstance(statement, exp.Select) else statement.find(exp.Select)
-    )
-    if select is None:
-        raise SqlGlotAdapterError("Only statements containing SELECT are supported.")
-
-    tables = list(select.find_all(exp.Table))
-    if not tables:
-        raise SqlGlotAdapterError("SELECT must read from at least one table.")
-    aliases: dict[str, str] = {}
+    select = _parse_select(sql, dialect)
+    tables = _source_tables(select)
+    aliases: dict[str, set[str]] = {}
     source_fields: OrderedDict[str, OrderedDict[str, None]] = OrderedDict()
     for table in tables:
         table_id = _table_id(table)
         source_fields.setdefault(table_id, OrderedDict())
-        aliases[table.alias_or_name.casefold()] = table_id
-        aliases[table.name.casefold()] = table_id
-        aliases[table_id.casefold()] = table_id
+        names = [table.alias_or_name, table.name, table_id]
+        if table.db and table.catalog:
+            names.append(f"{table.db}.{table.name}")
+        for name in names:
+            aliases.setdefault(name.casefold(), set()).add(table_id)
     if target_id in source_fields:
         raise SqlGlotAdapterError(
             f"target_table {target_id!r} conflicts with a source table ID."
         )
 
     output_fields: list[dict[str, str]] = []
+    output_ids: set[str] = set()
     edges: list[dict[str, str]] = []
     for index, projection in enumerate(select.expressions, start=1):
-        if isinstance(projection, exp.Star) or projection.find(exp.Star) is not None:
-            raise SqlGlotAdapterError(
-                "Wildcard projections require schema expansion and are not supported."
-            )
+        _validate_projection(projection)
         expression = (
             projection.this if isinstance(projection, exp.Alias) else projection
         )
-        output_id = _output_name(projection, expression, index)
+        output_id = _output_name(projection, expression, index).strip()
+        if not output_id or output_id in output_ids:
+            raise SqlGlotAdapterError(
+                f"Empty or duplicate output field {output_id!r} at projection {index}. "
+                "Give each output a unique AS alias."
+            )
+        output_ids.add(output_id)
         output_fields.append({"id": output_id})
         columns = list(expression.find_all(exp.Column))
         if isinstance(expression, exp.Column) and not columns:
@@ -70,7 +62,7 @@ def sql_to_lineage(
         transform_type = _transform_type(projection, expression, output_id)
         expression_sql = expression.sql(dialect=dialect)
         for column in columns:
-            source_id = _resolve_source(column, aliases, source_fields)
+            source_id = _resolve_source(column, aliases, tables)
             source_fields[source_id].setdefault(column.name, None)
             edges.append(
                 {
@@ -104,6 +96,87 @@ def sql_to_lineage(
     return {"schemaVersion": "1.0", "nodes": nodes, "edges": edges}
 
 
+def _parse_select(sql: str, dialect: str | None) -> exp.Select:
+    # A trailing comment after ";" can produce a Semicolon node.
+    try:
+        statements = [
+            statement
+            for statement in parse(sql, read=dialect)
+            if statement is not None and not isinstance(statement, exp.Semicolon)
+        ]
+    except (SqlglotError, ValueError) as error:
+        raise SqlGlotAdapterError(
+            f"SQLGlot could not parse the SQL: {error}"
+        ) from error
+    if len(statements) != 1:
+        raise SqlGlotAdapterError(
+            f"Expected exactly one SELECT statement, received {len(statements)}."
+        )
+    select = statements[0]
+    if isinstance(select, exp.SetOperation):
+        raise SqlGlotAdapterError(
+            f"{select.key.upper()} is unsupported. Cannot combine lineage across branches."
+        )
+    if not isinstance(select, exp.Select):
+        raise SqlGlotAdapterError(
+            "Only statements containing SELECT as the top-level operation are supported. "
+            f"Received {select.key.upper()}."
+        )
+    if select.args.get("into"):
+        raise SqlGlotAdapterError(
+            "SELECT INTO is unsupported. Pass the read-only SELECT and target_table separately."
+        )
+    if select.find(exp.CTE):
+        raise SqlGlotAdapterError("WITH / CTE output resolution is unsupported.")
+    if select.find(exp.Subquery) or any(
+        node is not select for node in select.find_all(exp.Select)
+    ):
+        raise SqlGlotAdapterError("Nested SELECTs and subqueries are unsupported.")
+    if not select.expressions:
+        raise SqlGlotAdapterError("SELECT must have at least one projection.")
+    return select
+
+
+def _source_tables(select: exp.Select) -> list[exp.Table]:
+    # Read the direct relations only. Walking every descendant table flattens scopes.
+    from_clause = select.args.get("from_")
+    if not from_clause:
+        raise SqlGlotAdapterError("SELECT must read from at least one table.")
+    sources = [from_clause.this, *(join.this for join in select.args.get("joins", []))]
+    if select.args.get("laterals") or any(
+        not isinstance(source, exp.Table)
+        or not isinstance(source.this, exp.Identifier)
+        or source.alias_column_names
+        or source.args.get("pivots")
+        for source in sources
+    ):
+        raise SqlGlotAdapterError(
+            "FROM and JOIN require named tables without positional column aliases or pivots."
+        )
+    return sources
+
+
+def _validate_projection(projection: exp.Expression) -> None:
+    if projection.find(exp.Window):
+        raise SqlGlotAdapterError(
+            "Window functions are unsupported. Cannot distinguish partition and order keys from values."
+        )
+    if projection.find(exp.Filter, exp.WithinGroup, exp.Order):
+        raise SqlGlotAdapterError(
+            "Aggregate FILTER and ordering dependencies are unsupported."
+        )
+    for count in projection.find_all(exp.Count):
+        if isinstance(count.this, exp.Star) or not count.find(exp.Column):
+            raise SqlGlotAdapterError(
+                f"{count.sql()} counts rows without a source column. "
+                "Row-count lineage is unsupported."
+            )
+    if projection.find(exp.Star):
+        raise SqlGlotAdapterError(
+            "Wildcard projections require schema expansion and are not supported."
+        )
+
+
 def _table_id(table: exp.Table) -> str:
     parts = [part for part in (table.catalog, table.db, table.name) if part]
     return ".".join(parts)
@@ -123,19 +196,23 @@ def _output_name(
 
 def _resolve_source(
     column: exp.Column,
-    aliases: dict[str, str],
-    source_fields: OrderedDict[str, OrderedDict[str, None]],
+    aliases: dict[str, set[str]],
+    tables: list[exp.Table],
 ) -> str:
-    qualifier = column.table
+    qualifier = ".".join(part.name for part in column.parts[:-1])
     if qualifier:
-        source_id = aliases.get(qualifier.casefold())
-        if source_id is None:
+        matches = aliases.get(qualifier.casefold())
+        if not matches:
             raise SqlGlotAdapterError(
                 f"Column {column.sql()} references unknown table or alias {qualifier!r}."
             )
-        return source_id
-    if len(source_fields) == 1:
-        return next(iter(source_fields))
+        if len(matches) != 1:
+            raise SqlGlotAdapterError(
+                f"Table reference {qualifier!r} is ambiguous. Use unique table aliases."
+            )
+        return next(iter(matches))
+    if len(tables) == 1:
+        return _table_id(tables[0])
     raise SqlGlotAdapterError(
         f"Column {column.sql()} is ambiguous across multiple tables; qualify it with a table alias."
     )

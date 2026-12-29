@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from json import loads
-from tempfile import TemporaryDirectory
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from lineage_viewer_adapter_sqlglot import SqlGlotAdapterError, sql_to_lineage
 from lineage_viewer_adapter_sqlglot.cli import main
@@ -110,6 +112,93 @@ class SqlGlotAdapterTests(unittest.TestCase):
             sql_to_lineage("DELETE FROM orders")
         with self.assertRaisesRegex(SqlGlotAdapterError, "conflicts"):
             sql_to_lineage("SELECT order_id FROM orders", target_table="orders")
+
+    def test_never_returns_a_partial_query_or_crosses_scopes(self) -> None:
+        for query, message in [
+            ("SELECT amount FROM sales UNION ALL SELECT amount FROM refunds", "UNION"),
+            ("SELECT x FROM a INTERSECT SELECT x FROM b", "INTERSECT"),
+            ("SELECT x FROM a EXCEPT SELECT x FROM b", "EXCEPT"),
+            ("WITH t AS (SELECT x FROM a) SELECT t.x FROM t", "CTE"),
+            ("SELECT n.x FROM (SELECT x FROM a) n", "subqueries"),
+            ("SELECT x, (SELECT MAX(y) FROM b) AS y FROM a", "subqueries"),
+            (
+                "SELECT x FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.x = a.x)",
+                "subqueries",
+            ),
+            ("SELECT x FROM a; SELECT y FROM b", "exactly one"),
+            ("INSERT INTO b SELECT x FROM a", "INSERT"),
+            ("CREATE TABLE b AS SELECT x FROM a", "CREATE"),
+            ("SELECT x INTO b FROM a", "SELECT INTO"),
+            ("SELECT FROM a", "projection"),
+            ("SELECT a.* FROM a", "Wildcard"),
+            ("SELECT x FROM a AS t(x)", "named tables"),
+            ("SELECT v.x FROM a CROSS JOIN UNNEST(a.items) AS v(x)", "named tables"),
+            ("SELECT SUM(x) OVER (PARTITION BY id ORDER BY y) FROM a", "Window"),
+            ("SELECT SUM(x) FILTER (WHERE y > 0) FROM a", "FILTER"),
+        ]:
+            with self.subTest(query=query):
+                with self.assertRaisesRegex(SqlGlotAdapterError, message):
+                    sql_to_lineage(query)
+
+    def test_rejects_duplicate_outputs_and_accepts_distinct_aliases(self) -> None:
+        join = " FROM orders o JOIN customers c ON o.customer_id = c.id"
+        with self.assertRaisesRegex(SqlGlotAdapterError, "duplicate.*'id'.*alias"):
+            sql_to_lineage("SELECT o.id, c.id" + join)
+        graph = sql_to_lineage("SELECT o.id AS order_id, c.id AS customer_id" + join)
+        self.assertEqual(
+            [(e["source"], e["targetField"]) for e in graph["edges"]],
+            [("orders", "order_id"), ("customers", "customer_id")],
+        )
+
+    def test_rejects_ambiguous_table_names_and_keeps_qualified_sources(self) -> None:
+        join = (
+            " FROM sales.users JOIN support.users ON sales.users.id = support.users.id"
+        )
+        with self.assertRaisesRegex(SqlGlotAdapterError, "ambiguous"):
+            sql_to_lineage("SELECT users.id" + join)
+        graph = sql_to_lineage("SELECT sales.users.id" + join)
+        self.assertEqual(graph["edges"][0]["source"], "sales.users")
+
+    def test_row_count_is_distinct_from_wildcard_expansion(self) -> None:
+        with self.assertRaisesRegex(SqlGlotAdapterError, r"COUNT\(\*\).*rows"):
+            sql_to_lineage("SELECT id, COUNT(*) AS n FROM orders GROUP BY id")
+        with self.assertRaisesRegex(SqlGlotAdapterError, "Row-count"):
+            sql_to_lineage("SELECT COUNT(1) AS n FROM orders")
+        graph = sql_to_lineage(
+            "SELECT COUNT(DISTINCT customer_id) AS n FROM orders "
+            "WHERE status = 'paid'; -- trailing comment"
+        )
+        self.assertEqual([e["sourceField"] for e in graph["edges"]], ["customer_id"])
+        self.assertEqual(graph["edges"][0]["transformType"], "aggregate")
+
+    def test_parse_errors_and_invalid_dialects_use_adapter_error(self) -> None:
+        for query, dialect in [
+            ("SELECT ( FROM orders", None),
+            ('SELECT "id FROM orders', None),
+            ("SELECT id FROM orders", "not_a_dialect"),
+        ]:
+            with self.subTest(query=query, dialect=dialect):
+                with self.assertRaisesRegex(SqlGlotAdapterError, "SQLGlot"):
+                    sql_to_lineage(query, dialect=dialect)
+
+    def test_cli_diagnostic_leaves_existing_output_untouched(self) -> None:
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "query.sql"
+            output = Path(directory) / "graph.json"
+            source.write_text(
+                "SELECT x FROM a UNION ALL SELECT x FROM b", encoding="utf-8"
+            )
+            output.write_text("previous result", encoding="utf-8")
+            with (
+                redirect_stderr(StringIO()) as error,
+                redirect_stdout(StringIO()) as out,
+            ):
+                with self.assertRaises(SystemExit) as exit_status:
+                    main([str(source), "--output", str(output)])
+            self.assertEqual(exit_status.exception.code, 2)
+            self.assertIn("UNION", error.getvalue())
+            self.assertEqual(out.getvalue(), "")
+            self.assertEqual(output.read_text(encoding="utf-8"), "previous result")
 
     def test_cli_writes_viewer_json(self) -> None:
         with TemporaryDirectory() as directory:

@@ -229,6 +229,8 @@ The component dispatches bubbling, composed `CustomEvent`s including `lineage-no
 
 Mouse-wheel zoom is anchored at the pointer; drag blank canvas to pan. Clicking a node or field selects it and emits events; clicking blank canvas clears selection. `highlightMode` accepts `connected`, `both`, `upstream`, `downstream`, or `none`.
 
+Use `viewer.setOptions({ directedTrace: true, highlightMode: "both" })` to trace upstream and downstream independently, as the workbench does. For `first_name → full_name ← last_name`, selecting `first_name` highlights only its path to `full_name`. Switch to `connected` to include the other input. Embedded viewers keep the 1.x behavior by default.
+
 ### Lineage Flow motion
 
 Motion is off by default. Set `{ flowAnimation: "selection", flowAnimationStyle: "flight" }` for a magpie carrying a packet along the selected lineage. Branches depart when the previous leg arrives, with up to three birds in flight. Existing hosts opting in with `flowAnimation` alone keep classic particles. Choose `upstream`, `downstream`, or `both` with `highlightMode`. Call `viewer.replayFlowAnimation()` to replay the current selection.

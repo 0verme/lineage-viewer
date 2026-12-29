@@ -81,7 +81,12 @@ function show(demo: LineageDemoDefinition) {
   viewer = document.createElement("lineage-viewer") as LineageViewerElement;
   current = demo;
   const flight = demo.viewerOptions?.flowAnimationStyle === "flight";
-  viewer.setOptions({ ...demo.viewerOptions, ...stageLayout(demo), flowAnimation: "off" });
+  viewer.setOptions({
+    ...demo.viewerOptions,
+    ...stageLayout(demo),
+    directedTrace: true,
+    flowAnimation: "off",
+  });
   viewer.data = cloneGraph(demo.graph);
   viewerCard.replaceChildren(viewer);
   if (flight) viewer.selectField("raw_orders", "amount");

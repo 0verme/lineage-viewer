@@ -1,9 +1,5 @@
-import type { NormalizedLineageGraph, NormalizedLineageEdge } from "../graph/types.js";
-import {
-  fieldReferenceKey,
-  getFieldTraversalIndex,
-  type FieldReference,
-} from "../interactions/field-traversal.js";
+import type { NormalizedLineageGraph } from "../graph/types.js";
+import { traceMode, walkLineage, type FieldReference } from "../interactions/field-traversal.js";
 import type { ResolvedLineageViewerOptions } from "../public-api/options.js";
 
 export const MAX_FLOW_PATHS = 48;
@@ -28,41 +24,19 @@ export function getDirectedFlowEdges(
   selectedNodeId: string | null,
   selectedField: FieldReference | null,
   mode: ResolvedLineageViewerOptions["highlightMode"],
+  directedTrace = false,
 ): readonly DirectedFlowEdge[] {
-  if (!graph || mode === "none") return [];
-  const fields = selectedField ? getFieldTraversalIndex(graph) : null;
-  const root = selectedField ? fieldReferenceKey(selectedField) : selectedNodeId;
-  if (root === null || !(fields?.fieldKeys ?? graph.nodeById).has(root)) return [];
-  const incoming = fields?.incoming ?? graph.incomingByNodeId;
-  const outgoing = fields?.outgoing ?? graph.outgoingByNodeId;
-  const visited = new Set([root]);
+  const root = selectedField ?? selectedNodeId;
+  if (!graph || mode === "none" || root === null) return [];
   const edges = new Set<string>();
-  const queue = [root];
   const result: DirectedFlowEdge[] = [];
-  for (const from of queue) {
-    const follow = (relations: readonly NormalizedLineageEdge[], direction: FlowDirection) => {
-      for (const edge of relations) {
-        if (edges.has(edge.key)) continue;
-        edges.add(edge.key);
-        const forward = direction === "forward";
-        const nodeId = forward ? edge.target : edge.source;
-        const to = fields
-          ? fieldReferenceKey({ nodeId, fieldId: forward ? edge.targetField! : edge.sourceField! })
-          : nodeId;
-        result.push({ key: edge.key, direction, from, to });
-        // One excess edge signals static fallback, even for a very large component.
-        if (result.length > MAX_FLOW_PATHS) return;
-        if (!visited.has(to)) {
-          visited.add(to);
-          queue.push(to);
-        }
-      }
-    };
-    if (mode !== "upstream") follow(outgoing.get(from) ?? [], "forward");
-    if (result.length > MAX_FLOW_PATHS) break;
-    if (mode !== "downstream") follow(incoming.get(from) ?? [], "reverse");
-    if (result.length > MAX_FLOW_PATHS) break;
-  }
+  walkLineage(graph, root, traceMode(mode, directedTrace), (edge, from, to, forward) => {
+    if (edges.has(edge.key)) return;
+    edges.add(edge.key);
+    result.push({ key: edge.key, direction: forward ? "forward" : "reverse", from, to });
+    // One excess edge signals static fallback, even for a very large component.
+    return result.length <= MAX_FLOW_PATHS;
+  });
   return result;
 }
 

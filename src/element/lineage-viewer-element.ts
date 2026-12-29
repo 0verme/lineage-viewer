@@ -175,10 +175,13 @@ export class LineageViewerElement extends ElementBase {
       previous.layerGap !== this.resolvedOptions.layerGap ||
       previous.nodeGap !== this.resolvedOptions.nodeGap;
     const viewModeChanged = previous.viewMode !== this.resolvedOptions.viewMode;
+    const traceChanged =
+      previous.highlightMode !== this.resolvedOptions.highlightMode ||
+      previous.directedTrace !== this.resolvedOptions.directedTrace;
     const flowOptionsChanged =
       previous.flowAnimation !== this.resolvedOptions.flowAnimation ||
       previous.flowAnimationStyle !== this.resolvedOptions.flowAnimationStyle ||
-      previous.highlightMode !== this.resolvedOptions.highlightMode;
+      traceChanged;
     const densityChanged = previous.fieldDensity !== this.resolvedOptions.fieldDensity;
     if (densityChanged) this.densities.clear();
     if (
@@ -192,11 +195,7 @@ export class LineageViewerElement extends ElementBase {
       this.applySelection(null, "api");
     if (normalizationChanged) this.process(true, flowOptionsChanged);
     else if ((layoutChanged || viewModeChanged) && this.initialized) this.renderCurrent(true);
-    else if (
-      densityChanged ||
-      (previous.highlightMode !== this.resolvedOptions.highlightMode && this.hasDensity())
-    )
-      this.renderCurrent(false);
+    else if (densityChanged || (traceChanged && this.hasDensity())) this.renderCurrent(false);
     else if (
       previous.fitOnLoad !== this.resolvedOptions.fitOnLoad &&
       this.resolvedOptions.fitOnLoad &&
@@ -605,6 +604,7 @@ export class LineageViewerElement extends ElementBase {
         this.selectedId,
         this.resolvedOptions.highlightMode,
         this.selectedFieldRef,
+        this.resolvedOptions.directedTrace,
       );
       const display = this.hasDensity()
         ? projectFields(
@@ -716,6 +716,7 @@ export class LineageViewerElement extends ElementBase {
         this.selectedId,
         this.resolvedOptions.highlightMode,
         this.selectedFieldRef,
+        this.resolvedOptions.directedTrace,
       ),
     );
   }
@@ -733,6 +734,7 @@ export class LineageViewerElement extends ElementBase {
       this.selectedId,
       this.selectedFieldRef,
       this.resolvedOptions.highlightMode,
+      this.resolvedOptions.directedTrace,
     );
     this.renderer?.setFlowAnimation(edges, this.resolvedOptions.flowAnimationStyle);
   }

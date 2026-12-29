@@ -26,6 +26,8 @@ export interface LineageViewerOptions {
   nodeHeight?: number;
   layerGap?: number;
   nodeGap?: number;
+  /** Split "both" into independent upstream and downstream searches. */
+  directedTrace?: boolean;
   highlightMode?: "connected" | "both" | "upstream" | "downstream" | "none";
   viewMode?: LineageViewMode;
   flowAnimation?: FlowAnimationMode;
@@ -46,6 +48,7 @@ export interface ResolvedLineageViewerOptions {
   readonly nodeHeight: number;
   readonly layerGap: number;
   readonly nodeGap: number;
+  readonly directedTrace?: boolean;
   readonly highlightMode: "connected" | "both" | "upstream" | "downstream" | "none";
   readonly viewMode: LineageViewMode;
   readonly flowAnimation: FlowAnimationMode;
@@ -66,6 +69,7 @@ export const defaultLineageViewerOptions: ResolvedLineageViewerOptions = {
   nodeHeight: 72,
   layerGap: 72,
   nodeGap: 32,
+  directedTrace: false,
   highlightMode: "connected",
   viewMode: "mixed",
   flowAnimation: "off",
@@ -120,6 +124,10 @@ export function resolveOptions(
     nodeHeight: positive(values["nodeHeight"], current.nodeHeight),
     layerGap: positive(values["layerGap"], current.layerGap),
     nodeGap: positive(values["nodeGap"], current.nodeGap),
+    directedTrace:
+      typeof values["directedTrace"] === "boolean"
+        ? values["directedTrace"]
+        : (current.directedTrace ?? false),
     highlightMode: isHighlightMode(values["highlightMode"])
       ? values["highlightMode"]
       : current.highlightMode,

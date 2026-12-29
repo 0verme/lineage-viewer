@@ -27,6 +27,7 @@ export function workbenchOptions(
 ): LineageViewerOptions {
   return {
     ...defaults,
+    directedTrace: true,
     flowAnimationStyle: "flight",
     ...demo.viewerOptions,
     ...(matchMedia("(max-width:600px)").matches

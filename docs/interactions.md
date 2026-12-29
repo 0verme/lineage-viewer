@@ -12,8 +12,8 @@ Node selection uses table-level adjacency. Field selection uses an independent c
 
 - `upstream`: recursive incoming lineage
 - `downstream`: recursive outgoing lineage
-- `both`: both directions
-- `connected`: compatibility alias for `both` on fields
+- `both`: with `directedTrace: true`, combines independent upstream and downstream walks from the selection
+- `connected`: includes shared inputs and sibling outputs in the workbench. The component defaults to `directedTrace: false`, preserving the 1.x field alias between `both` and `connected`
 - `none`: selection only
 
 Related fields, edges, and owning nodes are highlighted; unrelated content is dimmed.

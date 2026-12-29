@@ -174,6 +174,8 @@ defineLineageViewer();
 
 鼠标滚轮以指针位置为锚点 zoom；空白处可拖动平移。点击节点或字段会选择并高亮血缘路径，点击字段边可检查转换详情，点击空白处会清除选择。`highlightMode` 可为 `connected`、`both`、`upstream`、`downstream` 或 `none`；可用 `fitView()`、`resetView()`、`focusNode()` 和 `focusField()` 控制视图。
 
+工作台将“双向追溯”与“全部关联”分开。以 `first_name → full_name ← last_name` 为例，选中 `first_name` 后，双向追溯只高亮它通往 `full_name` 的路径。切换到全部关联还会显示共同输入 `last_name`。嵌入组件默认保留 1.x 的高亮行为。使用 `viewer.setOptions({ directedTrace: true, highlightMode: "both" })` 启用工作台的双向追溯。
+
 ### Lineage Flow 动态追踪
 
 动效默认关闭。设置 `{ flowAnimation: "selection", flowAnimationStyle: "flight" }` 后，喜鹊会携带数据粒子沿选中的血缘曲线飞行。每次抵达表或映射字段后才会解锁下一段，分支最多同时出现三只喜鹊。已有宿主仅设置 `flowAnimation: "selection"` 时仍使用经典圆点。通过 `highlightMode` 选择上游、下游或双向追溯，调用 `viewer.replayFlowAnimation()` 可直接重播当前选择。

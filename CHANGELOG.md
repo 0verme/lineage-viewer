@@ -6,11 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Trace physical source fields through nonrecursive CTEs, positional `UNION` and `UNION ALL`, window functions and predicates in the SQLGlot adapter. Inspect indirect inputs in field metadata or draw them with `include_dependencies=True` or `--include-dependencies`. The running balance example lets you inspect each role and its SQL.
+
 ### Fixed
 
 - Trace upstream and downstream independently in the workbench and gallery. Embedded viewers can opt in with `directedTrace: true` and `highlightMode: "both"`. Use `connected` to include shared inputs and sibling branches.
 - Route direct dependencies around intermediate cards in all four layout directions. Keep field ports, pointer targets, focus, animation and exported paths aligned.
-- Report unsupported SQL scopes, ambiguous or duplicate outputs and row counts through `SqlGlotAdapterError`. The CLI exits with status 2 and preserves the previous output file.
+- Report unsupported SQL scopes, ambiguous or duplicate outputs and unsupported row counts through `SqlGlotAdapterError`. The CLI exits with status 2 and preserves the previous output file.
 - Avoid sorting the entire ready queue after each insertion when ranking wide graphs.
 
 ## [1.4.0] - 2026-12-02

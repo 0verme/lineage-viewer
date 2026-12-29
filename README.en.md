@@ -50,9 +50,11 @@ lineage-viewer is:
 
 It does not parse SQL, discover lineage, or store metadata. Those concerns can be added through independent adapters.
 
-The optional [SQLGlot Adapter](docs/sqlglot-adapter.md) traces projected values in a single
-`SELECT` with joins, aliases and column aggregates. It reports errors for unsupported inputs
-such as unions, CTEs, subqueries and duplicate output names. SQL parsing stays in Python.
+The optional [SQLGlot Adapter](docs/sqlglot-adapter.md) traces physical columns through
+nonrecursive CTEs, positional unions and windows. By default, it draws value edges and stores
+indirect inputs in target field metadata. Set `include_dependencies=True` or pass
+`--include-dependencies` to draw filter, join, partition and order edges too. Run `npm run dev`
+and visit `/examples/sqlglot-adapter/?example=advanced` to inspect each role. SQL parsing stays in Python.
 The dependency-free [OpenLineage Adapter](docs/openlineage-adapter.md) converts RunEvent jobs,
 datasets, schemas, and column lineage facets into the same Viewer schema.
 

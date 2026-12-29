@@ -14,6 +14,13 @@
         The committed graph below is generated from this SQL with
         <code>lineage-viewer-sqlglot</code>.
       </p>
+      <label>
+        Example
+        <select data-example>
+          <option value="basic">Grouped total</option>
+          <option value="advanced">Running balance · CTE + UNION ALL</option>
+        </select>
+      </label>
       <div class="grid">
         <section>
           <h2>SQL input</h2>
@@ -21,7 +28,9 @@
         </section>
         <section>
           <h2>Generated field lineage</h2>
+          <div class="roles" role="group" aria-label="Field role" hidden></div>
           <div class="viewer-shell"><lineage-viewer></lineage-viewer></div>
+          <div class="evidence" aria-live="polite"></div>
         </section>
       </div>
       <p class="status" aria-live="polite">Loading adapter output…</p>

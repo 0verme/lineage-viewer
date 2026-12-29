@@ -1,9 +1,10 @@
 # lineage-viewer SQLGlot adapter
 
-This independent Python adapter converts one SQL `SELECT` statement into JSON accepted by
-`lineage-viewer`. SQL parsing stays outside the viewer's browser runtime.
+Convert SQL to `lineage-viewer` schema 1.0 in Python. The adapter follows physical fields
+through nonrecursive CTEs, positional `UNION` and `UNION ALL`, joins, aggregates and windows.
+It runs independently of the browser component.
 
-## Install
+## Install from the repository root
 
 ```sh
 python -m pip install -e packages/adapter-sqlglot
@@ -14,27 +15,31 @@ python -m pip install -e packages/adapter-sqlglot
 ```python
 from lineage_viewer_adapter_sqlglot import sql_to_lineage
 
-graph = sql_to_lineage(
-    """
-    SELECT user_id, SUM(amount) AS total_amount
-    FROM orders
-    GROUP BY user_id
-    """,
-    target_table="order_summary",
+sql = """
+WITH paid AS (
+    SELECT user_id, amount, paid_at FROM orders WHERE status = 'paid'
 )
+SELECT SUM(amount) OVER (PARTITION BY user_id ORDER BY paid_at) AS balance
+FROM paid
+"""
+graph = sql_to_lineage(sql, target_table="balances", include_dependencies=True)
 ```
+
+Omit `include_dependencies` for a value-only graph. Target fields record indirect inputs
+in `metadata.sqlglot.dependencies`. Enable it to draw field edges labeled `filter`, `join`,
+`partition` and `order` as well. Clickable dependencies use the existing `dependency` edge type.
+Role, CTE expressions and UNION branch positions are available in `edge.metadata.sqlglot`.
 
 ## CLI
 
 ```sh
-lineage-viewer-sqlglot query.sql --target order_summary --output graph.json
+lineage-viewer-sqlglot query.sql --target balances --include-dependencies --output graph.json
 ```
 
-Use one top-level `SELECT` with named tables, qualified join columns and unique output names.
-The graph tracks value sources in projections, including scalar transformations and aggregates
-such as `SUM(amount)`. Columns used only for filtering, joining or grouping have no value edges.
+Use `--dialect` for a SQLGlot input dialect. The CLI reads stdin and writes stdout by default.
+Unsupported or ambiguous SQL raises `SqlGlotAdapterError` in Python. The CLI exits with status 2
+and preserves an existing output file. Use explicit columns for physical tables. Recursive CTEs,
+correlated subqueries, name-based unions and writes are unsupported.
 
-Unsupported inputs raise `SqlGlotAdapterError`. These include set operations, CTEs, subqueries,
-write statements, ambiguous references, duplicate output names, wildcard projections, window
-functions and row counts such as `COUNT(*)` with no source field. The CLI reports the reason
-on stderr, exits with status 2 and leaves any existing output file untouched.
+See the [adapter guide](https://github.com/0verme/lineage-viewer/blob/main/docs/sqlglot-adapter.md)
+for the dependency roles, scope limits and interactive running balance example.

@@ -48,7 +48,9 @@ lineage-viewer 专注于：
 - **Embeddable**：标准 Web Component，可用于原生 JavaScript、React、Vue 或 iframe 场景。
 - **Customizable**：Schema 驱动，接收已有的表、任务、数据集或字段血缘 JSON。
 
-组件不负责 SQL 解析、自动发现血缘或元数据存储。[SQLGlot Adapter](docs/sqlglot-adapter.md) 支持单层 `SELECT` 的投影字段、`JOIN`、别名和列聚合。遇到 `UNION`、CTE、子查询、重复输出名等无法可靠映射的输入时，适配器会明确报错。[OpenLineage Adapter](docs/openlineage-adapter.md) 可将 RunEvent 中的 Job、Dataset 与字段血缘转换为同一格式。两个 Adapter 均不会把解析依赖引入 Web Component 核心。
+[SQLGlot Adapter](docs/sqlglot-adapter.md) 在 Python 端解析非递归 CTE、按列序合并的 `UNION` / `UNION ALL`、窗口函数和筛选条件，追溯到物理表字段。默认仅绘制取值连线，间接依赖保存在目标字段的 `metadata.sqlglot.dependencies` 中。使用 `sql_to_lineage(sql, include_dependencies=True)` 或 CLI 参数 `--include-dependencies` 可将筛选、关联、分区和排序字段分别连线。运行 `npm run dev` 后打开 `/examples/sqlglot-adapter/?example=advanced`，可按角色检查[订单与退款累计净额](examples/sqlglot-adapter/advanced.sql)。
+
+[OpenLineage Adapter](docs/openlineage-adapter.md) 可将 RunEvent 中的 Job、Dataset 与字段血缘转换为同一格式。两个 Adapter 均不会把解析依赖引入 Web Component 核心。
 
 ## 快速开始
 

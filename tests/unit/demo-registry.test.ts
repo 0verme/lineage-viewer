@@ -57,6 +57,18 @@ describe("demo registry", () => {
       ),
     ).toBe(true);
   });
+  test("localizes the running balance title without rewriting its physical SQL sources", () => {
+    const english = findDemo("sql-running-balance")!;
+    const chinese = getLocalizedDemoData("zh-CN").find((demo) => demo.id === english.id)!;
+    expect(chinese.title).toBe("订单与退款累计净额");
+    expect(chinese.graph).toEqual(english.graph);
+    const { graph, diagnostics } = normalizeLineageGraphData(chinese.graph, {
+      validationMode: "strict",
+    });
+    expect(diagnostics).toEqual([]);
+    expect(graph?.nodes.map((node) => node.id)).toEqual(["customer_balance", "orders", "refunds"]);
+    expect(graph?.edges).toHaveLength(8);
+  });
   test("creates deterministic large graphs and defensive copies", () => {
     const first = findDemo("large-graph")?.graph;
     const second = findDemo("large-graph")?.graph;

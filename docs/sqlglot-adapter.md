@@ -6,18 +6,23 @@ load SQLGlot or connect to a database.
 
 ## Try the running balance example
 
+The [example graph](../examples/sqlglot-adapter/advanced.json) is checked in. Run `npm run dev`
+and open `/site/demo.html?id=sql-running-balance&lang=en` or
+`/site/playground.html?demo=sql-running-balance&lang=en`. Both open on
+`customer_balance.running_net`. To regenerate the graph from the [query](../examples/sqlglot-adapter/advanced.sql), run the following commands.
+
 ```sh
 python -m pip install -e packages/adapter-sqlglot
 lineage-viewer-sqlglot examples/sqlglot-adapter/advanced.sql \
   --target customer_balance --include-dependencies \
   --output examples/sqlglot-adapter/advanced.json
-npm run dev
 ```
 
-Open `/examples/sqlglot-adapter/?example=advanced`. The [query](../examples/sqlglot-adapter/advanced.sql)
-combines paid orders and approved refunds. Select **Value** to see how the refund amount is
-negated before the running sum. **Filter** shows the two predicates. **Partition** shows
-customer IDs and **Order** shows the two timestamps. Click a line to inspect the SQL.
+In **Field role**, select **Value**. The second `UNION ALL` branch shows `paid.net = -amount`
+before the running sum. **Filter** shows `WHERE status = 'paid'` and `WHERE approved = TRUE`.
+**Partition** shows customer IDs and **Order** shows the two timestamps. Click a line to read
+its **SQL evidence**, or locate the line from the selected field's evidence card. The standalone
+adapter example is also available at `/examples/sqlglot-adapter/?example=advanced`.
 
 The CLI also accepts `--dialect`, reads standard input when the path is omitted or `-`, and
 writes JSON to standard output when `--output` is omitted. On conversion errors it writes a
@@ -53,6 +58,23 @@ The viewer traverses every supplied field edge. Keep the default for value-only 
 | `partition` | Window `PARTITION BY`                                                                    | The window expression                                                     |
 | `order`     | Window `ORDER BY`                                                                        | The window expression                                                     |
 | `rows`      | Row-based functions such as `ROW_NUMBER()`, `COUNT(*) OVER (…)` or `HAVING COUNT(*) > 1` | Metadata only, with no invented source field or field edge                |
+
+### Filtering in the workbench
+
+The demo and JSON Playground start with the supplied edges. For the default graph above,
+select **Filter** to draw `orders.status → metrics.revenue` from the field metadata.
+Select **All** to include both connections, or **Value** to return to the amount alone.
+Only roles present in the graph or its field dependencies appear. A row dependency has no
+source field, so it can appear as evidence without adding a field edge.
+
+Role counts refer to field edges across the loaded graph. Select a field and use **Trace sources**
+or **Trace impact** to narrow the view. The path summary compares distinct reachable fields in
+the current view with those available across all roles and depths. Two branches from the same
+source field can therefore have two evidence cards but count as one upstream field.
+
+Filtering changes the displayed graph and its image exports. The input JSON, adapter defaults
+and embedded viewer API stay unchanged. The workbench reads the supplied evidence in the browser
+without parsing SQL or adding runtime dependencies to the core.
 
 ### Reading evidence
 

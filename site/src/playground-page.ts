@@ -192,8 +192,10 @@ function apply(): void {
   if (pendingSample) viewer.clearSelection();
   viewer.setOptions({ ...options, validationMode });
   viewer.setData(state.parseResult.value as LineageGraphData);
-  wb.refresh();
+  wb.refresh(state.parseResult.value as LineageGraphData);
   if (pendingSample?.id === "lineage-flow") viewer.selectField("raw_orders", "amount");
+  if (pendingSample?.id === "sql-running-balance")
+    viewer.selectField("customer_balance", "running_net");
   pendingSample = undefined;
   state.appliedRevision = state.revision;
   hasPreview = true;

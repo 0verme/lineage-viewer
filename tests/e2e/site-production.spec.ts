@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { demos } from "../../site/src/demo-registry.js";
 
 for (const path of ["/", "/demo.html?id=basic", "/playground.html"] as const) {
   test(`production site registers and renders lineage-viewer at ${path}`, async ({ page }) => {
@@ -24,7 +25,7 @@ for (const language of ["zh-CN", "en"] as const) {
     await page.goto(`/?lang=${language}`);
     const cards = page.locator("#demos article");
     const images = cards.locator("img");
-    await expect(images).toHaveCount(12);
+    await expect(images).toHaveCount(demos.length);
     expect(
       await images.evaluateAll(async (elements) => {
         const previews = elements as HTMLImageElement[];
@@ -36,7 +37,7 @@ for (const language of ["zh-CN", "en"] as const) {
     const urls = await cards
       .locator("a")
       .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
-    expect(new Set(urls).size).toBe(24);
+    expect(new Set(urls).size).toBe(demos.length * 2);
     for (const url of urls) {
       const response = await page.goto(url);
       expect(response?.status()).toBe(200);

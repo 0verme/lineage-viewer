@@ -16,7 +16,9 @@ lineage-viewer 是一个轻量、无框架依赖、可嵌入的数据血缘查�
 
 ### 大规模血缘分析
 
-在 240 个资产的十层数仓中搜索 `net_revenue_30d`，选中来源字段后切换“相关字段”和“局部下游”。状态栏会显示已加载和可见的资产数。宽表卡片列出已显示、总计和隐藏的字段数。点击卡片底部可展开字段，小地图可定位或拖动视口。[大图演示](https://lineage.overme.cn/demo.html?id=large-graph) · [跨渠道营收宽表](https://lineage.overme.cn/demo.html?id=wide-revenue) · [性能数据和录屏](./docs/evidence/large-graph/README.md)
+工作台加载至少 80 个资产时会显示“分层总览”。点击某一层，可按名称或 ID 搜索资产，查看主要上下游层之间的资产对数量。工作台优先使用节点的 `layer`，缺少分层的资产归入“未分层”。如果所有节点都未指定层级，则按依赖方向推算层级。
+
+在 [240 个资产的十层数仓](https://lineage.overme.cn/demo.html?id=large-graph)中搜索并选中 `net_revenue_30d`，默认可看到两跳下游。在这类大图中，从全图搜索并选中字段时，工作台按当前追溯方向（上游、下游或双向）进入局部视图。可切换“1 跳”“2 跳”或“返回完整图谱”。展开或收起宽表时，聚焦字段会保持在原来的屏幕位置。[跨渠道营收宽表](https://lineage.overme.cn/demo.html?id=wide-revenue) · [性能数据和录屏](./docs/evidence/large-graph/README.md)
 
 ## Features
 
@@ -29,7 +31,7 @@ lineage-viewer 是一个轻量、无框架依赖、可嵌入的数据血缘查�
 
 ## Demo
 
-首页默认选中订单金额，点击“播放追溯”可查看它如何经销售和退款分支流向看板。12 个案例均有真实图谱预览，并可打开独立演示或 JSON Playground。[在线画廊](https://lineage.overme.cn/) · [节点规范与浅深主题](./docs/design.md)
+首页默认选中订单金额，点击“播放追溯”可查看它如何经销售和退款分支流向看板。13 个案例均有真实图谱预览，并可打开独立演示或 JSON Playground。[在线画廊](https://lineage.overme.cn/) · [节点规范与浅深主题](./docs/design.md)
 
 - [Table lineage](https://lineage.overme.cn/demo.html?id=simple-pipeline)
 - [Column lineage](https://lineage.overme.cn/demo.html?id=column-basic)
@@ -48,7 +50,9 @@ lineage-viewer 专注于：
 - **Embeddable**：标准 Web Component，可用于原生 JavaScript、React、Vue 或 iframe 场景。
 - **Customizable**：Schema 驱动，接收已有的表、任务、数据集或字段血缘 JSON。
 
-[SQLGlot Adapter](docs/sqlglot-adapter.md) 在 Python 端解析非递归 CTE、按列序合并的 `UNION` / `UNION ALL`、窗口函数和筛选条件，追溯到物理表字段。默认仅绘制取值连线，间接依赖保存在目标字段的 `metadata.sqlglot.dependencies` 中。使用 `sql_to_lineage(sql, include_dependencies=True)` 或 CLI 参数 `--include-dependencies` 可将筛选、关联、分区和排序字段分别连线。运行 `npm run dev` 后打开 `/examples/sqlglot-adapter/?example=advanced`，可按角色检查[订单与退款累计净额](examples/sqlglot-adapter/advanced.sql)。
+[SQLGlot Adapter](docs/sqlglot-adapter.md) 在 Python 端解析非递归 CTE、按列序合并的 `UNION` / `UNION ALL`、窗口函数和筛选条件，追溯到物理表字段。默认仅绘制取值连线，间接依赖保存在目标字段的 `metadata.sqlglot.dependencies` 中。使用 `sql_to_lineage(sql, include_dependencies=True)` 或 CLI 参数 `--include-dependencies` 可将筛选、关联、分区和排序字段分别连线。
+
+运行 `npm run dev` 后打开 `/site/demo.html?id=sql-running-balance&lang=zh-CN`，在“字段角色”中选择“筛选”，可查看[订单与退款累计净额](examples/sqlglot-adapter/advanced.sql)的两条 `WHERE` 条件。切换到“取值”，在“SQL 证据”中查看退款金额在哪个 CTE、哪个 `UNION ALL` 分支取负。JSON Playground 也支持按角色查看元数据中的间接依赖，切换角色不会改写输入 JSON。
 
 [OpenLineage Adapter](docs/openlineage-adapter.md) 可将 RunEvent 中的 Job、Dataset 与字段血缘转换为同一格式。两个 Adapter 均不会把解析依赖引入 Web Component 核心。
 

@@ -8,10 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Trace physical source fields through nonrecursive CTEs, positional `UNION` and `UNION ALL`, window functions and predicates in the SQLGlot adapter. Inspect indirect inputs in field metadata or draw them with `include_dependencies=True` or `--include-dependencies`. The running balance example lets you inspect each role and its SQL.
+- Trace physical source fields through nonrecursive CTEs, positional `UNION` and `UNION ALL`, window functions and predicates in the SQLGlot adapter. Inspect indirect inputs in field metadata or draw them with `include_dependencies=True` or `--include-dependencies`. The running balance example combines orders and refunds in a windowed sum.
+- Filter SQLGlot field connections by role in demos and the JSON Playground. Inspect SQL expressions, CTE steps and UNION branches on fields and connections. Explore indirect dependencies from metadata without changing the input JSON.
+- Browse layers and search within a layer on graphs with at least 80 assets. Trace a field in either direction, switch between one and two hops and compare visible and available fields.
 
 ### Fixed
 
+- Keep the focused field in place when expanding or collapsing a wide table or changing field density.
 - Trace upstream and downstream independently in the workbench and gallery. Embedded viewers can opt in with `directedTrace: true` and `highlightMode: "both"`. Use `connected` to include shared inputs and sibling branches.
 - Route direct dependencies around intermediate cards in all four layout directions. Keep field ports, pointer targets, focus, animation and exported paths aligned.
 - Report unsupported SQL scopes, ambiguous or duplicate outputs and unsupported row counts through `SqlGlotAdapterError`. The CLI exits with status 2 and preserves the previous output file.

@@ -3,12 +3,14 @@ import { element } from "./dom.js";
 import { t } from "./i18n.js";
 import { button, disclosure } from "./workbench-controls.js";
 import { traceDependencies, type Endpoint } from "./workbench-analysis.js";
+import { rowEvidence, sqlCard, type InspectorContext } from "./workbench-evidence.js";
 
 export function inspect(
   graph: LineageGraphData,
   selected: Endpoint | null,
   relationship: LineageEdgeClickEventDetail | null,
   jump: (end: Endpoint) => void,
+  context: InspectorContext,
 ) {
   const body = element("div");
   body.className = "inspect-body";
@@ -40,7 +42,9 @@ export function inspect(
   }
   function metadata(value?: Record<string, unknown>) {
     if (value && Object.keys(value).length)
-      body.append(disclosure(t("metadata"), element("pre", JSON.stringify(value, null, 2))));
+      body.append(
+        onOpen(disclosure(t("metadata")), () => [element("pre", JSON.stringify(value, null, 2))]),
+      );
   }
   function mapping(edge: LineageEdge, includeAssets = false) {
     for (const [label, node, field] of [
@@ -57,6 +61,19 @@ export function inspect(
   }
   if (relationship) {
     const edge = relationship.edge;
+    const fact = context.sql && sqlCard(edge, reference(edge.source, edge.sourceField));
+    if (fact) {
+      body.append(
+        element("small", t("sqlEvidence")),
+        element("h2", relationship.target.label),
+        reference(edge.target, edge.targetField),
+        fact,
+      );
+      property(t("transformType"), edge.transformType);
+      property(t("id"), edge.id);
+      metadata(edge.metadata);
+      return body;
+    }
     body.append(
       element("small", t("relation")),
       element("h2", edge.label || relationship.source.label + " → " + relationship.target.label),
@@ -83,7 +100,14 @@ export function inspect(
     property(t("id"), field.id);
     property(t("dataType"), field.dataType);
     property(t("description"), field.description);
-    metadata(field.metadata);
+    if (!context.sql) metadata(field.metadata);
+    const actions = element("div");
+    actions.className = "wb-trace-actions";
+    actions.append(
+      button(t("fieldOrigins"), () => context.trace("upstream")),
+      button(t("fieldImpact"), () => context.trace("downstream")),
+    );
+    body.append(actions);
   } else {
     property(t("id"), node.id);
     property(t("type"), node.type ?? node.metadata?.["kind"]);
@@ -100,15 +124,29 @@ export function inspect(
       );
     metadata(node.metadata);
   }
+  const compare = context.visible !== context.available;
   body.append(
     element("h3", t("pathSummary")),
-    element("small", field ? t("loadedFields") : t("loadedTables")),
+    element(
+      "small",
+      compare
+        ? t("visibleTotals") + " · " + t(field ? "column" : "table")
+        : field
+          ? t("loadedFields")
+          : t("loadedTables"),
+    ),
   );
   for (const upstream of [true, false]) {
-    const path = traceDependencies(graph.edges, selected, upstream);
+    const path = traceDependencies(context.visible, selected, upstream);
+    const available = compare
+      ? traceDependencies(context.available, selected, upstream).length
+      : path.length;
     const direct = path.filter((n) => n.depth === 1).length;
     const group = disclosure(
-      (upstream ? t("upstreamTrace") : t("downstreamTrace")) + " · " + path.length,
+      (upstream ? t("upstreamTrace") : t("downstreamTrace")) +
+        " · " +
+        path.length +
+        (compare ? " / " + available : ""),
       element(
         "small",
         t("directLinks") + " " + direct + " · " + t("indirectLinks") + " " + (path.length - direct),
@@ -119,14 +157,33 @@ export function inspect(
     );
   }
   if (field) {
-    body.append(element("h3", t("transforms")));
-    const mappings = graph.edges.filter(
+    const mappings = context.visible.filter(
       (e) =>
         (e.source === node.id && e.sourceField === field.id) ||
         (e.target === node.id && e.targetField === field.id),
     );
-    if (!mappings.length) body.append(element("p", t("noTransforms")));
-    for (const edge of mappings) mapping(edge);
+    const rows =
+      context.active === "all" || context.active === "original" ? rowEvidence(field) : [];
+    const sql = context.sql || rows.length > 0;
+    body.append(element("h3", t(sql ? "sqlEvidence" : "transforms")));
+    if (!mappings.length && !rows.length) body.append(element("p", t("noTransforms")));
+    for (const edge of mappings) {
+      const id = edge.id;
+      const upstream = edge.target === node.id && edge.targetField === field.id;
+      const fact =
+        sql &&
+        sqlCard(
+          edge,
+          upstream
+            ? reference(edge.source, edge.sourceField)
+            : reference(edge.target, edge.targetField),
+          id ? () => context.locate(id) : undefined,
+        );
+      if (fact) body.append(fact);
+      else mapping(edge);
+    }
+    body.append(...rows);
+    if (context.sql) metadata(field.metadata);
   }
   return body;
 }

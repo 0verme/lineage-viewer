@@ -68,7 +68,7 @@ function render(current: LineageDemoDefinition): void {
   const viewer = document.createElement("lineage-viewer") as LineageViewerElement;
   viewer.setOptions(workbenchOptions(viewer.options, current));
   viewer.data = cloneGraph(current.graph);
-  const wb = createWorkbench(viewer);
+  const wb = createWorkbench(viewer, current.graph);
   const json = JSON.stringify(current.graph, null, 2);
   const tools = element("div");
   tools.className = "wb-aux";
@@ -90,4 +90,5 @@ function render(current: LineageDemoDefinition): void {
   shell.append(header, heading, wb.root, tools, siteFooter());
   appRoot.append(shell);
   if (current.id === "lineage-flow") viewer.selectField("raw_orders", "amount");
+  if (current.id === "sql-running-balance") viewer.selectField("customer_balance", "running_net");
 }

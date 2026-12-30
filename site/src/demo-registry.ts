@@ -1,3 +1,4 @@
+import runningBalance from "../../examples/sqlglot-adapter/advanced.json" with { type: "json" };
 import { largeWarehouse, revenueWarehouse } from "./warehouse-fixtures.js";
 import type {
   LineageEdge,
@@ -506,6 +507,23 @@ export const demos: readonly LineageDemoDefinition[] = [
     graph: columnTransformGraph(),
   },
   {
+    id: "sql-running-balance",
+    title: "Running balance",
+    summary: "Trace the SQL behind a running total of paid orders and approved refunds.",
+    description:
+      "Select running_net to inspect the UNION ALL branches, row filters and window keys used to calculate each customer's balance.",
+    category: "fields",
+    tags: ["SQLGlot", "CTE", "UNION ALL", "window functions"],
+    viewerOptions: {
+      viewMode: "column",
+      highlightMode: "both",
+      showEdgeLabels: false,
+      layerGap: 160,
+      nodeWidth: 190,
+    },
+    graph: runningBalance as LineageGraphData,
+  },
+  {
     id: "lineage-flow",
     title: "Lineage Flow animation",
     summary: "Follow selected table and field lineage in either direction.",
@@ -719,6 +737,13 @@ const chineseDemoText: Record<
     description: "查看字段级转换类型、计算表达式和带标签的字段连线。",
     tags: ["字段血缘", "数据转换", "表达式"],
   },
+  "sql-running-balance": {
+    title: "订单与退款累计净额",
+    summary: "按字段角色查看已支付订单和已批准退款如何计入客户累计净额。",
+    description:
+      "选择 running_net，查看 UNION ALL 两个分支的 SQL、行筛选条件以及窗口函数的分区和排序字段。",
+    tags: ["SQLGlot", "CTE", "UNION ALL", "窗口函数"],
+  },
   "lineage-flow": {
     title: "Lineage Flow 动态追踪",
     summary: "沿上游或下游方向查看选中的表级与字段级血缘。",
@@ -832,6 +857,7 @@ export function getLocalizedDemoData(language: Language): readonly LineageDemoDe
   return demos.map((demo) => ({
     ...demo,
     ...chineseDemoText[demo.id]!,
-    graph: localizedGraph(demo.graph),
+    // Keep physical table names identical to the adapter's SQL in both languages.
+    graph: demo.id === "sql-running-balance" ? cloneGraph(demo.graph) : localizedGraph(demo.graph),
   }));
 }

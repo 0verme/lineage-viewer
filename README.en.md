@@ -16,7 +16,9 @@ The demos and JSON Playground share a lineage workbench. Find an asset or field,
 
 ### Large graph analysis
 
-Find `net_revenue_30d` in the ten-layer, 240-asset warehouse. Choose related fields and a local downstream scope. The status line reports loaded and visible assets. Wide cards show visible, total and hidden fields. Expand a card or move the MiniMap viewport to inspect another table. [Large graph demo](https://lineage.overme.cn/demo.html?id=large-graph&lang=en) · [Revenue warehouse](https://lineage.overme.cn/demo.html?id=wide-revenue&lang=en) · [Benchmarks and recording](./docs/evidence/large-graph/README.md)
+With 80 or more assets, the workbench shows a layer overview. Open a layer to search its assets by name or ID and see the main upstream and downstream layers by asset-pair count. The overview groups assets by `node.layer` and puts missing labels under **Unassigned**. If no layer labels are present, it infers layers from dependencies.
+
+In the [ten-layer, 240-asset warehouse](https://lineage.overme.cn/demo.html?id=large-graph&lang=en), search for `net_revenue_30d` and select the field to see two downstream hops by default. On graphs of this size, choosing a field from a full-graph search opens a local view in the current trace direction (upstream, downstream or both). Switch between **1 hop** and **2 hops** or **Return to full graph**. Expanding or collapsing a wide table keeps the focused field in place. [Revenue warehouse](https://lineage.overme.cn/demo.html?id=wide-revenue&lang=en) · [Benchmarks and recording](./docs/evidence/large-graph/README.md)
 
 ## Features
 
@@ -29,7 +31,7 @@ Column edges can carry `passthrough`, `rename`, `transform`, or `aggregate` meta
 
 ## Demo
 
-The gallery starts on the order amount. Play its trace through sales and refunds to dashboard revenue. All 12 examples have real graph previews and links to a live demo and JSON Playground. [Demo Gallery](https://lineage.overme.cn/?lang=en) · [Card design and host themes](./docs/design.md)
+The gallery starts on the order amount. Play its trace through sales and refunds to dashboard revenue. All 13 examples have real graph previews and links to a live demo and JSON Playground. [Demo Gallery](https://lineage.overme.cn/?lang=en) · [Card design and host themes](./docs/design.md)
 
 - [Table lineage](https://lineage.overme.cn/demo.html?id=simple-pipeline&lang=en)
 - [Column lineage](https://lineage.overme.cn/demo.html?id=column-basic&lang=en)
@@ -53,8 +55,14 @@ It does not parse SQL, discover lineage, or store metadata. Those concerns can b
 The optional [SQLGlot Adapter](docs/sqlglot-adapter.md) traces physical columns through
 nonrecursive CTEs, positional unions and windows. By default, it draws value edges and stores
 indirect inputs in target field metadata. Set `include_dependencies=True` or pass
-`--include-dependencies` to draw filter, join, partition and order edges too. Run `npm run dev`
-and visit `/examples/sqlglot-adapter/?example=advanced` to inspect each role. SQL parsing stays in Python.
+`--include-dependencies` to draw filter, join, partition and order edges too. SQL parsing stays in Python.
+
+Run `npm run dev` and open `/site/demo.html?id=sql-running-balance&lang=en`. Choose **Filter** to
+see the two `WHERE` predicates in the [running balance query](examples/sqlglot-adapter/advanced.sql).
+Switch to **Value** and check **SQL evidence** for the CTE and `UNION ALL` branch that negates
+the refund amount. The JSON Playground also lets you explore indirect dependencies from field
+metadata without modifying the input JSON.
+
 The dependency-free [OpenLineage Adapter](docs/openlineage-adapter.md) converts RunEvent jobs,
 datasets, schemas, and column lineage facets into the same Viewer schema.
 

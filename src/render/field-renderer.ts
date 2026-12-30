@@ -27,6 +27,8 @@ export class FieldRenderer {
       const columns = document.createElement("div");
       columns.className = "field-columns";
       columns.title = fieldTooltip(field);
+      row.setAttribute("role", "group");
+      row.setAttribute("aria-label", columns.title);
       const label = document.createElement("span");
       label.className = "field-name";
       label.textContent = field.label ?? field.id;

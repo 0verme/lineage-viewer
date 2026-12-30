@@ -78,7 +78,8 @@ svg[data-panning] { cursor:grabbing; }
 .field-separator { stroke:var(--rule); pointer-events:none; }
 .field-columns { box-sizing:border-box; display:flex; align-items:center; gap:8px; height:calc(100% - 4px); margin:2px 4px; border-radius:4px; padding:0 8px; }
 .field-name { flex:1 1 auto; min-width:0; font:400 12px/18px var(--font); color:var(--lineage-field-text,var(--ink)); }
-.field-data-type { flex:0 0 auto; max-width:52%; font:400 10.5px/16px var(--mono); color:var(--lineage-field-type,var(--secondary)); text-align:right; }
+.field-name:not(:last-child) { flex-shrink:0; max-width:calc(100% - 8px); }
+.field-data-type { flex:0 1 auto; min-width:0; max-width:52%; font:400 10.5px/16px var(--mono); color:var(--lineage-field-type,var(--secondary)); text-align:right; }
 .field-row:is([data-dimmed],[data-search-dimmed]) .field-name { color:var(--secondary); }
 .field-row:hover .field-columns { background:color-mix(in srgb,var(--secondary) 7%,var(--paper)); }
 .field-row[data-highlighted] .field-columns { background:var(--tint); }

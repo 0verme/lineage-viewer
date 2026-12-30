@@ -327,7 +327,6 @@ export class LineageViewerElement extends ElementBase {
     else if (mode === "all" || mode === "related" || mode === "collapsed")
       this.densities.set(nodeId, mode);
     else return;
-    this.focusedField = null;
     this.renderCurrent(false, nodeId);
   }
   stopFlowAnimation(): void {
@@ -407,8 +406,14 @@ export class LineageViewerElement extends ElementBase {
     if (this.resolvedOptions.viewMode === "table") return this.focusNode(reference.nodeId);
     let node = this.findSceneNode(reference.nodeId);
     if (!node) return;
-    if (this.hasDensity() && fieldRowCenter(node.node, reference.fieldId) === null) {
-      this.focusedField = reference;
+    const previous = this.focusedField;
+    this.focusedField = reference;
+    if (
+      this.hasDensity() &&
+      (fieldRowCenter(node.node, reference.fieldId) === null ||
+        (previous &&
+          (previous.nodeId !== reference.nodeId || previous.fieldId !== reference.fieldId)))
+    ) {
       this.renderCurrent(false, reference.nodeId);
       node = this.findSceneNode(reference.nodeId);
       if (!node) return;
@@ -584,7 +589,7 @@ export class LineageViewerElement extends ElementBase {
   }
   private renderCurrent(
     newScene: boolean,
-    anchorId = this.selectedFieldRef?.nodeId ?? this.selectedId,
+    changedNodeId = this.selectedId,
     scopeViewport?: ScopeViewport | null,
   ): void {
     if (!this.initialized || this.renderer === null || this.state === "destroyed") return;
@@ -593,6 +598,8 @@ export class LineageViewerElement extends ElementBase {
     renderer.stopFlowAnimation();
     if (this.renderer !== renderer || this.graph !== graph) return;
     this.root.querySelector(".state")?.remove();
+    const field = this.focusedField ?? this.selectedFieldRef;
+    const anchorId = field?.nodeId ?? changedNodeId;
     const oldAnchor = anchorId ? this.sceneNodes.get(anchorId) : null;
     if (this.state === "rendered" && this.graph !== null) {
       this.viewGraph = createLineageViewGraph(
@@ -667,9 +674,17 @@ export class LineageViewerElement extends ElementBase {
       else {
         this.viewport?.updateBounds(bounds(this.scene));
         const anchor = anchorId ? this.sceneNodes.get(anchorId) : null;
-        if (oldAnchor && anchor && (oldAnchor.x !== anchor.x || oldAnchor.y !== anchor.y)) {
-          const scale = this.viewport?.getTransform().scale ?? 1;
-          this.viewport?.pan((oldAnchor.x - anchor.x) * scale, (oldAnchor.y - anchor.y) * scale);
+        if (oldAnchor && anchor) {
+          // A density change can move both the card and the row within it.
+          const before = field && fieldRowCenter(oldAnchor.node, field.fieldId);
+          const after = field && fieldRowCenter(anchor.node, field.fieldId);
+          const dx = oldAnchor.x - anchor.x;
+          const dy =
+            oldAnchor.y - anchor.y + (before !== null && after !== null ? before - after : 0);
+          if (dx || dy) {
+            const scale = this.viewport?.getTransform().scale ?? 1;
+            this.viewport?.pan(dx * scale, dy * scale);
+          }
         }
       }
       this.renderer.setInteractionState(interaction);

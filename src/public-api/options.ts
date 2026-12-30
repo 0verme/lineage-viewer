@@ -1,3 +1,9 @@
+import type {
+  NodeAlignment,
+  PortStyle,
+  LineageNodeRenderer,
+  LineageEdgeStyleResolver,
+} from "./appearance.js";
 import type { ValidationMode } from "../schema/types.js";
 
 export type LineageViewMode = "table" | "column" | "mixed";
@@ -22,6 +28,10 @@ export interface LineageViewerOptions {
   showSelfLoops?: boolean;
   showEdgeLabels?: boolean;
   validationMode?: ValidationMode;
+  nodeAlignment?: NodeAlignment;
+  portStyle?: PortStyle;
+  nodeRenderer?: LineageNodeRenderer | null;
+  edgeStyle?: LineageEdgeStyleResolver | null;
   nodeWidth?: number;
   nodeHeight?: number;
   layerGap?: number;
@@ -44,6 +54,10 @@ export interface ResolvedLineageViewerOptions {
   readonly showSelfLoops: boolean;
   readonly showEdgeLabels: boolean;
   readonly validationMode: ValidationMode;
+  readonly nodeAlignment: NodeAlignment;
+  readonly portStyle: PortStyle;
+  readonly nodeRenderer: LineageNodeRenderer | null;
+  readonly edgeStyle: LineageEdgeStyleResolver | null;
   readonly nodeWidth: number;
   readonly nodeHeight: number;
   readonly layerGap: number;
@@ -65,6 +79,10 @@ export const defaultLineageViewerOptions: ResolvedLineageViewerOptions = {
   showSelfLoops: false,
   showEdgeLabels: false,
   validationMode: "lenient",
+  nodeAlignment: "start",
+  portStyle: "none",
+  nodeRenderer: null,
+  edgeStyle: null,
   nodeWidth: 180,
   nodeHeight: 72,
   layerGap: 72,
@@ -82,6 +100,10 @@ export function resolveOptions(
 ): ResolvedLineageViewerOptions {
   if (patch === null || typeof patch !== "object" || Array.isArray(patch)) return current;
   const values = patch as Record<string, unknown>;
+  const alignment = values["nodeAlignment"];
+  const ports = values["portStyle"];
+  const renderer = values["nodeRenderer"];
+  const edgeStyle = values["edgeStyle"];
   const density = values["fieldDensity"];
   const limits = values["semanticZoomThresholds"] as Partial<SemanticZoomThresholds> | null;
   const valid =
@@ -120,6 +142,17 @@ export function resolveOptions(
       values["validationMode"] === "strict" || values["validationMode"] === "lenient"
         ? values["validationMode"]
         : current.validationMode,
+    nodeAlignment:
+      alignment === "center" || alignment === "start" ? alignment : current.nodeAlignment,
+    portStyle: ports === "circle" || ports === "none" ? ports : current.portStyle,
+    nodeRenderer:
+      renderer === null || typeof renderer === "function"
+        ? (renderer as LineageNodeRenderer | null)
+        : current.nodeRenderer,
+    edgeStyle:
+      edgeStyle === null || typeof edgeStyle === "function"
+        ? (edgeStyle as LineageEdgeStyleResolver | null)
+        : current.edgeStyle,
     nodeWidth: positive(values["nodeWidth"], current.nodeWidth),
     nodeHeight: positive(values["nodeHeight"], current.nodeHeight),
     layerGap: positive(values["layerGap"], current.layerGap),

@@ -64,6 +64,10 @@ Reading `options` returns a resolved snapshot. Setting it accepts a partial `Lin
 | `showSelfLoops`            | `boolean`, `false`                                                             | Renormalizes data.                                                                                     |
 | `showEdgeLabels`           | `boolean`, `false`                                                             | Renders edge labels.                                                                                   |
 | `validationMode`           | `"strict" \| "lenient"`, `"lenient"`                                           | Controls validation recovery.                                                                          |
+| `nodeAlignment`            | `"start" \| "center"`, `"start"`                                               | Aligns ranks within each connected component.                                                          |
+| `portStyle`                | `"none" \| "circle"`, `"none"`                                                 | Adds routed table ports. Field anchors retain their row positions.                                     |
+| `nodeRenderer`             | `LineageNodeRenderer \| null`, `null`                                          | Supplies a declarative card header and emphasis.                                                       |
+| `edgeStyle`                | `LineageEdgeStyleResolver \| null`, `null`                                     | Supplies the resting color, width and dash pattern of each wire.                                       |
 | `nodeWidth` / `nodeHeight` | positive `number`, `180` / `72`                                                | Sets minimum node dimensions. Field rows can increase height.                                          |
 | `layerGap` / `nodeGap`     | positive `number`, `72` / `32`                                                 | Recalculates layout.                                                                                   |
 | `highlightMode`            | `"connected" \| "both" \| "upstream" \| "downstream" \| "none"`, `"connected"` | Controls recursive selection highlighting. By default, `connected` and `both` behave alike for fields. |
@@ -83,6 +87,50 @@ Read-only properties:
 Set `viewer.setOptions({ directedTrace: true, highlightMode: "both" })` to follow upstream and downstream paths independently for a field or table. The workbench and gallery enable this option. In `first_name → full_name ← last_name`, selecting `first_name` highlights the path to `full_name`. Switch to `"connected"` to include the other input, `last_name`. Both animations follow the highlighted paths. Local scope always follows its own direction and depth limits.
 
 With `directedTrace` omitted or false, existing hosts keep the 1.x behavior. For field selection, `"both"` and `"connected"` are aliases that follow the entire connected component.
+
+## Card and edge appearance
+
+These options are available starting in 1.5.0. In [the portal example](../examples/appearance/main.ts) one dataset drives both themes. Hosts can pass the same `options` object to the React wrapper.
+
+```ts
+import type { LineageViewerOptions } from "lineage-viewer";
+
+const options: LineageViewerOptions = {
+  nodeAlignment: "center",
+  portStyle: "circle",
+  nodeWidth: 190,
+  nodeHeight: 94,
+  nodeRenderer(node) {
+    if (node.id === "sales") {
+      return {
+        context: "DWS · 汇总层",
+        icon: "table",
+        accent: "#3480db",
+        badge: "当前",
+        emphasized: true,
+      };
+    }
+    if (node.metadata?.["kind"] === "metric") {
+      return { context: "业务指标", icon: "metric", accent: "#7455df" };
+    }
+  },
+  edgeStyle(edge) {
+    if (edge.target === "push") return { color: "#de851e", width: 1.5, dashed: true };
+    if (edge.source === "sales") return { color: "#7455df" };
+  },
+};
+viewer.setOptions(options);
+```
+
+- `center` offsets shorter ranks along the cross axis in each connected component before routing. Focus, fit, the minimap, pointer targets, motion and export share those coordinates. The rank order and gaps stay intact in all four directions.
+- `circle` adds one marker for each distinct table attachment point, including parallel paths. Use `--lineage-node-port` to set the default outline. A card accent also colors its ports.
+- `nodeRenderer` returns a `LineageNodeAppearance` description. Context replaces the kind/schema/layer text. An empty string hides that text. The badge is a short plain-text label. Emphasis persists independently of selection and uses `--lineage-node-selected-border`. Use a height of at least 80 for the larger header tile. Field rows keep the compact header.
+- Choose a built-in `LineageNodeIcon` from `table`, `view`, `field`, `dataset`, `database`, `file`, `job`, `report`, `metric`, `api`, `send` and `unknown`. Both `accent` and `color` accept 3, 4, 6 or 8 hex digits after `#`. The component treats text literally and never inserts callback output as markup.
+- `edgeStyle` returns a `LineageEdgeStyle`. Set `width` between 0.5 and 6 scene units and `dashed: true` for a 5/4 pattern. Hover, trace and flow colors take precedence. The dense overview batches up to 32 custom resting paint combinations, then falls back to the overview palette for additional combinations. Detailed rendering and full-scene export keep the complete styles.
+- Use pure synchronous callbacks. Treat all arguments, including nested metadata, as read-only. They run on projected data when the scene is built. Returning `null` or `undefined` or throwing falls back to default rendering for that item. Invalid properties are ignored. Return a new function when theme inputs change. Memoize React options between changes.
+- To restore defaults, call `viewer.setOptions({ nodeAlignment: "start", portStyle: "none", nodeRenderer: null, edgeStyle: null })`. Omitted keys preserve earlier options. Updating just the two callbacks or port style preserves the current viewport and selection. Alignment changes trigger layout and the configured fit behavior.
+
+Supported style hooks include `::part(node)`, `::part(node-surface)`, `::part(node-icon)`, `::part(node-icon-background)`, `::part(node-context)`, `::part(node-badge)`, `::part(node-title)`, `::part(node-subtitle)`, `::part(node-emphasis)`, `::part(node-port)` and `::part(field-anchor)`. Context and badge parts exist on custom headers. Keep the title and subtitle line heights at 20 and 16 pixels to align with the built-in icon. SVG and PNG export use native text and shapes. Existing [export limits](./export.md) apply.
 
 ## View modes
 

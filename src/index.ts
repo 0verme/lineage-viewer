@@ -1,5 +1,5 @@
 /** The current package version. */
-export const packageVersion = "1.4.0" as const;
+export const packageVersion = "1.5.0" as const;
 
 export { LineageViewerElement } from "./element/index.js";
 export { defineLineageViewer } from "./registration.js";
@@ -49,3 +49,13 @@ export type {
 export type { LineageScope, SceneOverview, FlowStatus } from "./public-api/scene.js";
 
 export * from "./public-api/export.js";
+
+export type {
+  LineageNodeAppearance,
+  LineageNodeIcon,
+  LineageNodeRenderer,
+  LineageEdgeStyle,
+  LineageEdgeStyleResolver,
+  NodeAlignment,
+  PortStyle,
+} from "./public-api/appearance.js";

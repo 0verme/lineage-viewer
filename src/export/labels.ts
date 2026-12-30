@@ -132,6 +132,17 @@ export function exportLabelBox(
     line(context.toUpperCase(), pseudo, { ...title, y: title.y - h, height: h });
   }
   for (const el of content.children) {
+    if (el.classList.contains("node-topline")) {
+      for (const label of el.children) {
+        line(
+          label.textContent ?? "",
+          getComputedStyle(label),
+          rect(label),
+          label.classList.contains("node-badge") ? "end" : "start",
+        );
+      }
+      continue;
+    }
     line(
       el.textContent ?? "",
       getComputedStyle(el),

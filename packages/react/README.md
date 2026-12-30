@@ -14,6 +14,10 @@ const ref = useRef<LineageViewerCanvasHandle>(null);
 />;
 ```
 
+## Card and edge appearance
+
+Since 1.5.0, pass `options={{ nodeAlignment: "center", portStyle: "circle" }}` to `LineageViewerCanvas` to center each rank and show table ports. Use `nodeRenderer` and `edgeStyle` in the same options object to customize individual cards and relations. [Portal example](https://github.com/0verme/lineage-viewer/tree/main/examples/appearance)
+
 ## Image export
 
 Inside a host click handler, obtain `const viewer = ref.current?.getElement()`. If mounted, `await viewer.exportPng({ scope: "viewport", scale: 2 })` returns an image Blob. The host supplies the download and file name.

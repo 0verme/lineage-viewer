@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>血缘分析 · Lineage Viewer</title>
+    <style>
+      :root {
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
+        background: #f6f7fb;
+        color: #202439;
+        --brand: #654acd;
+        --line: #e1e5f1;
+        --secondary: #69718c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        min-height: 460px;
+      }
+      header,
+      nav,
+      footer,
+      .group,
+      .segment {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header,
+      nav,
+      footer {
+        justify-content: space-between;
+      }
+      header {
+        padding: 23px clamp(14px, 2.7vw, 48px) 18px;
+      }
+      h1 {
+        font-size: 22px;
+        letter-spacing: -0.5px;
+        font-weight: 650;
+        margin: 0;
+      }
+      h1 span {
+        color: var(--secondary);
+        font: 500 13px system-ui;
+        margin-left: 13px;
+        letter-spacing: 0;
+      }
+      main {
+        background: #fff;
+        border: 1px solid var(--line);
+        margin: 0 clamp(12px, 2.7vw, 48px) 24px;
+        overflow: hidden;
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        box-shadow: 0 3px 15px #2e265206;
+      }
+      nav,
+      footer {
+        padding: 13px 19px;
+      }
+      nav {
+        border-bottom: 1px solid var(--line);
+      }
+      footer {
+        border-top: 1px solid var(--line);
+      }
+      button,
+      select {
+        font: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: white;
+        padding: 7px 13px;
+        color: inherit;
+      }
+      button:hover,
+      select:hover {
+        color: var(--brand);
+        background: #f6f5ff;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--brand);
+      }
+      .segment {
+        gap: 2px;
+        border-radius: 10px;
+        padding: 3px;
+        background: #f3f4fa;
+      }
+      .segment button {
+        background: transparent;
+        border: none;
+        color: var(--secondary);
+        padding: 6px 15px;
+      }
+      .segment button[aria-pressed="true"] {
+        background: white;
+        color: var(--brand);
+        box-shadow: 0 1px 4px #171f4418;
+      }
+      #export {
+        background: var(--brand);
+        color: white;
+        border-color: var(--brand);
+      }
+      #export:hover {
+        filter: brightness(1.1);
+      }
+      output,
+      #status,
+      .legend {
+        font-size: 12px;
+        color: var(--secondary);
+        font-variant-numeric: tabular-nums;
+      }
+      .legend {
+        gap: 16px;
+      }
+      .legend span::before {
+        content: "";
+        display: inline-block;
+        width: 15px;
+        height: 3px;
+        margin-right: 6px;
+        background: var(--color);
+        vertical-align: middle;
+        border-radius: 2px;
+      }
+      lineage-viewer {
+        display: block;
+        flex: 1;
+        min-height: 0;
+      }
+      lineage-viewer.portal {
+        --lineage-background: #fafbfe;
+        --lineage-canvas-pattern: radial-gradient(#dfe3ef 1px, transparent 1.15px);
+        --lineage-node-selected-border: var(--brand);
+        --lineage-edge-highlight-color: var(--brand);
+        --lineage-node-text: #202439;
+        --lineage-node-subtitle: var(--secondary);
+        --lineage-node-border: #d4d8e7;
+        --lineage-node-radius: 11px;
+        --lineage-node-shadow: drop-shadow(0 2px 2px #1923500d);
+        --lineage-font-family:
+          -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        --lineage-dimmed-opacity: 0.32;
+      }
+      lineage-viewer.portal::part(node-subtitle) {
+        font:
+          400 11px/16px ui-monospace,
+          Menlo,
+          monospace;
+        letter-spacing: -0.2px;
+      }
+      #status {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+      [hidden] {
+        display: none;
+      }
+      @media (max-width: 730px) {
+        lineage-viewer.portal::part(node-subtitle) {
+          display: none;
+        }
+        lineage-viewer.portal::part(node-title) {
+          white-space: normal;
+          text-align: center;
+          font-size: 13px;
+          line-height: 16px;
+        }
+        lineage-viewer.portal::part(node-context) {
+          font-size: 9px;
+        }
+        h1 span,
+        .legend {
+          display: none;
+        }
+        header {
+          padding: 12px;
+          gap: 8px;
+        }
+        nav,
+        footer {
+          padding: 9px;
+          gap: 8px;
+        }
+        main {
+          margin: 0 8px 9px;
+        }
+        .group {
+          gap: 6px;
+        }
+        button,
+        select,
+        .segment button {
+          padding: 6px 8px;
+        }
+        .group output {
+          min-width: 32px;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>血缘分析<span>Lineage Viewer</span></h1>
+      <div class="group">
+        <div class="segment" aria-label="图谱样式">
+          <button id="native" aria-pressed="false">默认样式</button>
+          <button id="portal" aria-pressed="true">门户样式</button>
+        </div>
+        <button id="export">导出 SVG</button>
+      </div>
+    </header>
+    <main>
+      <nav aria-label="图谱视图">
+        <div class="group">
+          <div class="segment" aria-label="血缘层级">
+            <button id="table" aria-pressed="true">表级</button>
+            <button id="column" aria-pressed="false">字段级</button>
+          </div>
+          <select id="direction" aria-label="布局方向">
+            <option value="LR">从左到右</option>
+            <option value="RL">从右到左</option>
+            <option value="TB">从上到下</option>
+            <option value="BT">从下到上</option>
+          </select>
+        </div>
+        <span id="status" role="status"></span>
+      </nav>
+      <lineage-viewer class="portal" aria-label="零售交易血缘"></lineage-viewer>
+      <footer>
+        <div class="group">
+          <button id="out" aria-label="缩小">−</button><output id="scale"></output
+          ><button id="in" aria-label="放大">＋</button> <button id="fit">适应画布</button
+          ><button id="reset">清除选择</button>
+        </div>
+        <div class="legend group" id="legend"></div>
+      </footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

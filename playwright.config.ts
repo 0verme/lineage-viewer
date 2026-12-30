@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const crossBrowser = [
+  "appearance.spec.ts",
   "export.spec.ts",
   "integration-blockers.spec.ts",
   "minimap.spec.ts",

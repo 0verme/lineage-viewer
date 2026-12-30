@@ -58,6 +58,7 @@ function createAnchor(
   y: number,
 ): SVGCircleElement {
   const anchor = createSvgElement("circle");
+  anchor.setAttribute("part", "field-anchor");
   anchor.setAttribute("class", `field-anchor field-anchor-${side}`);
   anchor.setAttribute("data-field-id", fieldId);
   anchor.setAttribute("data-port-side", side);

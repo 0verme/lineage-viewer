@@ -52,6 +52,52 @@ describe("LineageViewerCanvas", () => {
     expect(viewer?.shadowRoot?.childElementCount).toBe(0);
   });
 
+  it("applies and removes portal appearance on the same viewer", () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    const ref = { current: null as LineageViewerCanvasHandle | null };
+    act(() => {
+      root.render(
+        <LineageViewerCanvas
+          ref={ref}
+          data={graph}
+          options={{
+            nodeAlignment: "center",
+            portStyle: "circle",
+            nodeRenderer: (node) =>
+              node.id === "a" ? { icon: "metric", badge: "Current", emphasized: true } : null,
+            edgeStyle: (edge) => (edge.id === "edge" ? { color: "#7455df", dashed: true } : null),
+          }}
+        />,
+      );
+    });
+    const viewer = ref.current!.getElement()!;
+    const tree = viewer.shadowRoot!;
+    expect(viewer.options.nodeAlignment).toBe("center");
+    expect(tree.querySelector('[part="node-badge"]')?.textContent).toBe("Current");
+    expect(tree.querySelectorAll('[part="node-port"]')).toHaveLength(2);
+    expect(tree.querySelector('[part~="edge"]')?.getAttribute("stroke-dasharray")).toBe("5 4");
+    viewer.selectNode("b");
+    act(() => {
+      root.render(
+        <LineageViewerCanvas
+          ref={ref}
+          data={graph}
+          options={{
+            nodeRenderer: null,
+            edgeStyle: null,
+            portStyle: "none",
+          }}
+        />,
+      );
+    });
+    expect(ref.current?.getElement()).toBe(viewer);
+    expect(viewer.selectedNodeId).toBe("b");
+    expect(tree.querySelector(".node-badge,.node-port,[stroke-dasharray]")).toBeNull();
+    act(() => root.unmount());
+  });
+
   it("forwards node, field, and edge event details without remounting", () => {
     const container = document.createElement("div");
     document.body.append(container);

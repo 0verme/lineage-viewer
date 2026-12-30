@@ -75,7 +75,7 @@ datasets, schemas, and column lineage facets into the same Viewer schema.
 A host can distinguish planned and observed dependencies with `metadata.styleToken` and CSS `::part()`. [Host integration](docs/production-integration.md) · [Image export](docs/export.md)
 
 ```sh
-npm install --save-exact lineage-viewer@1.4.0
+npm install --save-exact lineage-viewer@1.5.0
 ```
 
 ```html
@@ -85,6 +85,12 @@ npm install --save-exact lineage-viewer@1.4.0
 ```ts
 import "lineage-viewer/define";
 ```
+
+### Portal appearance (1.5.0)
+
+Run `npm run dev` and open `/examples/appearance/` on the development server. The [interactive example](./examples/appearance/index.html) switches between default and centered layouts, table and column views, and all four directions. It also exports the scene as SVG.
+
+Set `nodeAlignment: "center"` and `portStyle: "circle"` to align ranks within each connected component and show routed table ports. Use `nodeRenderer` for icon tiles, badges and persistent emphasis, and `edgeStyle` for wire colors, widths and dashes. React hosts pass the same [appearance options](docs/public-api.md#card-and-edge-appearance) to `LineageViewerCanvas`. These options preserve the original appearance by default.
 
 ## Project status
 
@@ -120,7 +126,7 @@ Use lineage-viewer to visualize standardized nodes and edges for warehouses, ETL
 Install from npm:
 
 ```sh
-npm install --save-exact lineage-viewer@1.4.0
+npm install --save-exact lineage-viewer@1.5.0
 ```
 
 ```html

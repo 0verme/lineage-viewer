@@ -45,34 +45,57 @@ export function createLayeredRenderScene(
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const fractions = routeFractions(graph, byId, options.direction);
   const crossLayer = createCrossLayerRouter(layout.nodes, options);
-  const edges: RenderEdge[] = graph.edges.flatMap((edge) => {
+  const ports = options.portStyle === "circle" ? new Map<PlacedNode, Map<string, Point>>() : null;
+  const edges: RenderEdge[] = [];
+  for (const edge of graph.edges) {
     const source = byId.get(edge.source);
     const target = byId.get(edge.target);
-    return source === undefined || target === undefined
-      ? []
-      : [
-          {
-            key: edge.key,
-            edge,
-            ...routeEdge(
-              source,
-              target,
-              edge,
-              options.direction,
-              fractions.ports.get(edge.key) ?? 0,
-              fractions.lanes.get(edge.key) ?? 0,
-              crossLayer,
-            ),
-          },
-        ];
-  });
-  const scene = { width: layout.width, height: layout.height, nodes, edges };
+    if (!source || !target) continue;
+    const { path, labelX, labelY, start, end } = routeEdge(
+      source,
+      target,
+      edge,
+      options.direction,
+      fractions.ports.get(edge.key) ?? 0,
+      fractions.lanes.get(edge.key) ?? 0,
+      crossLayer,
+    );
+    edges.push({ key: edge.key, edge, path, labelX, labelY });
+    if (ports && edge.sourceField === undefined && edge.targetField === undefined) {
+      addPort(ports, source, start);
+      addPort(ports, target, end);
+    }
+  }
+  const scene = {
+    width: layout.width,
+    height: layout.height,
+    nodes: ports?.size
+      ? nodes.map((node) => {
+          const points = ports.get(node);
+          return points ? { ...node, ports: [...points.values()] } : node;
+        })
+      : nodes,
+    edges,
+  };
   if (display) return scene;
   const graphCache = sceneCache.get(graph) ?? new Map<string, RenderScene>();
   if (graphCache.size >= maximumCachedLayouts) graphCache.delete(graphCache.keys().next().value!);
   graphCache.set(cacheKey, scene);
   sceneCache.set(graph, graphCache);
   return scene;
+}
+
+// Store the router's exact endpoint relative to the original card, even when
+// parallel edges moved the attachment point or a loop uses a different side.
+function addPort(ports: Map<PlacedNode, Map<string, Point>>, node: PlacedNode, point: Point) {
+  let points = ports.get(node);
+  if (!points) {
+    points = new Map<string, Point>();
+    ports.set(node, points);
+  }
+  const x = point.x - node.x;
+  const y = point.y - node.y;
+  points.set(`${x},${y}`, { x, y });
 }
 
 /** Distribute coincident ports separately from wires sharing a routing channel. */
@@ -128,6 +151,8 @@ function rowCenter(node: RenderNode, field: string) {
 function layoutCacheKey(options: ResolvedLineageViewerOptions): string {
   return JSON.stringify([
     options.direction,
+    options.nodeAlignment,
+    options.portStyle,
     options.nodeWidth,
     options.nodeHeight,
     options.layerGap,
@@ -136,6 +161,8 @@ function layoutCacheKey(options: ResolvedLineageViewerOptions): string {
 }
 
 interface RoutedEdge {
+  readonly start: Point;
+  readonly end: Point;
   readonly path: string;
   readonly labelX: number;
   readonly labelY: number;
@@ -189,7 +216,7 @@ function routeEdge(
     }
   }
   if (target.rank > source.rank + 1 || vertical)
-    return crossLayer(source, target, start, end, field, lane);
+    return { start, end, ...crossLayer(source, target, start, end, field, lane) };
   const middle = (start.x + end.x) / 2;
   return cubicRoute(start, { x: middle, y: start.y }, { x: middle, y: end.y }, end);
 }
@@ -280,6 +307,8 @@ function cubicRoute(start: Point, control1: Point, control2: Point, end: Point):
   const midpoint = (axis: "x" | "y") =>
     (start[axis] + 3 * control1[axis] + 3 * control2[axis] + end[axis]) / 8;
   return {
+    start,
+    end,
     path: `M ${start.x} ${start.y} C ${control1.x} ${control1.y}, ${control2.x} ${control2.y}, ${end.x} ${end.y}`,
     labelX: midpoint("x"),
     labelY: midpoint("y"),

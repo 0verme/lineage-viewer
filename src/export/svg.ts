@@ -120,7 +120,10 @@ export function standaloneSvg(
         out.setAttribute("stroke", paint.color(style.stroke));
         if (el.hasAttribute("vector-effect"))
           out.setAttribute("vector-effect", "non-scaling-stroke");
-        if (el.classList.contains("edge") && style.strokeDasharray !== "none") {
+        if (
+          (el.classList.contains("edge") || el.hasAttribute("data-distant-edges")) &&
+          style.strokeDasharray !== "none"
+        ) {
           out.setAttribute("stroke-dasharray", style.strokeDasharray);
           out.setAttribute("stroke-dashoffset", style.strokeDashoffset);
         }

@@ -169,9 +169,14 @@ export class SvgRenderer {
     }
     return nearest;
   }
-  render(scene: RenderScene, options: ResolvedLineageViewerOptions): void {
+  render(
+    scene: RenderScene,
+    options: ResolvedLineageViewerOptions,
+    preserveInspection = false,
+  ): void {
     if (this.destroyed) return;
     this.hideTouchLabel();
+    const inspected = preserveInspection ? this.inspectedKey : null;
     this.inspectEdge(null);
     this.svg.setAttribute("data-view-mode", options.viewMode);
     this.showLabels = options.showEdgeLabels;
@@ -184,6 +189,7 @@ export class SvgRenderer {
     this.searchState = null;
     // setScene supplies the final transform synchronously, before the next paint.
     if (!this.window) this.mount(scene);
+    if (inspected) this.inspectEdge(inspected);
   }
   get windowed() {
     return this.window !== null;
@@ -323,7 +329,12 @@ export class SvgRenderer {
     const copy = row
       ? row.querySelector<HTMLElement>(".field-columns")
       : target.closest(".node")?.querySelector<HTMLElement>(".node-heading");
-    if (!copy || !Array.from(copy.children).some((line) => line.scrollWidth > line.clientWidth))
+    if (
+      !copy ||
+      !Array.from(copy.querySelectorAll(":scope > *, .node-context, .node-badge")).some(
+        (line) => line.scrollWidth > line.clientWidth,
+      )
+    )
       return;
     const label = document.createElement("div");
     label.className = "touch-label";
@@ -533,6 +544,7 @@ function edgeSignature(item: RenderEdge): string {
     item.edge.transformType,
     item.edge.expression,
     edgePart(item),
+    item.appearance,
   ]);
 }
 
@@ -542,6 +554,8 @@ function nodeSignature(item: RenderNode): string {
     item.width,
     item.height,
     item.rank,
+    item.appearance,
+    item.ports,
     item.node.label,
     item.node.subtitle,
     item.node.type,
@@ -568,6 +582,15 @@ function updateEdgePath(path: SVGPathElement, item: RenderEdge, markerId: string
   path.setAttribute("class", isColumnEdge ? "edge column-edge" : "edge table-edge");
   path.setAttribute("d", item.path);
   path.setAttribute("part", edgePart(item));
+  // Use inherited paint variables / presentation attributes. Selection, hover,
+  // search and motion still override the resting wire style.
+  const style = item.appearance;
+  if (style?.color) path.style.setProperty("--wire", style.color);
+  else path.style.removeProperty("--wire");
+  if (style?.width) path.style.setProperty("--edge-width", String(style.width));
+  else path.style.removeProperty("--edge-width");
+  if (style?.dashed) path.setAttribute("stroke-dasharray", "5 4");
+  else path.removeAttribute("stroke-dasharray");
   path.setAttribute("marker-end", `url(#${markerId})`);
   path.setAttribute("data-edge-key", item.key);
   path.setAttribute("data-edge-source", item.edge.source);

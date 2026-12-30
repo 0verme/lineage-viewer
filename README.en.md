@@ -86,6 +86,12 @@ npm install --save-exact lineage-viewer@1.4.0
 import "lineage-viewer/define";
 ```
 
+### Portal appearance (unreleased)
+
+Run `npm run dev` and open `/examples/appearance/` on the development server. The [interactive example](./examples/appearance/index.html) switches between default and centered layouts, table and column views, and all four directions. It also exports the scene as SVG.
+
+Set `nodeAlignment: "center"` and `portStyle: "circle"` to align ranks within each connected component and show routed table ports. Use `nodeRenderer` for icon tiles, badges and persistent emphasis, and `edgeStyle` for wire colors, widths and dashes. React hosts pass the same [appearance options](docs/public-api.md#card-and-edge-appearance) to `LineageViewerCanvas`. The published 1.4.0 release predates these options.
+
 ## Project status
 
 Version `1.4.0` adds inspection and focus by relation ID, independent parallel paths, full-scene fit on small canvases and a reusable Workbench MiniMap. Import `mountMiniMap` from `lineage-viewer/minimap` in Vanilla or React. [Public API](docs/public-api.md#workbench-minimap)

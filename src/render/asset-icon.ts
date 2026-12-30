@@ -1,7 +1,7 @@
 import type { LineageNode } from "../schema/types.js";
 
 // Each glyph is a single path on the same 16-unit grid.
-const glyphs = {
+export const glyphs = {
   table: "M2 3h12v10H2z M2 6.5h12 M6 6.5V13",
   view: "M1 8q7-10 14 0Q8 18 1 8z M10 8a2 2 0 1 0-4 0 2 2 0 0 0 4 0z",
   field: "M4 2.5h8v11H4z M4 6h8 M4 9.5h8",
@@ -12,6 +12,7 @@ const glyphs = {
   job: "M2 3h12v10H2z M5 6l2 2-2 2 M8.5 10H11",
   report: "M2 2.5h12v11H2z M5 10.5V8 M8 10.5v-5 M11 10.5V7",
   metric: "M1.5 9h3l2-6 3 10 2-6h3",
+  send: "M1.5 6.5 14.5 1.5 9.5 14.5 7.5 8.5z M7.5 8.5l7-7",
   api: "M5 4 1.5 8 5 12 M11 4l3.5 4-3.5 4 M9.5 2.5l-3 11",
   unknown: "m8 1.5 6 3.25v6.5L8 14.5l-6-3.25v-6.5z M2 4.75 8 8l6-3.25 M8 8v6.5",
 };
@@ -19,11 +20,11 @@ export function metadataString(node: LineageNode, key: string): string | undefin
   const value = node.metadata?.[key];
   return typeof value === "string" ? value : undefined;
 }
-export function assetPresentation(node: LineageNode) {
+export function assetPresentation(node: LineageNode, icon?: keyof typeof glyphs) {
   const kind = metadataString(node, "kind");
   const name =
     !node.type || node.type === "custom" || node.type === "dataset" ? kind || node.type : node.type;
-  const key = name?.trim().toLowerCase() ?? "";
+  const key = icon ?? name?.trim().toLowerCase() ?? "";
   const glyph = Object.hasOwn(glyphs, key)
     ? glyphs[key as keyof typeof glyphs]
     : node.type === "dataset"

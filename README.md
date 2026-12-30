@@ -76,6 +76,12 @@ npm install --save-exact lineage-viewer@1.4.0
 import "lineage-viewer/define";
 ```
 
+### 门户主题（开发版）
+
+在源码目录运行 `npm run dev` 后，打开开发服务器的 [门户示例](./examples/appearance/index.html) 路径 `/examples/appearance/`。可以切换默认和门户样式、查看字段级关系、调整布局方向并导出 SVG。
+
+使用 `nodeAlignment: "center"` 让同一连通块的各层居中，`portStyle: "circle"` 在表级连线端点显示圆形端口。`nodeRenderer` 返回图标、上下文、角标和强调色，`edgeStyle` 定义颜色、宽度和虚线。React 宿主通过 `LineageViewerCanvas` 的 `options` 传入同一配置。以上选项默认关闭，已发布的 1.4.0 尚未包含这些能力。[接口与接入示例](docs/public-api.md#card-and-edge-appearance)
+
 ## 项目状态
 
 `1.4.0` 支持按关系 ID 检查与定位、平行关系独立命中和小画布全图适配，也可从 `lineage-viewer/minimap` 导入 `mountMiniMap`，在 React 或 Vanilla 宿主中使用官网同款小地图。[公共 API](docs/public-api.md#workbench-minimap)

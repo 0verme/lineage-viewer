@@ -31,3 +31,13 @@ export type {
 export type { LineageScope, SceneOverview, FlowStatus } from "./scene.js";
 
 export * from "./export.js";
+
+export type {
+  LineageNodeAppearance,
+  LineageNodeIcon,
+  LineageNodeRenderer,
+  LineageEdgeStyle,
+  LineageEdgeStyleResolver,
+  NodeAlignment,
+  PortStyle,
+} from "./appearance.js";

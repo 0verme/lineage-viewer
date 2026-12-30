@@ -21,7 +21,7 @@ export interface LayeredLayout {
 export type LayoutInput = Pick<NormalizedLineageGraph, "nodes" | "edges" | "cycleGroups">;
 export type LayoutOptions = Pick<
   ResolvedLineageViewerOptions,
-  "direction" | "nodeWidth" | "nodeHeight" | "layerGap" | "nodeGap"
+  "direction" | "nodeAlignment" | "nodeWidth" | "nodeHeight" | "layerGap" | "nodeGap"
 > & {
   readonly nodeHeightById?: ReadonlyMap<string, number>;
 };

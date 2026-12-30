@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Center ranks within each connected component with `nodeAlignment: "center"`. Display circular ports on routed table edges with `portStyle: "circle"`.
+- Customize card context, icons, colors, badges and emphasis with `nodeRenderer`. Set wire colors, widths and dashes with `edgeStyle`. The [portal example](./examples/appearance/) uses these options with table and field views, selection and SVG export.
+
 - Trace physical source fields through nonrecursive CTEs, positional `UNION` and `UNION ALL`, window functions and predicates in the SQLGlot adapter. Inspect indirect inputs in field metadata or draw them with `include_dependencies=True` or `--include-dependencies`. The running balance example combines orders and refunds in a windowed sum.
 - Filter SQLGlot field connections by role in demos and the JSON Playground. Inspect SQL expressions, CTE steps and UNION branches on fields and connections. Explore indirect dependencies from metadata without changing the input JSON.
 - Fold layers in the workbench from 80 assets onward. At 1,000 assets, start with all layers folded. Reveal batches or whole layers, search hidden fields and return from a local trace to the previous folds.

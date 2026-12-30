@@ -1,3 +1,5 @@
+import { toPublicEdge } from "../graph/public-edge.js";
+import { applyAppearance } from "../render/appearance.js";
 import {
   LineageExportError,
   type ExportSize,
@@ -34,7 +36,7 @@ import {
   type RenderScene,
   SvgRenderer,
 } from "../render/index.js";
-import type { LineageDiagnostic, LineageEdge, LineageGraphData } from "../schema/index.js";
+import type { LineageDiagnostic, LineageGraphData } from "../schema/index.js";
 import {
   defaultLineageViewerOptions,
   resolveOptions,
@@ -170,10 +172,15 @@ export class LineageViewerElement extends ElementBase {
       previous.showSelfLoops !== this.resolvedOptions.showSelfLoops;
     const layoutChanged =
       previous.direction !== this.resolvedOptions.direction ||
+      previous.nodeAlignment !== this.resolvedOptions.nodeAlignment ||
       previous.nodeWidth !== this.resolvedOptions.nodeWidth ||
       previous.nodeHeight !== this.resolvedOptions.nodeHeight ||
       previous.layerGap !== this.resolvedOptions.layerGap ||
       previous.nodeGap !== this.resolvedOptions.nodeGap;
+    const appearanceChanged =
+      previous.nodeRenderer !== this.resolvedOptions.nodeRenderer ||
+      previous.edgeStyle !== this.resolvedOptions.edgeStyle ||
+      previous.portStyle !== this.resolvedOptions.portStyle;
     const viewModeChanged = previous.viewMode !== this.resolvedOptions.viewMode;
     const traceChanged =
       previous.highlightMode !== this.resolvedOptions.highlightMode ||
@@ -195,8 +202,12 @@ export class LineageViewerElement extends ElementBase {
       this.applySelection(null, "api");
     if (normalizationChanged) this.process(true, flowOptionsChanged);
     else if ((layoutChanged || viewModeChanged) && this.initialized) this.renderCurrent(true);
-    else if (densityChanged || (traceChanged && this.hasDensity())) this.renderCurrent(false);
-    else if (
+    else if (densityChanged || appearanceChanged || (traceChanged && this.hasDensity()))
+      this.renderCurrent(false, this.selectedId, undefined, appearanceChanged);
+    if (
+      !normalizationChanged &&
+      !layoutChanged &&
+      !viewModeChanged &&
       previous.fitOnLoad !== this.resolvedOptions.fitOnLoad &&
       this.resolvedOptions.fitOnLoad &&
       this.scene
@@ -596,6 +607,7 @@ export class LineageViewerElement extends ElementBase {
     newScene: boolean,
     changedNodeId = this.selectedId,
     scopeViewport?: ScopeViewport | null,
+    refreshAppearance = false,
   ): void {
     if (!this.initialized || this.renderer === null || this.state === "destroyed") return;
     const graph = this.graph;
@@ -629,6 +641,7 @@ export class LineageViewerElement extends ElementBase {
         : undefined;
       if (
         !newScene &&
+        !refreshAppearance &&
         this.scene &&
         this.scene.nodes.every((item) => {
           const projected = display?.get(item.id);
@@ -644,8 +657,14 @@ export class LineageViewerElement extends ElementBase {
         this.renderer.setInteractionState(interaction);
         return;
       }
+      const options = this.resolvedOptions;
+      const geometry = createLayeredRenderScene(this.viewGraph, options, display);
+      const previousScene = this.scene;
+      const scene = applyAppearance(geometry, options);
+      if (renderer !== this.renderer || graph !== this.graph || previousScene !== this.scene)
+        return;
       this.sceneNodes.clear();
-      this.scene = createLayeredRenderScene(this.viewGraph, this.resolvedOptions, display);
+      this.scene = scene;
       this.overview = Object.freeze({
         width: this.scene.width,
         height: this.scene.height,
@@ -664,7 +683,7 @@ export class LineageViewerElement extends ElementBase {
           }),
         ),
       });
-      this.renderer.render(this.scene, this.resolvedOptions);
+      this.renderer.render(this.scene, this.resolvedOptions, refreshAppearance);
       const size = scopeViewport === undefined ? this.size() : this.measureSize();
       this.renderer.setViewportSize(size.width, size.height);
       if (newScene)
@@ -1086,18 +1105,4 @@ export class LineageViewerElement extends ElementBase {
 }
 function bounds(scene: RenderScene) {
   return { x: 0, y: 0, width: scene.width, height: scene.height };
-}
-function toPublicEdge(edge: NormalizedLineageGraph["edges"][number]): LineageEdge {
-  return {
-    source: edge.source,
-    target: edge.target,
-    ...(edge.id === undefined ? {} : { id: edge.id }),
-    ...(edge.sourceField === undefined ? {} : { sourceField: edge.sourceField }),
-    ...(edge.targetField === undefined ? {} : { targetField: edge.targetField }),
-    ...(edge.label === "" ? {} : { label: edge.label }),
-    ...(edge.type === "lineage" ? {} : { type: edge.type }),
-    ...(edge.transformType === undefined ? {} : { transformType: edge.transformType }),
-    ...(edge.expression === undefined ? {} : { expression: edge.expression }),
-    ...(edge.metadata === undefined ? {} : { metadata: edge.metadata }),
-  };
 }

@@ -68,6 +68,8 @@ export function layoutLineageGraph(input: LayoutInput, options: LayoutOptions): 
       primary += (rankSizes[rank] ?? 0) + options.layerGap;
     }
     totalPrimary = Math.max(totalPrimary, Math.max(0, primary - options.layerGap));
+    const blockStart = logical.length;
+    const rankSpans: number[] | undefined = options.nodeAlignment === "center" ? [] : undefined;
     let blockCross = 0;
     for (const layer of layers) {
       let cross = 0;
@@ -96,7 +98,16 @@ export function layoutLineageGraph(input: LayoutInput, options: LayoutOptions): 
         }
         cross += size + options.nodeGap;
       }
-      blockCross = Math.max(blockCross, Math.max(0, cross - options.nodeGap));
+      const span = Math.max(0, cross - options.nodeGap);
+      rankSpans?.push(span);
+      blockCross = Math.max(blockCross, span);
+    }
+    // Move each rank as a unit within its connected block, keeping gaps and SCC order intact.
+    if (rankSpans) {
+      for (let i = blockStart; i < logical.length; i++) {
+        const item = logical[i]!;
+        item.cross += (blockCross - rankSpans[item.rank]!) / 2;
+      }
     }
     crossOffset += blockCross + blockGap;
   }

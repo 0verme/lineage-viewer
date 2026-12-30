@@ -4,13 +4,14 @@ import type {
   FlowStatus,
   LineageScope,
   LineageViewerOptions,
+  LineageViewMode,
   LineageGraphData,
   LineageEdgeClickEventDetail,
   ViewportTransform,
 } from "lineage-viewer";
 import { mountMiniMap } from "lineage-viewer/minimap";
 import { element } from "./dom.js";
-import { t } from "./i18n.js";
+import { t, getLanguage } from "./i18n.js";
 import { button, select, checkbox, disclosure } from "./workbench-controls.js";
 import { inspect } from "./workbench-inspector.js";
 import { assetSearch } from "./workbench-search.js";
@@ -18,6 +19,7 @@ import { visibleRelationships, type Endpoint } from "./workbench-analysis.js";
 import { fieldRoles, type RoleFilter } from "./workbench-sql.js";
 import { roleControls } from "./workbench-evidence.js";
 import { layerOverview, overviewThreshold } from "./workbench-layers.js";
+import { foldThreshold, traceSlice } from "./workbench-folds.js";
 
 export function createWorkbench(viewer: LineageViewerElement, input?: LineageGraphData) {
   const root = element("div");
@@ -45,7 +47,12 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
   let sql: ReturnType<typeof fieldRoles> = null;
   let activeRole: RoleFilter = "all";
   let roleBar = element("div");
-  const layers = layerOverview((nodeId) => navigate({ nodeId }, true));
+  const zh = getLanguage() === "zh-CN";
+  let projection: LineageGraphData | null = null;
+  let slice: LineageGraphData | null = null;
+  let priorCamera: ViewportTransform | null = null;
+  let baseLayout: { nodeWidth: number; layerGap: number } | null = null;
+  const layers = layerOverview((nodeId) => navigate({ nodeId }, true), changeLayers);
   const overrides = new Map<string, "all" | "collapsed">();
   let densityChosen = false;
   let autoRelated = false;
@@ -60,21 +67,34 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
     );
   }
   function navigate(end: Endpoint, fromSearch = false) {
+    const layer = layers.folds?.summaries.get(end.nodeId);
+    if (layer) return layers.more(layer);
+    if (slice && fromSearch) setScope("full");
     const local = viewer.getLineageScope();
     const trace = viewer.options.highlightMode;
+    const autoScope =
+      fromSearch &&
+      !local &&
+      end.fieldId !== undefined &&
+      graph.nodes.length >= overviewThreshold &&
+      (trace === "upstream" || trace === "downstream" || trace === "both");
+    const openTrace = projection && autoScope;
+    if (openTrace) {
+      if (mode.value === "table") mode.value = "mixed";
+      setScope(trace, end);
+    } else if (projection && layers.folds?.hidden.has(end.nodeId)) {
+      layers.folds.hidden.delete(end.nodeId);
+      layers.sync();
+      loadProjection();
+    }
     if (end.fieldId !== undefined) {
       if (viewer.options.viewMode === "table") {
         viewer.setOptions({ viewMode: "mixed" });
         mode.value = "mixed";
       }
       viewer.selectField(end.nodeId, end.fieldId);
-      const autoScope =
-        fromSearch &&
-        !local &&
-        graph.nodes.length >= overviewThreshold &&
-        (trace === "upstream" || trace === "downstream" || trace === "both");
       if (autoScope) {
-        setScope(trace);
+        if (!openTrace) setScope(trace);
         if (!densityChosen && viewer.options.fieldDensity === "collapsed") {
           viewer.setOptions({ fieldDensity: "related" });
           density.value = "related";
@@ -114,16 +134,72 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
     viewer.focusField(nodeId, fieldId);
     readableZoom();
   }
-  const search = assetSearch(viewer, (end) => navigate(end, true));
+  const search = assetSearch(
+    viewer,
+    (end) => navigate(end, true),
+    () => (projection || slice ? graph : null),
+  );
+  function loadProjection(local: LineageScope | null = null) {
+    const view = mode.value as LineageViewMode;
+    const folds = layers.folds;
+    if (local && projection) priorCamera = viewer.getViewportTransform();
+    slice = local && folds?.hidden.size ? traceSlice(graph, local) : null;
+    projection = !local && folds?.hidden.size ? folds.project(view, zh) : null;
+    // Summary links have no physical field. In column mode the projection
+    // already excludes table edges and needs mixed rendering for these links.
+    const effective = projection && view === "column" ? "mixed" : view;
+    const compact = !!projection && folds?.hidden.size === graph.nodes.length;
+    if (!compact && baseLayout) {
+      viewer.setOptions(baseLayout);
+      baseLayout = null;
+    }
+    if (viewer.options.viewMode !== effective) viewer.setOptions({ viewMode: effective });
+    relationship = null;
+    viewer.setData(slice ?? projection ?? graph);
+    if (compact) {
+      baseLayout ??= { nodeWidth: viewer.options.nodeWidth, layerGap: viewer.options.layerGap };
+      viewer.setOptions({ nodeWidth: narrow.matches ? 158 : 98, layerGap: 26 });
+    }
+    for (const [id, value] of overrides) viewer.setNodeFieldDensity(id, value);
+  }
+  function changeLayers(shown: string[]) {
+    if (viewer.selectedNodeId && layers.folds?.summaries.has(viewer.selectedNodeId))
+      viewer.clearSelection();
+    search.clear();
+    priorCamera = null;
+    restoreDensity();
+    loadProjection();
+    if (shown.length) {
+      viewer.fitNodes(shown, { padding: 32, minScale: 0.85, maxScale: 1.25 });
+    } else if (!projection && graph.nodes.length >= foldThreshold) {
+      // At full extent 1,000 parallel rows would be too small to read.
+      const scene = viewer.getSceneOverview();
+      if (scene) {
+        let nearest = selected()?.nodeId;
+        if (!nearest) {
+          const dist = (n: (typeof scene.nodes)[number]) =>
+            Math.abs(n.x + n.width / 2 - scene.width / 2) +
+            Math.abs(n.y + n.height / 2 - scene.height / 2);
+          nearest = scene.nodes.reduce((best, n) => (dist(n) < dist(best) ? n : best)).id;
+        }
+        viewer.fitNodes([nearest], { maxScale: 1 });
+      }
+    }
+    render();
+  }
   function change(patch: Partial<LineageViewerOptions>) {
     if (patch.fieldDensity) {
       overrides.clear();
       autoRelated = false;
       densityChosen = true;
     }
-    viewer.setOptions(patch);
+    if (patch.viewMode && projection) loadProjection();
+    else viewer.setOptions(patch);
     if (patch.showSelfLoops !== undefined) {
-      if (sql && input) viewer.setData(input);
+      if (input) {
+        resetProjection();
+        viewer.setData(input);
+      }
       return refresh(input);
     }
     if (patch.viewMode || patch.direction) relationship = null;
@@ -186,20 +262,27 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
     "full",
     setScope,
   );
-  function setScope(direction: Direction) {
+  function setScope(direction: Direction, focus?: Endpoint) {
     if (direction === "full") {
-      viewer.setLineageScope(null);
+      if (!slice) viewer.setLineageScope(null);
       restoreDensity();
+      if (slice) {
+        loadProjection();
+        if (priorCamera) restoreCamera(priorCamera);
+        priorCamera = null;
+      }
       render();
       return;
     }
-    const anchor = selected() ?? viewer.getLineageScope();
+    const anchor = focus ?? selected() ?? viewer.getLineageScope();
     if (!anchor) {
       scope.value = "full";
       return;
     }
     if (!depth.checkValidity() || depth.value === "") depth.value = "2";
-    viewer.setLineageScope({ ...anchor, direction, depth: Number(depth.value) });
+    const next = { ...anchor, direction, depth: Number(depth.value) };
+    if (projection || slice) loadProjection(next);
+    viewer.setLineageScope(next);
     highlight.value = direction;
     viewer.setOptions({ highlightMode: direction });
     render();
@@ -217,8 +300,7 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
       const local = viewer.getLineageScope();
       if (!local) return;
       depth.value = String(count);
-      viewer.setLineageScope({ ...local, depth: count });
-      render();
+      setScope(local.direction, local);
     }),
   );
   range.append(
@@ -388,6 +470,21 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
     "lineage-error",
   ]) {
     viewer.addEventListener(name, (ev) => {
+      if (name === "lineage-selection-change" && projection && viewer.selectedNodeId) {
+        const layer = layers.folds?.summaries.get(viewer.selectedNodeId);
+        if (layer) {
+          const active = layers.folds;
+          queueMicrotask(() => {
+            if (layers.folds === active) layers.more(layer);
+          });
+          return;
+        }
+      }
+      if (
+        name === "lineage-node-click" &&
+        layers.folds?.summaries.has((ev as CustomEvent<{ nodeId: string }>).detail.nodeId)
+      )
+        return;
       const row = element("div", name + " · " + JSON.stringify((ev as CustomEvent).detail));
       row.className = "event";
       events.prepend(row);
@@ -407,7 +504,9 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
       render();
     });
   }
+  let pendingRender = false;
   function render() {
+    pendingRender = false;
     const end = selected();
     toggle.setAttribute("aria-expanded", String(expanded));
     side.hidden = !expanded;
@@ -426,22 +525,69 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
       hops.forEach((hop, i) => hop.setAttribute("aria-pressed", String(scoped.depth === i + 1)));
     }
     const available = sql?.edges ?? graph.edges;
-    const visible = visibleRelationships(graph.edges, scoped, viewer.options.viewMode);
-    content.replaceChildren(
-      inspect(graph, end, relationship, navigate, {
-        visible: visible.length === graph.edges.length ? graph.edges : visible,
-        available,
-        sql: !!sql,
-        active: activeRole,
-        locate(id) {
-          viewer.inspectEdgeById(id);
-          viewer.focusEdgeById(id);
-        },
-        trace(direction) {
-          setScope(direction);
-        },
-      }),
+    const visible = visibleRelationships(
+      (slice ?? projection ?? graph).edges,
+      slice ? null : scoped,
+      viewer.options.viewMode,
     );
+    const bundled =
+      relationship &&
+      (layers.folds?.summaries.has(relationship.edge.source) ||
+        layers.folds?.summaries.has(relationship.edge.target));
+    if (projection && (bundled || (!end && !relationship))) {
+      const body = element("div");
+      body.className = "inspect-body wb-layer-info";
+      body.append(
+        element("small", t(bundled ? "summaryWire" : "layerLegend")),
+        element(
+          "h2",
+          bundled && relationship
+            ? (relationship.edge.label ?? "")
+            : t("foldedCount", { count: layers.folds!.hidden.size }),
+        ),
+        element("p", t("layerHint")),
+      );
+      for (const [id, layer] of layers.folds!.summaries) {
+        if (
+          bundled &&
+          relationship &&
+          id !== relationship.edge.source &&
+          id !== relationship.edge.target
+        )
+          continue;
+        const summary = projection.nodes.find((n) => n.id === id);
+        if (!summary) continue;
+        const total = summary.metadata?.["fullSubtitle"];
+        const detail = typeof total === "string" ? total : (summary.subtitle ?? "");
+        const item = button(summary.label + " · " + detail, () => layers.more(layer));
+        item.replaceChildren(element("strong", summary.label), element("span", detail));
+        body.append(item);
+      }
+      content.replaceChildren(body);
+    } else {
+      content.replaceChildren(
+        inspect(graph, end, relationship, navigate, {
+          visible: projection
+            ? visible.filter(
+                (e) =>
+                  !layers.folds?.summaries.has(e.source) && !layers.folds?.summaries.has(e.target),
+              )
+            : visible.length === graph.edges.length
+              ? graph.edges
+              : visible,
+          available,
+          sql: !!sql,
+          active: activeRole,
+          locate(id) {
+            viewer.inspectEdgeById(id);
+            viewer.focusEdgeById(id);
+          },
+          trace(direction) {
+            setScope(direction);
+          },
+        }),
+      );
+    }
     const overview = viewer.getSceneOverview();
     const n = end ? overview?.nodes.find((n) => n.id === end.nodeId) : undefined;
     if (n && n.totalFields && viewer.options.viewMode !== "table") {
@@ -471,7 +617,9 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
           : graph.edges.length + " / " + available.length) +
           " " +
           t("edges"),
-        t("visible") + " " + (overview?.nodes.length ?? 0) + " / " + graph.nodes.length,
+        projection
+          ? t("foldedCount", { count: layers.folds!.hidden.size })
+          : t("visible") + " " + (overview?.nodes.length ?? 0) + " / " + graph.nodes.length,
         scoped
           ? t("localScope") +
             " · " +
@@ -499,6 +647,18 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
     replay.disabled =
       !end || viewer.options.highlightMode === "none" || viewer.options.flowAnimation === "off";
   }
+  function restoreCamera(before: ViewportTransform) {
+    const scale = before.scale;
+    viewer.fitBounds(
+      {
+        x: -before.translateX / scale,
+        y: -before.translateY / scale,
+        width: viewer.clientWidth / scale,
+        height: viewer.clientHeight / scale,
+      },
+      { minScale: scale, maxScale: scale, padding: 0 },
+    );
+  }
   function filterRole(role: RoleFilter) {
     if (!sql) return;
     const local = viewer.getLineageScope();
@@ -507,28 +667,25 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
     relationship = null;
     activeRole = role;
     graph = sql.project(role);
-    viewer.setData(graph);
-    for (const [id, mode] of overrides) viewer.setNodeFieldDensity(id, mode);
+    layers.load(graph, true);
+    loadProjection(local);
     if (local) viewer.setLineageScope(local);
     const after = viewer.getSceneOverview();
     if (scene && after && before && scene.width === after.width && scene.height === after.height) {
-      const scale = before.scale;
-      viewer.fitBounds(
-        {
-          x: -before.translateX / scale,
-          y: -before.translateY / scale,
-          width: viewer.clientWidth / scale,
-          height: viewer.clientHeight / scale,
-        },
-        { minScale: scale, maxScale: scale, padding: 0 },
-      );
+      restoreCamera(before);
     }
     search.load(graph);
-    layers.load(graph);
     side.scrollTop = 0;
     render();
   }
-  function refresh(source?: LineageGraphData) {
+  let sourceDiagnostics = viewer.getDiagnostics();
+  function refresh(
+    source?: LineageGraphData,
+    validated?: { data: LineageGraphData; diagnostics: typeof sourceDiagnostics },
+  ) {
+    projection = null;
+    slice = null;
+    priorCamera = null;
     input = source;
     overrides.clear();
     autoRelated = false;
@@ -542,21 +699,23 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
     animationSwitch.querySelector("input")!.checked = current.flowAnimation === "selection";
     labelsSwitch.querySelector("input")!.checked = current.showEdgeLabels;
     loopsSwitch.querySelector("input")!.checked = current.showSelfLoops;
-    graph = viewer.data ?? { nodes: [], edges: [] };
+    graph = validated?.data ?? viewer.data ?? { nodes: [], edges: [] };
     sql = fieldRoles(graph);
     activeRole = sql?.initial ?? "all";
     const bar = roleControls(sql, activeRole, filterRole);
     roleBar.replaceWith(bar);
     roleBar = bar;
     canvas.classList.toggle("has-sql", !!sql);
+    sourceDiagnostics = validated?.diagnostics ?? viewer.getDiagnostics();
+    const values = sourceDiagnostics;
     layers.load(graph);
+    if (layers.folds?.hidden.size || validated) loadProjection();
     relationship = null;
     map.setOpen(
       (graph.nodes.length >= 100 || graph.nodes.some((n) => (n.fields?.length ?? 0) >= 100)) &&
         !narrow.matches,
     );
     search.load(graph);
-    const values = viewer.getDiagnostics();
     diagnosticPanel.querySelector("summary")!.textContent = t("diagnostics", {
       count: values.length,
     });
@@ -570,10 +729,32 @@ export function createWorkbench(viewer: LineageViewerElement, input?: LineageGra
     if (!values.length) diagnostics.append(element("p", t("noDiagnostics")));
     render();
   }
+  function resetProjection() {
+    if (!projection && !slice) return;
+    restoreDensity();
+    viewer.setOptions({ ...baseLayout, viewMode: mode.value as LineageViewMode });
+    baseLayout = null;
+    projection = null;
+    slice = null;
+  }
   viewer.addEventListener("lineage-scene-change", () => {
     relationship = null;
-    queueMicrotask(render);
+    if (pendingRender) return;
+    pendingRender = true;
+    queueMicrotask(() => {
+      if (pendingRender) render();
+    });
   });
   refresh(input);
-  return { root, refresh, diagnosticPanel, events };
+  return {
+    root,
+    refresh,
+    diagnosticPanel,
+    get diagnostics() {
+      return sourceDiagnostics;
+    },
+    events,
+    resetProjection,
+    reveal: (end: Endpoint) => navigate(end, true),
+  };
 }

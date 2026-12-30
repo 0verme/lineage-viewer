@@ -14,7 +14,20 @@ export function inspect(
 ) {
   const body = element("div");
   body.className = "inspect-body";
-  function property(label: string, value: unknown) {
+  // A single hub can reference thousands of physical inputs. Only create
+  // their buttons and evidence cards as the reader requests them.
+  function portion<T>(items: readonly T[], render: (item: T) => Node, start = 0): Node[] {
+    const end = start + 40;
+    const list = items.slice(start, end).map(render);
+    if (end < items.length) {
+      const more = button(t("moreResults") + " · " + end + " / " + items.length, () => {
+        more.replaceWith(...portion(items, render, end));
+      });
+      list.push(more);
+    }
+    return list;
+  }
+  function property(label: string, value: unknown, parent: ParentNode = body) {
     if (value == null || value === "") return;
     const row = element("div");
     row.className = "property";
@@ -22,7 +35,7 @@ export function inspect(
       element("span", label),
       element("strong", typeof value === "string" ? value : JSON.stringify(value)),
     );
-    body.append(row);
+    parent.append(row);
   }
   function reference(nodeId: string, fieldId?: string) {
     const end: Endpoint = fieldId === undefined ? { nodeId } : { nodeId, fieldId };
@@ -47,17 +60,19 @@ export function inspect(
       );
   }
   function mapping(edge: LineageEdge, includeAssets = false) {
+    const result = document.createDocumentFragment();
     for (const [label, node, field] of [
       [t("source"), edge.source, edge.sourceField],
       [t("target"), edge.target, edge.targetField],
     ] as const) {
-      body.append(element("small", label));
-      if (includeAssets && field !== undefined) body.append(reference(node));
-      body.append(reference(node, field));
+      result.append(element("small", label));
+      if (includeAssets && field !== undefined) result.append(reference(node));
+      result.append(reference(node, field));
     }
-    property(t("transformType"), edge.transformType);
+    property(t("transformType"), edge.transformType, result);
     if (edge.expression)
-      body.append(element("small", t("expression")), element("pre", edge.expression));
+      result.append(element("small", t("expression")), element("pre", edge.expression));
+    return result;
   }
   if (relationship) {
     const edge = relationship.edge;
@@ -78,7 +93,7 @@ export function inspect(
       element("small", t("relation")),
       element("h2", edge.label || relationship.source.label + " → " + relationship.target.label),
     );
-    mapping(edge, true);
+    body.append(mapping(edge, true));
     property(t("id"), edge.id);
     property(t("type"), edge.type ?? "lineage");
     property(t("evidence"), edge.metadata?.["evidence"]);
@@ -119,7 +134,7 @@ export function inspect(
     if (node.fields?.length)
       body.append(
         onOpen(disclosure(t("fieldsList") + " · " + node.fields.length), () =>
-          node.fields!.map((f) => reference(node.id, f.id)),
+          portion(node.fields!, (f) => reference(node.id, f.id)),
         ),
       );
     metadata(node.metadata);
@@ -153,7 +168,9 @@ export function inspect(
       ),
     );
     body.append(
-      onOpen(group, () => path.map(({ endpoint }) => reference(endpoint.nodeId, endpoint.fieldId))),
+      onOpen(group, () =>
+        portion(path, ({ endpoint }) => reference(endpoint.nodeId, endpoint.fieldId)),
+      ),
     );
   }
   if (field) {
@@ -167,21 +184,22 @@ export function inspect(
     const sql = context.sql || rows.length > 0;
     body.append(element("h3", t(sql ? "sqlEvidence" : "transforms")));
     if (!mappings.length && !rows.length) body.append(element("p", t("noTransforms")));
-    for (const edge of mappings) {
-      const id = edge.id;
-      const upstream = edge.target === node.id && edge.targetField === field.id;
-      const fact =
-        sql &&
-        sqlCard(
-          edge,
-          upstream
-            ? reference(edge.source, edge.sourceField)
-            : reference(edge.target, edge.targetField),
-          id ? () => context.locate(id) : undefined,
-        );
-      if (fact) body.append(fact);
-      else mapping(edge);
-    }
+    body.append(
+      ...portion(mappings, (edge) => {
+        const id = edge.id;
+        const upstream = edge.target === node.id && edge.targetField === field.id;
+        const fact =
+          sql &&
+          sqlCard(
+            edge,
+            upstream
+              ? reference(edge.source, edge.sourceField)
+              : reference(edge.target, edge.targetField),
+            id ? () => context.locate(id) : undefined,
+          );
+        return fact || mapping(edge);
+      }),
+    );
     body.append(...rows);
     if (context.sql) metadata(field.metadata);
   }

@@ -1,4 +1,5 @@
 import type { LineageGraphData, LineageNode, LineageEdge, LineageField } from "lineage-viewer";
+import type { Language } from "./i18n.js";
 
 const measures = [
   "net_revenue",
@@ -99,5 +100,68 @@ export function largeWarehouse(): LineageGraphData {
         transformType: "passthrough",
       });
   }
+  return { nodes, edges };
+}
+
+/** Construct the stress example only when explicitly requested. */
+export function tenLayerWarehouse(language: Language): LineageGraphData {
+  const stores = 1000;
+  const stages = [
+    ["orders", "Orders", "订单", "amount_cents"],
+    ["payments", "Payments", "收款", "paid_amount"],
+    ["daily", "Daily sales", "每日营收", "daily_revenue"],
+    ["monthly", "Monthly sales", "月度营收", "monthly_revenue"],
+    ["quarterly", "Quarterly sales", "季度营收", "quarterly_revenue"],
+    ["annual", "Annual sales", "年度营收", "annual_revenue"],
+    ["comparison", "Peer comparison", "门店对比", "revenue_gap"],
+    ["trend", "Gap trend", "差距趋势", "average_gap"],
+    ["dashboard", "Dashboard", "营收看板", "average_gap"],
+    ["report", "Annual report", "年度报表", "average_gap"],
+  ] as const;
+  const nodes: LineageNode[] = [];
+  const edges: LineageEdge[] = [];
+  stages.forEach(([stage, en, zh, field], layer) => {
+    for (let store = 0; store < stores; store++) {
+      const suffix = String(store + 1).padStart(4, "0");
+      // One store uses a legacy payment column, giving search a unique physical source.
+      const targetField = stage === "orders" && store === 500 ? "paid_cents" : field;
+      const target = stage + "_" + suffix;
+      nodes.push({
+        id: target,
+        label: (language === "zh-CN" ? zh : en) + " " + suffix,
+        layer: "L" + (layer + 1),
+        type: stage === "dashboard" || stage === "report" ? "view" : "table",
+        fields: [{ id: targetField, dataType: layer === 0 ? "bigint" : "decimal(18,2)" }],
+      });
+      if (layer === 0) continue;
+      const previous = (layer - 1) * stores;
+      const source = nodes[previous + store]!;
+      const sourceField = source.fields![0]!.id;
+      const edge: LineageEdge = { source: source.id, sourceField, target, targetField };
+      if (stage === "payments") {
+        edges.push({ ...edge, transformType: "transform", expression: sourceField + " / 100.0" });
+      } else if (stage === "comparison") {
+        // Compare with the average of the two nearest stores in the ordered region.
+        const left = nodes[previous + (store === 0 ? 2 : store - 1)]!.id;
+        const right = nodes[previous + (store === stores - 1 ? stores - 3 : store + 1)]!.id;
+        const comparison: LineageEdge = {
+          ...edge,
+          transformType: "transform",
+          expression: `${source.id}.annual_revenue - (${left}.annual_revenue + ${right}.annual_revenue) / 2`,
+        };
+        edges.push(comparison, { ...comparison, source: left }, { ...comparison, source: right });
+      } else if (stage === "dashboard" || stage === "report") {
+        edges.push({ ...edge, transformType: "passthrough" });
+        if (stage === "report") edges.push({ source: source.id, target });
+      } else {
+        const fn = stage === "trend" ? "AVG" : "SUM";
+        edges.push({
+          ...edge,
+          transformType: "aggregate",
+          expression: fn + "(" + sourceField + ")",
+        });
+      }
+    }
+  });
   return { nodes, edges };
 }

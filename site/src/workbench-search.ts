@@ -2,9 +2,14 @@ import type { LineageGraphData, LineageSearchResult, LineageViewerElement } from
 import { element } from "./dom.js";
 import { t } from "./i18n.js";
 import type { Endpoint } from "./workbench-analysis.js";
+import { normalizeSearchOptions, searchLineageGraph } from "../../src/search/field-search.js";
 
 let searchId = 0;
-export function assetSearch(viewer: LineageViewerElement, jump: (endpoint: Endpoint) => void) {
+export function assetSearch(
+  viewer: LineageViewerElement,
+  jump: (endpoint: Endpoint) => void,
+  foldedGraph: () => LineageGraphData | null,
+) {
   const root = element("div");
   root.className = "asset-search";
   const input = element("input");
@@ -49,7 +54,13 @@ export function assetSearch(viewer: LineageViewerElement, jump: (endpoint: Endpo
     jump(match);
   }
   function update() {
-    matches = viewer.search(input.value, { dataType: filter.value });
+    const original = foldedGraph();
+    matches = original
+      ? searchLineageGraph(
+          original,
+          normalizeSearchOptions(input.value, { dataType: filter.value }),
+        )
+      : viewer.search(input.value, { dataType: filter.value });
     close();
     results.replaceChildren();
     if (!input.value.trim() && !filter.value) return;

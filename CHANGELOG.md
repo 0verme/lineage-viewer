@@ -10,7 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Trace physical source fields through nonrecursive CTEs, positional `UNION` and `UNION ALL`, window functions and predicates in the SQLGlot adapter. Inspect indirect inputs in field metadata or draw them with `include_dependencies=True` or `--include-dependencies`. The running balance example combines orders and refunds in a windowed sum.
 - Filter SQLGlot field connections by role in demos and the JSON Playground. Inspect SQL expressions, CTE steps and UNION branches on fields and connections. Explore indirect dependencies from metadata without changing the input JSON.
-- Browse layers and search within a layer on graphs with at least 80 assets. Trace a field in either direction, switch between one and two hops and compare visible and available fields.
+- Fold layers in the workbench from 80 assets onward. At 1,000 assets, start with all layers folded. Reveal batches or whole layers, search hidden fields and return from a local trace to the previous folds.
+- Explore a 10,000-asset retail warehouse on demand in demos and the JSON Playground. The Playground now accepts JSON files up to 16 MiB.
+- Batch large SVG overviews and mount detailed elements near the viewport when zoomed in. Full-scene exports retain offscreen detail. [10,000-node benchmark](./docs/evidence/warehouse-10k/README.md)
 
 ### Fixed
 

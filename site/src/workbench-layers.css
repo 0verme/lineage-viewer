@@ -97,8 +97,72 @@
 .wb-layer-results button {
   text-align: left;
 }
+.wb-layer-actions {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.wb-layer-panel .wb-layer-actions {
+  margin-top: 6px;
+}
+.wb-layer-actions strong {
+  margin-right: 6px;
+}
+.wb-shell .wb-layer-actions button {
+  padding: 3px 8px;
+  min-height: 28px;
+  font-size: 12px;
+}
+.wb-layer-strip button[data-fold="closed"] strong::before {
+  content: "▸ ";
+  color: var(--accent);
+}
+.wb-layer-strip button[data-fold="partial"] strong::before {
+  content: "◒ ";
+  color: var(--accent);
+}
+.wb-shell .wb-layer-info button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-block: 5px;
+  text-align: left;
+  font-size: 12px;
+}
+.wb-layer-info strong {
+  color: var(--accent);
+}
+.wb-layer-info span {
+  color: var(--muted);
+}
+.wb-layer-info p {
+  color: var(--muted);
+  margin-block: 8px 16px;
+}
+.wb-layer-info button:hover span {
+  color: var(--accent);
+}
+.wb-canvas lineage-viewer::part(edge-layer) {
+  stroke: var(--accent);
+  stroke-dasharray: 5 3;
+}
 @media (max-width: 760px) {
   .wb-layer-bar {
-    padding: 0 6px;
+    padding: 5px 6px 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .wb-layer-actions {
+    order: 1;
+  }
+  .wb-layer-strip {
+    flex-basis: 100%;
+    order: 2;
+  }
+  .wb-shell .wb-layer-actions button {
+    min-height: 34px;
   }
 }

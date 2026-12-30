@@ -3,10 +3,11 @@ import { element } from "./dom.js";
 import { getLanguage, t } from "./i18n.js";
 import { button } from "./workbench-controls.js";
 import "./workbench-layers.css";
+import { layerBatch, layerFolds } from "./workbench-folds.js";
 
 export const overviewThreshold = 80;
 
-interface Layer {
+export interface Layer {
   name: string | null;
   rank: number;
   assets: LineageNode[];
@@ -82,6 +83,35 @@ export function summarizeLayers(graph: LineageGraphData) {
     layer.fields += node.fields?.length ?? 0;
     byNode.set(node.id, layer);
   }
+  const collator = new Intl.Collator("en", { numeric: true });
+  let ordered = Array.from(layers.values()).sort(
+    (a, b) =>
+      Number(a.name === null) - Number(b.name === null) ||
+      a.rank - b.rank ||
+      collator.compare(a.name ?? "", b.name ?? ""),
+  );
+  // A long chain may have a distinct rank per node. Keep the strip bounded
+  // and make each contiguous range searchable just like a named layer.
+  if (ordered.length > 120) {
+    const ranges: Layer[] = [];
+    const width = Math.ceil(ordered.length / 60);
+    for (let start = 0; start < ordered.length; start += width) {
+      const span = ordered.slice(start, start + width);
+      const first = span[0]!,
+        last = span.at(-1)!;
+      const range: Layer = {
+        name: first === last ? first.name : (first.name ?? "–") + " … " + (last.name ?? "–"),
+        rank: first.rank,
+        assets: span.flatMap((layer) => layer.assets),
+        fields: span.reduce((sum, layer) => sum + layer.fields, 0),
+        incoming: new Map(),
+        outgoing: new Map(),
+      };
+      for (const asset of range.assets) byNode.set(asset.id, range);
+      ranges.push(range);
+    }
+    ordered = ranges;
+  }
   for (const [id, targets] of next) {
     const from = byNode.get(id)!;
     for (const target of targets) {
@@ -91,16 +121,13 @@ export function summarizeLayers(graph: LineageGraphData) {
       to.incoming.set(from.name, (to.incoming.get(from.name) ?? 0) + 1);
     }
   }
-  const collator = new Intl.Collator("en", { numeric: true });
-  return Array.from(layers.values()).sort(
-    (a, b) =>
-      Number(a.name === null) - Number(b.name === null) ||
-      a.rank - b.rank ||
-      collator.compare(a.name ?? "", b.name ?? ""),
-  );
+  return ordered;
 }
 
-export function layerOverview(jump: (nodeId: string) => void) {
+export function layerOverview(
+  jump: (nodeId: string) => void,
+  project: (shown: string[]) => void = () => {},
+) {
   const zh = getLanguage() === "zh-CN";
   const title = zh ? "分层总览" : "Layer overview";
   const display = (name: Layer["name"]) => name ?? (zh ? "未分层" : "Unassigned");
@@ -119,6 +146,7 @@ export function layerOverview(jump: (nodeId: string) => void) {
   const controls = new Map<string, HTMLButtonElement>();
   let open: HTMLButtonElement | undefined;
   let current: HTMLButtonElement | undefined;
+  let folds: ReturnType<typeof layerFolds> | null = null;
 
   function close() {
     open?.setAttribute("aria-expanded", "false");
@@ -132,8 +160,49 @@ export function layerOverview(jump: (nodeId: string) => void) {
     toggle.setAttribute("aria-expanded", String(!strip.hidden));
   });
   toggle.setAttribute("aria-expanded", "true");
-  bar.append(toggle, strip);
+  const collapseAll = button(zh ? "全部折叠" : "Collapse all", () => fold(true));
+  const expandAll = button(zh ? "全部展开" : "Expand all", () => fold(false));
+  const actions = element("div");
+  actions.className = "wb-layer-actions";
+  actions.append(collapseAll, expandAll);
+  bar.append(toggle, strip, actions);
   root.append(bar, panel);
+  function sync() {
+    if (!folds) return;
+    collapseAll.disabled = folds.hidden.size === controls.size;
+    expandAll.disabled = !folds.hidden.size;
+    for (const layer of folds.summaries.values()) {
+      const control = controls.get(layer.assets[0]!.id)!;
+      const count = layer.assets.reduce((total, n) => total + Number(folds!.hidden.has(n.id)), 0);
+      control.dataset["fold"] = !count
+        ? "open"
+        : count === layer.assets.length
+          ? "closed"
+          : "partial";
+      control.title =
+        display(layer.name) +
+        " · " +
+        assets(layer.assets.length) +
+        " · " +
+        fields(layer.fields) +
+        " · " +
+        count +
+        (zh ? " 个已折叠" : " folded");
+    }
+  }
+  function fold(collapse: boolean, layer?: Layer) {
+    folds?.setFolded(collapse, layer);
+    close();
+    sync();
+    project(!collapse && layer ? layer.assets.slice(0, layerBatch).map((n) => n.id) : []);
+  }
+  function more(layer: Layer) {
+    if (!folds) return;
+    const shown = folds.revealNext(layer);
+    close();
+    sync();
+    project(shown);
+  }
   function dismiss() {
     open?.focus({ preventScroll: true });
     close();
@@ -178,7 +247,28 @@ export function layerOverview(jump: (nodeId: string) => void) {
     );
     const results = element("div");
     results.className = "wb-layer-results";
-    panel.append(header, results);
+    panel.append(header);
+    const count = layer.assets.filter((n) => folds?.hidden.has(n.id)).length;
+    const tools = element("div");
+    tools.className = "wb-layer-actions";
+    tools.append(
+      element(
+        "strong",
+        display(layer.name) +
+          " · " +
+          (layer.assets.length - count) +
+          " / " +
+          assets(layer.assets.length),
+      ),
+    );
+    if (count > layerBatch)
+      tools.append(
+        button(zh ? "展开下 " + layerBatch + " 个" : "Show next " + layerBatch, () => more(layer)),
+      );
+    if (count) tools.append(button(zh ? "展开本层" : "Expand layer", () => fold(false, layer)));
+    if (count < layer.assets.length)
+      tools.append(button(zh ? "折叠本层" : "Collapse layer", () => fold(true, layer)));
+    panel.append(tools, results);
     let matches = layer.assets;
     function choose(node: LineageNode) {
       dismiss();
@@ -233,7 +323,14 @@ export function layerOverview(jump: (nodeId: string) => void) {
 
   return {
     root,
-    load(graph: LineageGraphData) {
+    get folds() {
+      return folds;
+    },
+    sync,
+    more,
+    load(graph: LineageGraphData, preserve = false) {
+      const previous = preserve ? folds?.hidden : undefined;
+      folds = null;
       close();
       controls.clear();
       current = undefined;
@@ -241,6 +338,7 @@ export function layerOverview(jump: (nodeId: string) => void) {
       root.hidden = graph.nodes.length < overviewThreshold;
       if (root.hidden) return;
       const layers = summarizeLayers(graph);
+      folds = layerFolds(graph, layers, previous);
       layers.forEach((layer, index) => {
         const name = display(layer.name);
         const total = assets(layer.assets.length);
@@ -262,6 +360,7 @@ export function layerOverview(jump: (nodeId: string) => void) {
         strip.append(control);
       });
       strip.scrollLeft = 0;
+      sync();
     },
     update(selectedNodeId: string | null) {
       const selected = selectedNodeId === null ? undefined : controls.get(selectedNodeId);

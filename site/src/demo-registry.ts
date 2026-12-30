@@ -1,5 +1,5 @@
 import runningBalance from "../../examples/sqlglot-adapter/advanced.json" with { type: "json" };
-import { largeWarehouse, revenueWarehouse } from "./warehouse-fixtures.js";
+import { largeWarehouse, revenueWarehouse, tenLayerWarehouse } from "./warehouse-fixtures.js";
 import type {
   LineageEdge,
   LineageGraphData,
@@ -706,6 +706,33 @@ export const demos: readonly LineageDemoDefinition[] = [
     },
   },
 ];
+
+// Keep the stress fixture out of the gallery, which prepares every listed graph on load.
+export function makeLargeDemo(language: Language): LineageDemoDefinition {
+  const zh = language === "zh-CN";
+  return {
+    id: "warehouse-10k",
+    title: zh ? "万节点零售数仓" : "10,000-asset retail warehouse",
+    summary: zh
+      ? "从 1,000 家门店的订单追溯到年度营收报表，共十层、10,000 个资产。"
+      : "Trace orders from 1,000 stores through ten layers of sales reporting.",
+    description: zh
+      ? "搜索 paid_cents，查看门店 0501 的实付金额如何换算并汇总为每日营收。"
+      : "Search paid_cents to follow store 0501's payments from cents to daily revenue.",
+    category: "topology",
+    tags: zh
+      ? ["10,000 个资产", "分层总览", "字段血缘"]
+      : ["10,000 assets", "Layers", "Field lineage"],
+    graph: tenLayerWarehouse(language),
+    viewerOptions: {
+      viewMode: "mixed",
+      fieldDensity: "collapsed",
+      semanticZoom: true,
+      highlightMode: "downstream",
+      flowAnimation: "selection",
+    },
+  };
+}
 
 export function findDemo(id: string | null): LineageDemoDefinition | null {
   const canonicalId = id === "basic" ? "simple-pipeline" : id;

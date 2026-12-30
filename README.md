@@ -16,9 +16,13 @@ lineage-viewer 是一个轻量、无框架依赖、可嵌入的数据血缘查�
 
 ### 大规模血缘分析
 
-工作台加载至少 80 个资产时会显示“分层总览”。点击某一层，可按名称或 ID 搜索资产，查看主要上下游层之间的资产对数量。工作台优先使用节点的 `layer`，缺少分层的资产归入“未分层”。如果所有节点都未指定层级，则按依赖方向推算层级。
+工作台从 80 个资产起提供“分层总览”，可手动折叠各层。从 1,000 个资产起，初次加载时默认折叠全部层。点击画布上的分层卡片可逐批展开资产，打开顶部的层级明细可搜索资产或展开整层。工作台优先使用节点的 `layer`，缺少分层的资产归入“未分层”。如果所有节点都未指定层级，则按依赖方向推算层级。
 
-在 [240 个资产的十层数仓](https://lineage.overme.cn/demo.html?id=large-graph)中搜索并选中 `net_revenue_30d`，默认可看到两跳下游。在这类大图中，从全图搜索并选中字段时，工作台按当前追溯方向（上游、下游或双向）进入局部视图。可切换“1 跳”“2 跳”或“返回完整图谱”。展开或收起宽表时，聚焦字段会保持在原来的屏幕位置。[跨渠道营收宽表](https://lineage.overme.cn/demo.html?id=wide-revenue) · [性能数据和录屏](./docs/evidence/large-graph/README.md)
+运行 `npm run dev` 后，打开 `/site/demo.html?id=warehouse-10k&lang=zh-CN` 或 `/site/playground.html?demo=warehouse-10k&lang=zh-CN`。这个十层零售数仓独立于画廊的 13 个案例，也可在“切换案例”或 JSON Playground 中按需加载。直接搜索折叠层中的 `paid_cents`，选中后即可查看门店 0501 从实付金额到每日营收的两跳下游。“返回完整图谱”会恢复原来的折叠状态。Playground 支持导入最大 16 MiB 的 JSON 文件。
+
+直接嵌入的 Viewer 默认保留所有资产。万级图谱在远景中批量绘制节点和连线，省略文字与逐线交互。放大后只挂载视口及附近的图形元素。使用 `exportSvg({ scope: "scene" })` 可导出当前场景的完整细节，包括屏幕外的资产。要导出工作台中所有单独的资产，请先“全部展开”。[万节点基准](./docs/evidence/warehouse-10k/README.md)
+
+在 [240 个资产的十层数仓](https://lineage.overme.cn/demo.html?id=large-graph)中搜索 `net_revenue_30d`，可按当前方向追溯上游、下游或双向路径，并切换“1 跳”和“2 跳”。展开或收起宽表时，聚焦字段会保持在原来的屏幕位置。[跨渠道营收宽表](https://lineage.overme.cn/demo.html?id=wide-revenue) · [性能数据和录屏](./docs/evidence/large-graph/README.md)
 
 ## Features
 

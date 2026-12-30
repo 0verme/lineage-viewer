@@ -4,9 +4,12 @@ const crossBrowser = [
   "export.spec.ts",
   "integration-blockers.spec.ts",
   "minimap.spec.ts",
+  "minimap-large.spec.ts",
+  "scene-window.spec.ts",
   "cross-layer.spec.ts",
   "field-anchor.spec.ts",
   "workbench-p2.spec.ts",
+  "workbench-folding.spec.ts",
 ];
 
 export default defineConfig({

@@ -16,9 +16,13 @@ The demos and JSON Playground share a lineage workbench. Find an asset or field,
 
 ### Large graph analysis
 
-With 80 or more assets, the workbench shows a layer overview. Open a layer to search its assets by name or ID and see the main upstream and downstream layers by asset-pair count. The overview groups assets by `node.layer` and puts missing labels under **Unassigned**. If no layer labels are present, it infers layers from dependencies.
+At 80 assets, the workbench adds a layer overview with manual folding. At 1,000 assets, all layers start collapsed. Click a layer card on the canvas to reveal a batch of assets, or open the layer in the toolbar to search it or expand it in full. The overview groups assets by `node.layer` and puts missing labels under **Unassigned**. If no layer labels are present, it infers layers from dependencies.
 
-In the [ten-layer, 240-asset warehouse](https://lineage.overme.cn/demo.html?id=large-graph&lang=en), search for `net_revenue_30d` and select the field to see two downstream hops by default. On graphs of this size, choosing a field from a full-graph search opens a local view in the current trace direction (upstream, downstream or both). Switch between **1 hop** and **2 hops** or **Return to full graph**. Expanding or collapsing a wide table keeps the focused field in place. [Revenue warehouse](https://lineage.overme.cn/demo.html?id=wide-revenue&lang=en) · [Benchmarks and recording](./docs/evidence/large-graph/README.md)
+Run `npm run dev` and open `/site/demo.html?id=warehouse-10k&lang=en` or `/site/playground.html?demo=warehouse-10k&lang=en`. The 10,000-asset retail warehouse loads on demand through **Switch example** or the JSON Playground, separately from the 13 gallery examples. Search for `paid_cents` while the layers are folded. Select the field to follow store 0501's payments two hops downstream to daily revenue. **Return to full graph** restores the previous folds. The Playground accepts JSON files up to 16 MiB.
+
+Embedded viewers keep all assets expanded by default. On large graphs, a zoomed-out view draws nodes and connections in batches, omitting text and individual edge interactions. Zooming in mounts detailed elements in and around the viewport. Use `exportSvg({ scope: "scene" })` for a detailed export of the current scene, including offscreen assets. In the workbench, choose **Expand all** first to export each asset individually. [10,000-node benchmark](./docs/evidence/warehouse-10k/README.md)
+
+In the [240-asset warehouse](https://lineage.overme.cn/demo.html?id=large-graph&lang=en), search for `net_revenue_30d` to trace upstream, downstream or both. Switch between **1 hop** and **2 hops**. Expanding or collapsing a wide table keeps the focused field in place. [Revenue warehouse](https://lineage.overme.cn/demo.html?id=wide-revenue&lang=en) · [Benchmarks and recording](./docs/evidence/large-graph/README.md)
 
 ## Features
 

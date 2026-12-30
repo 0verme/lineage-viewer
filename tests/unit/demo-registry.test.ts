@@ -1,7 +1,15 @@
 import { describe, expect, test } from "vitest";
 
 import { normalizeLineageGraphData } from "../../src/graph/index.js";
-import { cloneGraph, demos, findDemo, getLocalizedDemoData } from "../../site/src/demo-registry.js";
+import {
+  cloneGraph,
+  demos,
+  findDemo,
+  getLocalizedDemoData,
+  makeLargeDemo,
+} from "../../site/src/demo-registry.js";
+import { searchLineageGraph } from "../../src/search/index.js";
+import { boundedLineage } from "../../src/view/bounded-lineage.js";
 
 describe("demo registry", () => {
   test("has stable, unique, URL-safe demo ids", () => {
@@ -80,4 +88,34 @@ describe("demo registry", () => {
     copy.nodes[0]!.label = "changed";
     expect(firstDemo!.graph.nodes[0]!.label).not.toBe("changed");
   });
+  test.each(["en", "zh-CN"] as const)(
+    "creates the 10k warehouse only on request in %s",
+    (locale) => {
+      expect(getLocalizedDemoData(locale).some((demo) => demo.id === "warehouse-10k")).toBe(false);
+      const demo = makeLargeDemo(locale);
+      expect(demo.id).toBe("warehouse-10k");
+      expect(demo.description).toContain("paid_cents");
+      expect(demo.viewerOptions).toMatchObject({ semanticZoom: true, highlightMode: "downstream" });
+      const { graph, diagnostics } = normalizeLineageGraphData(demo.graph, {
+        validationMode: "strict",
+      });
+      expect(diagnostics).toEqual([]);
+      expect(graph!.nodes).toHaveLength(10000);
+      expect(graph!.edges).toHaveLength(12000);
+      expect(graph!.edges.filter((e) => e.sourceField !== undefined)).toHaveLength(11000);
+      const layers = new Map<string, number>();
+      for (const node of graph!.nodes) layers.set(node.layer!, (layers.get(node.layer!) ?? 0) + 1);
+      expect(layers).toEqual(new Map(Array.from({ length: 10 }, (_, i) => ["L" + (i + 1), 1000])));
+      const start = { nodeId: "orders_0501", fieldId: "paid_cents" };
+      expect(searchLineageGraph(graph, { query: start.fieldId })).toEqual([
+        { kind: "field", ...start },
+      ]);
+      const local = boundedLineage(graph!, { ...start, direction: "downstream", depth: 2 });
+      expect(local.nodes).toHaveLength(3);
+      expect(local.edges.map((e) => [e.target, e.targetField, e.expression])).toEqual([
+        ["payments_0501", "paid_amount", "paid_cents / 100.0"],
+        ["daily_0501", "daily_revenue", "SUM(paid_amount)"],
+      ]);
+    },
+  );
 });

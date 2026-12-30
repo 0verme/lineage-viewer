@@ -1,10 +1,16 @@
 import "./workbench.css";
 import { createWorkbench } from "./workbench.js";
+import { foldThreshold } from "./workbench-folds.js";
 import { button, checkbox, disclosure } from "./workbench-controls.js";
 import { defineLineageViewer } from "lineage-viewer";
 import type { LineageDiagnostic, LineageGraphData, LineageViewerElement } from "lineage-viewer";
 
-import { cloneGraph, getLocalizedDemoData, workbenchOptions } from "./demo-registry.js";
+import {
+  cloneGraph,
+  getLocalizedDemoData,
+  makeLargeDemo,
+  workbenchOptions,
+} from "./demo-registry.js";
 import { append, element, installStyles, link, siteFooter, siteNavigation } from "./dom.js";
 import { parseJson, type JsonParseResult } from "./playground-utils.js";
 import { styles } from "./styles.js";
@@ -18,7 +24,7 @@ localizeDocument("Playground");
 const app = document.querySelector("#app");
 if (!app) throw new Error("Playground root is missing.");
 
-const MAX_FILE_BYTES = 2 * 1024 * 1024;
+const MAX_FILE_BYTES = 16 * 1024 * 1024;
 const demos = getLocalizedDemoData(getLanguage());
 type Source = "demo" | "file" | "manual";
 interface PlaygroundState {
@@ -32,7 +38,9 @@ interface PlaygroundState {
 }
 
 const queryDemoId = new URLSearchParams(location.search).get("demo");
-const initialDemo = demos.find((demo) => demo.id === queryDemoId) ?? demos[0];
+const getDemo = (id: string | null) =>
+  id === "warehouse-10k" ? makeLargeDemo(getLanguage()) : demos.find((demo) => demo.id === id);
+const initialDemo = getDemo(queryDemoId) ?? demos[0];
 if (!initialDemo) throw new Error("Playground requires a demo.");
 const state: PlaygroundState = {
   rawText: JSON.stringify(cloneGraph(initialDemo.graph), null, 2),
@@ -59,7 +67,7 @@ append(
 const heading = element("section");
 heading.className = "playground-heading";
 append(heading, element("h1", t("playgroundTitle")));
-if (queryDemoId && !demos.some((demo) => demo.id === queryDemoId)) {
+if (queryDemoId && initialDemo.id !== queryDemoId) {
   const notice = element("p", t("unknownDemo"));
   notice.className = "notice";
   heading.append(notice);
@@ -87,6 +95,9 @@ for (const demo of demos) {
   option.selected = demo.id === initialDemo.id;
   sample.append(option);
 }
+sample.add(
+  new Option(t("tenThousand"), "warehouse-10k", false, initialDemo.id === "warehouse-10k"),
+);
 const auto = element("input");
 auto.type = "checkbox";
 auto.checked = true;
@@ -177,10 +188,14 @@ function apply(): void {
     renderDiagnostics();
     return;
   }
-  const options = pendingSample ? workbenchOptions(defaults, pendingSample) : viewer.options;
-  validator.setOptions({ validationMode, showSelfLoops: options.showSelfLoops ?? false });
+  const options = pendingSample ? workbenchOptions(defaults, pendingSample) : null;
+  validator.setOptions({
+    validationMode,
+    showSelfLoops: (options ?? viewer.options).showSelfLoops ?? false,
+  });
   validator.setData(state.parseResult.value as LineageGraphData);
-  if (!validator.data) {
+  const validated = validator.data;
+  if (!validated) {
     rejected = validator.getDiagnostics();
     if (!rejected.length)
       rejected = [{ level: "error", code: "INVALID_GRAPH_DATA", message: t("inputHint") }];
@@ -189,10 +204,17 @@ function apply(): void {
     renderDiagnostics();
     return;
   }
+  wb.resetProjection();
   if (pendingSample) viewer.clearSelection();
   viewer.setOptions({ ...options, validationMode });
-  viewer.setData(state.parseResult.value as LineageGraphData);
-  wb.refresh(state.parseResult.value as LineageGraphData);
+  // Let the workbench fold a validated large input before the first live layout.
+  const source = state.parseResult.value as LineageGraphData;
+  if (validated.nodes.length >= foldThreshold)
+    wb.refresh(source, { data: validated, diagnostics: validator.getDiagnostics() });
+  else {
+    viewer.setData(source);
+    wb.refresh(source);
+  }
   if (pendingSample?.id === "lineage-flow") viewer.selectField("raw_orders", "amount");
   if (pendingSample?.id === "sql-running-balance")
     viewer.selectField("customer_balance", "running_net");
@@ -244,7 +266,7 @@ function download(): void {
   parseStatus.textContent = t("downloaded");
 }
 function resetSample(): void {
-  const demo = demos.find((item) => item.id === sample.value);
+  const demo = getDemo(sample.value);
   if (!demo) return;
   state.selectedDemoId = demo.id;
   pendingSample = demo;
@@ -286,7 +308,7 @@ function renderDiagnostics(): void {
   if (state.parseResult && !state.parseResult.ok) {
     diagnostics.append(element("div", t("parseError", { message: state.parseResult.message })));
   }
-  const values = rejected.length ? rejected : viewer.getDiagnostics();
+  const values = rejected.length ? rejected : wb.diagnostics;
   diagnosticPanel.querySelector("summary")!.textContent = t("diagnostics", {
     count: values.length + Number(Boolean(state.parseResult && !state.parseResult.ok)),
   });

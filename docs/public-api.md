@@ -90,7 +90,7 @@ With `directedTrace` omitted or false, existing hosts keep the 1.x behavior. For
 
 ## Card and edge appearance
 
-These opt-in options are available in the development branch. In [the portal example](../examples/appearance/main.ts) one dataset drives both themes. Hosts can pass the same `options` object to the React wrapper.
+These options are available starting in 1.5.0. In [the portal example](../examples/appearance/main.ts) one dataset drives both themes. Hosts can pass the same `options` object to the React wrapper.
 
 ```ts
 import type { LineageViewerOptions } from "lineage-viewer";

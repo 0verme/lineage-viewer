@@ -1,6 +1,20 @@
 # Release readiness
 
-## Published v1.4.0 · 2026-12-02
+## Published v1.5.0 · 2026-12-30
+
+All three packages resolved to `latest=1.5.0` on the public npm Registry. Annotated tag `bd3374fe6ce17a59054cc95c077943cadb004f74` points to main commit `20dab81ad87ceb17e8ac1978a78ca023f0fe2885` from [PR #35](https://github.com/0verme/lineage-viewer/pull/35). The stable GitHub Release notes match the tagged changelog. [Release](https://github.com/0verme/lineage-viewer/releases/tag/v1.5.0) · [Main CI](https://github.com/0verme/lineage-viewer/actions/runs/52680984339) · [Release workflow](https://github.com/0verme/lineage-viewer/actions/runs/52681509929)
+
+| Registry package                                                                                       | Verified SHA-512 integrity                                                                        |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| [lineage-viewer](https://www.npmjs.com/package/lineage-viewer/v/1.5.0)                                 | `sha512-/IXgkYpUXTJJAzE8KScPvCP0dSMbPkClKxdrQD4001GLXeGhHjGfOA7xfHuc1nAnUuCjEXNur6bB7D4gJS4Jtg==` |
+| [@lineage-viewer/domain-adapter](https://www.npmjs.com/package/@lineage-viewer/domain-adapter/v/1.5.0) | `sha512-XUSr/CvqTAeFM+cmghe/7ZqqWEoHS0MHrhYPpGWuZzl9WnjjOLo9RSQ6zR43pIU1vU1loZxoRAdXx321xFtT6g==` |
+| [@lineage-viewer/react](https://www.npmjs.com/package/@lineage-viewer/react/v/1.5.0)                   | `sha512-8vAE/106ui/+CZ8rYkobHhXdq1lLnhZ0TPpTdkyn1nApHMUXdZUKeACWUd3ucZ65OivKrJwc+x6vLMahUDnDrw==` |
+
+The first verification ran before all three versions were visible on the Registry. Once the versions appeared, the workflow recognized all three published artifacts and skipped publication on retry. The GitHub Release job succeeded after a cached HTTP 404 for the core tarball expired. Downloaded tarballs matched the preflight hashes. Registry signatures and SLSA provenance verified for the release workflow, tag, commit and package digests.
+
+Fresh installs passed the Vanilla, Vite TypeScript, React with domain adapter, and Vue consumer checks. Six additional browser tests exercised the published packages in Chromium, Firefox and WebKit, covering card and edge styling, field selection, hit testing and SVG and PNG export. [Host installation guide](./production-integration.md)
+
+## Historical v1.4.0 release · 2026-12-02
 
 All three npm packages resolved to `latest=1.4.0` at verification. Annotated tag `68be945fc9756b29e1182f4a8b4bf87c4f2700e1` points to main commit `4faf0690d31645193341670ee2e155b43ca2729f`, which contains PRs #30 and #31. The stable GitHub Release notes match the tagged CHANGELOG. [Release](https://github.com/0verme/lineage-viewer/releases/tag/v1.4.0) · [Main CI](https://github.com/0verme/lineage-viewer/actions/runs/46885993311) · [Release workflow](https://github.com/0verme/lineage-viewer/actions/runs/46886581152)
 

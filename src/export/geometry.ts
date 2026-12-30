@@ -14,12 +14,36 @@ export interface ExportFrame extends ExportSize {
 }
 
 /** Measure label and curve overhangs in scene units, even when semantic zoom hides labels. */
-function sceneBounds(svg: SVGSVGElement, scene: RenderScene): SceneBounds {
-  const edges = svg.querySelector<SVGGElement>(".edges")!.getBBox();
+function sceneBounds(
+  svg: SVGSVGElement,
+  scene: RenderScene,
+  windowedLabels?: boolean,
+): SceneBounds {
   const labels = createSvgElement("g");
   const probe = measurementSurface(svg);
   try {
-    for (const label of svg.querySelectorAll(".edge-label")) labels.append(label.cloneNode(true));
+    let edges: DOMRect;
+    if (windowedLabels === undefined) {
+      edges = svg.querySelector<SVGGElement>(".edges")!.getBBox();
+      for (const label of svg.querySelectorAll(".edge-label")) labels.append(label.cloneNode(true));
+    } else {
+      const all = createSvgElement("path");
+      all.setAttribute("d", scene.edges.map((e) => e.path).join(" "));
+      probe.append(all);
+      edges = all.getBBox();
+      if (windowedLabels)
+        for (const edge of scene.edges) {
+          if (!edge.edge.label) continue;
+          const label = createSvgElement("text");
+          label.setAttribute("class", "edge-label");
+          label.setAttribute("x", String(edge.labelX));
+          label.setAttribute("y", String(edge.labelY));
+          label.setAttribute("dy", "-6");
+          label.setAttribute("text-anchor", "middle");
+          label.textContent = edge.edge.label;
+          labels.append(label);
+        }
+    }
     probe.append(labels);
     const text = labels.getBBox();
     const margin = 8;
@@ -62,6 +86,7 @@ export function exportFrame(
   transform: ViewportTransform,
   local: boolean,
   options: PngExportOptions,
+  windowedLabels?: boolean,
 ): ExportFrame {
   const { scope = "viewport", scale = 1, background = "theme" } = options;
   if (
@@ -89,7 +114,7 @@ export function exportFrame(
         width: width / transform.scale,
         height: height / transform.scale,
       }
-    : sceneBounds(svg, scene);
+    : sceneBounds(svg, scene, windowedLabels);
   const w = Math.ceil(viewport ? width : bounds.width) * scale;
   const h = Math.ceil(viewport ? height : bounds.height) * scale;
   if (

@@ -1,3 +1,6 @@
+export const mapWidth = 164;
+export const mapHeight = 94;
+
 /** Styles live inside each panel's shadow root. Host layout and color tokens inherit. */
 export const miniMapStyles = `
 :host {
@@ -19,9 +22,9 @@ summary {
 }
 svg {
   display: block;
-  width: 164px;
+  width: ${mapWidth}px;
   max-width: 100%;
-  height: 94px;
+  height: ${mapHeight}px;
   border-top: 1px solid var(--lineage-minimap-border, GrayText);
   touch-action: none;
   cursor: crosshair;

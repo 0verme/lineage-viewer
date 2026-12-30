@@ -223,7 +223,12 @@ export class LineageViewerElement extends ElementBase {
         this.viewport.getTransform(),
         this.scope !== null,
         options,
+        this.renderer.windowed ? this.resolvedOptions.showEdgeLabels : undefined,
       ),
+      batches:
+        this.renderer.windowed && options.scope && options.scope !== "viewport"
+          ? this.renderer.exportBatches(this.scene)
+          : undefined,
     };
   }
   getExportSize(options: PngExportOptions = {}): ExportSize {
@@ -231,12 +236,12 @@ export class LineageViewerElement extends ElementBase {
     return { width, height, withinPngBudget };
   }
   async exportSvg(options: SvgExportOptions = {}): Promise<Blob> {
-    const { svg, frame } = this.prepareExport({ ...options, scale: 1 });
-    return Promise.resolve(standaloneSvg(svg, frame, options.background));
+    const { svg, frame, batches } = this.prepareExport({ ...options, scale: 1 });
+    return Promise.resolve(standaloneSvg(svg, frame, options.background, batches));
   }
   async exportPng(options: PngExportOptions = {}): Promise<Blob> {
     if (this.pngPending) throw new LineageExportError("busy", "A PNG export is already running.");
-    const { svg, frame } = this.prepareExport(options);
+    const { svg, frame, batches } = this.prepareExport(options);
     if (!frame.withinPngBudget)
       throw new LineageExportError(
         "size",
@@ -244,7 +249,7 @@ export class LineageViewerElement extends ElementBase {
       );
     this.pngPending = true;
     try {
-      return await rasterize(standaloneSvg(svg, frame, options.background), frame);
+      return await rasterize(standaloneSvg(svg, frame, options.background, batches), frame);
     } finally {
       this.pngPending = false;
     }
@@ -420,7 +425,7 @@ export class LineageViewerElement extends ElementBase {
     }
     const row = fieldRowCenter(node.node, reference.fieldId);
     if (
-      this.resolvedOptions.semanticZoom &&
+      (this.resolvedOptions.semanticZoom || this.renderer?.compactCards) &&
       row !== null &&
       (this.viewport?.getTransform().scale ?? 1) < 1
     )
@@ -915,7 +920,7 @@ export class LineageViewerElement extends ElementBase {
       event.target instanceof Element ? event.target.closest<SVGGElement>(".field-row") : null;
     const target =
       event.target instanceof Element ? event.target.closest<SVGGElement>(".node") : null;
-    const id = target?.dataset["nodeId"];
+    const id = target?.dataset["nodeId"] ?? this.renderer?.distantNode(event);
     if (id && event.target instanceof Element && event.target.closest(".density-toggle")) {
       const n = this.sceneNodes.get(id);
       this.setNodeFieldDensity(id, n?.node.fields?.length === n?.totalFields ? "collapsed" : "all");
@@ -952,6 +957,7 @@ export class LineageViewerElement extends ElementBase {
         }),
       );
       this.applySelection({ nodeId: id }, "pointer");
+      if (!target) this.fitNodes([id], { maxScale: 1 });
       if (this.touchPress && target) this.renderer?.showTouchLabel(target);
     } else this.applySelection(null, "pointer");
   };

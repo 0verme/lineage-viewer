@@ -1,5 +1,17 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const crossBrowser = [
+  "export.spec.ts",
+  "integration-blockers.spec.ts",
+  "minimap.spec.ts",
+  "minimap-large.spec.ts",
+  "scene-window.spec.ts",
+  "cross-layer.spec.ts",
+  "field-anchor.spec.ts",
+  "workbench-p2.spec.ts",
+  "workbench-folding.spec.ts",
+];
+
 export default defineConfig({
   testDir: "./tests/e2e",
   testIgnore: "site-production.spec.ts",
@@ -18,12 +30,12 @@ export default defineConfig({
     },
     {
       name: "webkit-export",
-      testMatch: ["export.spec.ts", "integration-blockers.spec.ts", "minimap.spec.ts"],
+      testMatch: crossBrowser,
       use: { ...devices["Desktop Safari"] },
     },
     {
       name: "firefox-export",
-      testMatch: ["export.spec.ts", "integration-blockers.spec.ts", "minimap.spec.ts"],
+      testMatch: crossBrowser,
       use: { ...devices["Desktop Firefox"] },
     },
   ],

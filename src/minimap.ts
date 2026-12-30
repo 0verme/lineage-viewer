@@ -1,5 +1,5 @@
 import type { LineageViewerElement, SceneOverview } from "./index.js";
-import { miniMapStyles } from "./minimap-styles.js";
+import { mapHeight, mapWidth, miniMapStyles } from "./minimap-styles.js";
 
 export interface MiniMapLabels {
   title: string;
@@ -102,10 +102,8 @@ export function mountMiniMap(
       const width = Math.max(scene.width, x + w) - left,
         height = Math.max(scene.height, y + h) - top;
       const pad = Math.max(width, height) * 0.025;
-      svg.setAttribute(
-        "viewBox",
-        `${left - pad} ${top - pad} ${width + 2 * pad} ${height + 2 * pad}`,
-      );
+      const viewBox = `${left - pad} ${top - pad} ${width + 2 * pad} ${height + 2 * pad}`;
+      if (svg.getAttribute("viewBox") !== viewBox) svg.setAttribute("viewBox", viewBox);
     }
   }
   function draw() {
@@ -115,11 +113,7 @@ export function mountMiniMap(
       svg.setAttribute("viewBox", `0 0 ${scene?.width ?? 1} ${scene?.height ?? 1}`);
       boundary.setAttribute("width", String(scene?.width ?? 0));
       boundary.setAttribute("height", String(scene?.height ?? 0));
-      dots.setAttribute(
-        "d",
-        scene?.nodes.map((n) => `M${n.x} ${n.y}h${n.width}v${n.height}h-${n.width}z`).join("") ??
-          "",
-      );
+      drawNodes(dots, scene);
       frame.style.display = scene ? "" : "none";
       dirty = false;
     }
@@ -289,4 +283,43 @@ export function mountMiniMap(
       element.remove();
     },
   };
+}
+
+function drawNodes(path: SVGPathElement, scene: SceneOverview | null) {
+  // Above one node per 2 × 2 map pixels, individually painted rectangles become
+  // indistinguishable. Only the static shape is quantized, never the camera.
+  if (!scene || scene.nodes.length * 4 < mapWidth * mapHeight) {
+    path.removeAttribute("transform");
+    path.setAttribute(
+      "d",
+      scene?.nodes.map((n) => `M${n.x} ${n.y}h${n.width}v${n.height}h-${n.width}z`).join("") ?? "",
+    );
+    return;
+  }
+  const step = Math.ceil(Math.max(scene.width / mapWidth, scene.height / mapHeight));
+  const cols = Math.ceil(scene.width / step);
+  const rows = Math.ceil(scene.height / step);
+  const dx = (cols * step - scene.width) / 2;
+  const dy = (rows * step - scene.height) / 2;
+  const pixels = new Uint8Array(cols * rows);
+  for (const { x, y, width, height } of scene.nodes) {
+    // Cover at least the center cell, even for very long chains or wide ranks.
+    const left = Math.floor((x + dx + Math.min(width, step) / 2) / step);
+    const top = Math.floor((y + dy + Math.min(height, step) / 2) / step);
+    const right = Math.max(left + 1, Math.round((x + dx + width) / step));
+    const bottom = Math.max(top + 1, Math.round((y + dy + height) / step));
+    for (let row = top; row < bottom; row++) pixels.fill(1, row * cols + left, row * cols + right);
+  }
+  let d = "";
+  for (let row = 0; row < rows; row++) {
+    for (let x = 0; x < cols; x++) {
+      if (!pixels[row * cols + x]) continue;
+      const start = x;
+      while (x + 1 < cols && pixels[row * cols + x + 1]) x++;
+      const length = x + 1 - start;
+      d += `M${start} ${row}h${length}v1h-${length}z`;
+    }
+  }
+  path.setAttribute("transform", `translate(${-dx} ${-dy}) scale(${step})`);
+  path.setAttribute("d", d);
 }

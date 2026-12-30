@@ -16,7 +16,13 @@ lineage-viewer 是一个轻量、无框架依赖、可嵌入的数据血缘查�
 
 ### 大规模血缘分析
 
-在 240 个资产的十层数仓中搜索 `net_revenue_30d`，选中来源字段后切换“相关字段”和“局部下游”。状态栏会显示已加载和可见的资产数。宽表卡片列出已显示、总计和隐藏的字段数。点击卡片底部可展开字段，小地图可定位或拖动视口。[大图演示](https://lineage.overme.cn/demo.html?id=large-graph) · [跨渠道营收宽表](https://lineage.overme.cn/demo.html?id=wide-revenue) · [性能数据和录屏](./docs/evidence/large-graph/README.md)
+工作台从 80 个资产起提供“分层总览”，可手动折叠各层。从 1,000 个资产起，初次加载时默认折叠全部层。点击画布上的分层卡片可逐批展开资产，打开顶部的层级明细可搜索资产或展开整层。工作台优先使用节点的 `layer`，缺少分层的资产归入“未分层”。如果所有节点都未指定层级，则按依赖方向推算层级。
+
+运行 `npm run dev` 后，打开 `/site/demo.html?id=warehouse-10k&lang=zh-CN` 或 `/site/playground.html?demo=warehouse-10k&lang=zh-CN`。这个十层零售数仓独立于画廊的 13 个案例，也可在“切换案例”或 JSON Playground 中按需加载。直接搜索折叠层中的 `paid_cents`，选中后即可查看门店 0501 从实付金额到每日营收的两跳下游。“返回完整图谱”会恢复原来的折叠状态。Playground 支持导入最大 16 MiB 的 JSON 文件。
+
+直接嵌入的 Viewer 默认保留所有资产。万级图谱在远景中批量绘制节点和连线，省略文字与逐线交互。放大后只挂载视口及附近的图形元素。使用 `exportSvg({ scope: "scene" })` 可导出当前场景的完整细节，包括屏幕外的资产。要导出工作台中所有单独的资产，请先“全部展开”。[万节点基准](./docs/evidence/warehouse-10k/README.md)
+
+在 [240 个资产的十层数仓](https://lineage.overme.cn/demo.html?id=large-graph)中搜索 `net_revenue_30d`，可按当前方向追溯上游、下游或双向路径，并切换“1 跳”和“2 跳”。展开或收起宽表时，聚焦字段会保持在原来的屏幕位置。[跨渠道营收宽表](https://lineage.overme.cn/demo.html?id=wide-revenue) · [性能数据和录屏](./docs/evidence/large-graph/README.md)
 
 ## Features
 
@@ -29,7 +35,7 @@ lineage-viewer 是一个轻量、无框架依赖、可嵌入的数据血缘查�
 
 ## Demo
 
-首页默认选中订单金额，点击“播放追溯”可查看它如何经销售和退款分支流向看板。12 个案例均有真实图谱预览，并可打开独立演示或 JSON Playground。[在线画廊](https://lineage.overme.cn/) · [节点规范与浅深主题](./docs/design.md)
+首页默认选中订单金额，点击“播放追溯”可查看它如何经销售和退款分支流向看板。13 个案例均有真实图谱预览，并可打开独立演示或 JSON Playground。[在线画廊](https://lineage.overme.cn/) · [节点规范与浅深主题](./docs/design.md)
 
 - [Table lineage](https://lineage.overme.cn/demo.html?id=simple-pipeline)
 - [Column lineage](https://lineage.overme.cn/demo.html?id=column-basic)
@@ -48,7 +54,11 @@ lineage-viewer 专注于：
 - **Embeddable**：标准 Web Component，可用于原生 JavaScript、React、Vue 或 iframe 场景。
 - **Customizable**：Schema 驱动，接收已有的表、任务、数据集或字段血缘 JSON。
 
-它不负责 SQL 解析、自动发现血缘或元数据存储；这些能力通过独立 Adapter 扩展。[SQLGlot Adapter](docs/sqlglot-adapter.md) 已支持将 `SELECT`、`JOIN`、别名和聚合转换为 Viewer JSON；[OpenLineage Adapter](docs/openlineage-adapter.md) 可将 RunEvent 中的 Job、Dataset 与字段血缘转换为同一格式。两个 Adapter 均不会把解析依赖引入 Web Component 核心。
+[SQLGlot Adapter](docs/sqlglot-adapter.md) 在 Python 端解析非递归 CTE、按列序合并的 `UNION` / `UNION ALL`、窗口函数和筛选条件，追溯到物理表字段。默认仅绘制取值连线，间接依赖保存在目标字段的 `metadata.sqlglot.dependencies` 中。使用 `sql_to_lineage(sql, include_dependencies=True)` 或 CLI 参数 `--include-dependencies` 可将筛选、关联、分区和排序字段分别连线。
+
+运行 `npm run dev` 后打开 `/site/demo.html?id=sql-running-balance&lang=zh-CN`，在“字段角色”中选择“筛选”，可查看[订单与退款累计净额](examples/sqlglot-adapter/advanced.sql)的两条 `WHERE` 条件。切换到“取值”，在“SQL 证据”中查看退款金额在哪个 CTE、哪个 `UNION ALL` 分支取负。JSON Playground 也支持按角色查看元数据中的间接依赖，切换角色不会改写输入 JSON。
+
+[OpenLineage Adapter](docs/openlineage-adapter.md) 可将 RunEvent 中的 Job、Dataset 与字段血缘转换为同一格式。两个 Adapter 均不会把解析依赖引入 Web Component 核心。
 
 ## 快速开始
 
@@ -174,6 +184,8 @@ defineLineageViewer();
 
 鼠标滚轮以指针位置为锚点 zoom；空白处可拖动平移。点击节点或字段会选择并高亮血缘路径，点击字段边可检查转换详情，点击空白处会清除选择。`highlightMode` 可为 `connected`、`both`、`upstream`、`downstream` 或 `none`；可用 `fitView()`、`resetView()`、`focusNode()` 和 `focusField()` 控制视图。
 
+工作台将“双向追溯”与“全部关联”分开。以 `first_name → full_name ← last_name` 为例，选中 `first_name` 后，双向追溯只高亮它通往 `full_name` 的路径。切换到全部关联还会显示共同输入 `last_name`。嵌入组件默认保留 1.x 的高亮行为。使用 `viewer.setOptions({ directedTrace: true, highlightMode: "both" })` 启用工作台的双向追溯。
+
 ### Lineage Flow 动态追踪
 
 动效默认关闭。设置 `{ flowAnimation: "selection", flowAnimationStyle: "flight" }` 后，喜鹊会携带数据粒子沿选中的血缘曲线飞行。每次抵达表或映射字段后才会解锁下一段，分支最多同时出现三只喜鹊。已有宿主仅设置 `flowAnimation: "selection"` 时仍使用经典圆点。通过 `highlightMode` 选择上游、下游或双向追溯，调用 `viewer.replayFlowAnimation()` 可直接重播当前选择。
@@ -242,7 +254,7 @@ npm run screenshot:playground
 
 ## 已知限制
 
-布局使用固定节点尺寸，不测量文本；不避障、不为长边插入虚拟节点、不提供完整正交路由，也不保证最少交叉。循环 SCC 使用确定性的同层小栈。`readonly` 目前仅保存为选项，尚无独立交互行为；内部 Shadow DOM 类名、SVG 结构和生成 ID 不是兼容性承诺。
+布局使用固定节点宽度和字段行高，不测量文本。跨层连线会绕开中间层的卡片，密集图中的连线和标签仍可能互相交叠。循环 SCC 使用确定性的同层小栈。`readonly` 目前仅保存为选项，尚无独立交互行为。内部 Shadow DOM 类名、SVG 结构和生成 ID 不是兼容性承诺。
 
 ## 贡献指南
 

@@ -5,7 +5,7 @@ export interface FieldReference {
   readonly fieldId: string;
 }
 
-export type FieldTraversalMode = "both" | "upstream" | "downstream";
+export type FieldTraversalMode = "both" | "upstream" | "downstream" | "connected";
 
 export interface FieldTraversalResult {
   readonly fieldKeys: ReadonlySet<string>;
@@ -39,34 +39,72 @@ export function traverseFieldLineage(
 
   const fieldKeys = new Set([startKey]);
   const edgeKeys = new Set<string>();
-  const queue = [startKey];
-  for (let index = 0; index < queue.length; index += 1) {
-    const current = queue[index]!;
-    const candidates = [
-      ...(mode === "downstream" ? [] : (traversalIndex.incoming.get(current) ?? [])),
-      ...(mode === "upstream" ? [] : (traversalIndex.outgoing.get(current) ?? [])),
-    ];
-    for (const edge of candidates) {
-      edgeKeys.add(edge.key);
-      const sourceKey = fieldReferenceKey({
-        nodeId: edge.source,
-        fieldId: edge.sourceField!,
-      });
-      const targetKey = fieldReferenceKey({
-        nodeId: edge.target,
-        fieldId: edge.targetField!,
-      });
-      const next = sourceKey === current ? targetKey : sourceKey;
-      if (fieldKeys.has(next)) continue;
-      fieldKeys.add(next);
-      queue.push(next);
-    }
-  }
+  walkLineage(graph, start, mode, (edge, _from, to) => {
+    edgeKeys.add(edge.key);
+    fieldKeys.add(to);
+  });
   const result = { fieldKeys, edgeKeys };
   if (traversalIndex.results.size >= 32)
     traversalIndex.results.delete(traversalIndex.results.keys().next().value!);
   traversalIndex.results.set(cacheKey, result);
   return result;
+}
+
+/** Preserve 1.x field/animation semantics for hosts that have not opted in. */
+export function traceMode(mode: FieldTraversalMode, directedTrace: boolean): FieldTraversalMode {
+  return mode === "both" && !directedTrace ? "connected" : mode;
+}
+
+/**
+ * Highlights, scopes and animation use the same walk. Return false from the visitor
+ * to stop early, for example when a trace exceeds the animation budget.
+ */
+export function walkLineage(
+  graph: NormalizedLineageGraph,
+  start: string | FieldReference,
+  mode: FieldTraversalMode,
+  visit: (
+    edge: NormalizedLineageEdge,
+    from: string,
+    to: string,
+    forward: boolean,
+  ) => boolean | void,
+  maxDepth = Infinity,
+): void {
+  const fields = typeof start === "string" ? null : getFieldTraversalIndex(graph);
+  const root = typeof start === "string" ? start : fieldReferenceKey(start);
+  const incoming = fields?.incoming ?? graph.incomingByNodeId;
+  const outgoing = fields?.outgoing ?? graph.outgoingByNodeId;
+  // Interleave independent searches one hop at a time. When both directions reach
+  // an edge in a cycle, animation can then orient it from the nearer endpoint.
+  const passes = mode === "both" ? ["downstream", "upstream"] : [mode];
+  const queue = passes.map((pass) => ({
+    from: root,
+    seen: new Set([root]),
+    directions: pass === "connected" ? [true, false] : [pass === "downstream"],
+  }));
+  let cursor = 0;
+  for (let depth = 0; depth < maxDepth && cursor < queue.length; depth++) {
+    const end = queue.length;
+    while (cursor < end) {
+      const { from, seen, directions } = queue[cursor++]!;
+      for (const forward of directions) {
+        for (const edge of (forward ? outgoing : incoming).get(from) ?? []) {
+          const nodeId = forward ? edge.target : edge.source;
+          const to = fields
+            ? fieldReferenceKey({
+                nodeId,
+                fieldId: forward ? edge.targetField! : edge.sourceField!,
+              })
+            : nodeId;
+          if (visit(edge, from, to, forward) === false) return;
+          if (seen.has(to)) continue;
+          seen.add(to);
+          queue.push({ from: to, seen, directions });
+        }
+      }
+    }
+  }
 }
 
 export function getFieldTraversalIndex(graph: NormalizedLineageGraph): FieldTraversalIndex {

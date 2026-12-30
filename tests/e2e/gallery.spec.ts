@@ -1,5 +1,6 @@
 import type { LineageViewerElement } from "../../src/index.js";
 import { expect, test } from "@playwright/test";
+import { demos } from "../../site/src/demo-registry.js";
 
 test("gallery provides real viewer cards and stable demo navigation", async ({ page }) => {
   const errors: string[] = [];
@@ -48,12 +49,12 @@ test("gallery provides real viewer cards and stable demo navigation", async ({ p
   await expect(page.locator("lineage-viewer .column-edge")).toHaveCount(5);
   await expect(page.locator(".showcase-copy")).toContainText("Column transformations");
   const cards = page.locator("#demos article");
-  await expect(cards).toHaveCount(12);
-  await expect(cards.locator('img[loading="lazy"]')).toHaveCount(12);
+  await expect(cards).toHaveCount(demos.length);
+  await expect(cards.locator('img[loading="lazy"]')).toHaveCount(demos.length);
   await page.getByRole("button", { name: "Graph layouts" }).click();
   await expect(page.locator("#demos article:visible")).toHaveCount(3);
   await page.getByRole("button", { name: "All", exact: true }).click();
-  await expect(page.locator("#demos article:visible")).toHaveCount(12);
+  await expect(page.locator("#demos article:visible")).toHaveCount(demos.length);
   await expect(cards.first()).toContainText("nodes");
   await expect(
     cards.getByRole("heading", { name: "Basic column lineage", exact: true }),
@@ -61,6 +62,7 @@ test("gallery provides real viewer cards and stable demo navigation", async ({ p
   await expect(
     cards.getByRole("heading", { name: "Column transformations", exact: true }),
   ).toBeVisible();
+  await expect(cards.getByRole("heading", { name: "Running balance", exact: true })).toBeVisible();
   await expect(
     cards.getByRole("heading", { name: "Mixed table and column lineage", exact: true }),
   ).toBeVisible();

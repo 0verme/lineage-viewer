@@ -1,4 +1,4 @@
-import { layoutLineageGraph } from "../layout/index.js";
+import { layoutLineageGraph, type PositionedLayoutNode } from "../layout/index.js";
 import type { NormalizedLineageGraph } from "../graph/types.js";
 import type { ResolvedLineageViewerOptions } from "../public-api/options.js";
 import type { FieldDisplay } from "../view/field-density.js";
@@ -9,6 +9,9 @@ import {
   measureNodeHeight,
 } from "./node-metrics.js";
 import type { RenderEdge, RenderNode, RenderScene } from "./types.js";
+import { createCrossLayerRouter } from "./cross-layer-route.js";
+
+type PlacedNode = RenderNode & PositionedLayoutNode;
 
 const sceneCache = new WeakMap<NormalizedLineageGraph, Map<string, RenderScene>>();
 const maximumCachedLayouts = 8;
@@ -34,13 +37,14 @@ export function createLayeredRenderScene(
     }),
   );
   const layout = layoutLineageGraph(graph, { ...options, nodeHeightById });
-  const nodes: RenderNode[] = layout.nodes.map((position) => ({
+  const nodes: PlacedNode[] = layout.nodes.map((position) => ({
     ...position,
     node: display?.get(position.id)?.node ?? graph.nodeById.get(position.id)!,
     ...(display?.has(position.id) ? { totalFields: display.get(position.id)!.total } : {}),
   }));
   const byId = new Map(nodes.map((node) => [node.id, node]));
-  const fractions = parallelPortFractions(graph, byId);
+  const fractions = routeFractions(graph, byId, options.direction);
+  const crossLayer = createCrossLayerRouter(layout.nodes, options);
   const edges: RenderEdge[] = graph.edges.flatMap((edge) => {
     const source = byId.get(edge.source);
     const target = byId.get(edge.target);
@@ -50,7 +54,15 @@ export function createLayeredRenderScene(
           {
             key: edge.key,
             edge,
-            ...routeEdge(source, target, edge, options.direction, fractions.get(edge.key) ?? 0),
+            ...routeEdge(
+              source,
+              target,
+              edge,
+              options.direction,
+              fractions.ports.get(edge.key) ?? 0,
+              fractions.lanes.get(edge.key) ?? 0,
+              crossLayer,
+            ),
           },
         ];
   });
@@ -63,31 +75,47 @@ export function createLayeredRenderScene(
   return scene;
 }
 
-/** Distribute siblings across their shared face (or field row) in normalized edge order. */
-function parallelPortFractions(
+/** Distribute coincident ports separately from wires sharing a routing channel. */
+function routeFractions(
   graph: NormalizedLineageGraph,
-  nodes: ReadonlyMap<string, RenderNode>,
+  nodes: ReadonlyMap<string, PlacedNode>,
+  direction: ResolvedLineageViewerOptions["direction"],
 ) {
-  const groups = new Map<string, string[]>();
+  const ports = new Map<string, string[]>();
+  const lanes = new Map<string, string[]>();
+  const vertical = direction === "TB" || direction === "BT";
   for (const edge of graph.edges) {
-    const ports =
+    const source = nodes.get(edge.source)!;
+    const target = nodes.get(edge.target)!;
+    const rows =
       edge.sourceField !== undefined && edge.targetField !== undefined
-        ? [
-            rowCenter(nodes.get(edge.source)!, edge.sourceField),
-            rowCenter(nodes.get(edge.target)!, edge.targetField),
-          ]
+        ? [rowCenter(source, edge.sourceField), rowCenter(target, edge.targetField)]
         : [];
-    const pair = JSON.stringify([edge.source, edge.target, ...ports]);
-    const group = groups.get(pair);
-    if (group) group.push(edge.key);
-    else groups.set(pair, [edge.key]);
+    group(ports, JSON.stringify([edge.source, edge.target, ...rows]), edge.key);
+    if (target.rank > source.rank + 1 || (vertical && rows.length && target.rank > source.rank)) {
+      // Nested shortcuts (A→E and B→D) can share the same midpoint.
+      group(lanes, JSON.stringify([source.blockKey, source.rank + target.rank]), edge.key);
+    }
   }
-  const fractions = new Map<string, number>();
+  return { ports: fractions(ports, 1), lanes: fractions(lanes, 0) };
+}
+
+function group(groups: Map<string, string[]>, pair: string, key: string) {
+  const keys = groups.get(pair);
+  if (keys) keys.push(key);
+  else groups.set(pair, [key]);
+}
+
+// Leave a margin on each end of a port. Routing channels already include that margin.
+function fractions(groups: ReadonlyMap<string, string[]>, margin: number) {
+  const result = new Map<string, number>();
   for (const keys of groups.values()) {
     if (keys.length > 1)
-      keys.forEach((key, i) => fractions.set(key, (i + 1) / (keys.length + 1) - 0.5));
+      keys.forEach((key, i) =>
+        result.set(key, (i + margin) / (keys.length - 1 + 2 * margin) - 0.5),
+      );
   }
-  return fractions;
+  return result;
 }
 
 function rowCenter(node: RenderNode, field: string) {
@@ -119,77 +147,49 @@ interface Point {
 }
 
 function routeEdge(
-  source: RenderNode,
-  target: RenderNode,
+  source: PlacedNode,
+  target: PlacedNode,
   edge: NormalizedLineageGraph["edges"][number],
   direction: ResolvedLineageViewerOptions["direction"],
   fraction: number,
+  lane: number,
+  crossLayer: ReturnType<typeof createCrossLayerRouter>,
 ): RoutedEdge {
-  if (edge.sourceField !== undefined && edge.targetField !== undefined) {
-    const columnRoute = routeColumnEdge(
-      source,
-      target,
-      edge.sourceField,
-      edge.targetField,
-      direction,
-      edge.key,
-      fraction * fieldRowHeight,
-    );
-    if (columnRoute !== null) return columnRoute;
-  }
   const vertical = direction === "TB" || direction === "BT";
-  if (fraction !== 0) {
-    const port = (node: RenderNode) =>
-      vertical
-        ? { ...node, x: node.x + node.width * fraction }
-        : { ...node, y: node.y + node.height * fraction };
-    source = port(source);
-    target = port(target);
-  }
-  if (source.id === target.id) return selfLoop(source, direction);
   const forward = direction === "LR" || direction === "TB";
-  const sameRank = source.rank === target.rank;
-  if (sameRank) return sameLayerCurve(source, target, vertical, edge.key);
-  if (vertical) {
-    const start = { x: source.x + source.width / 2, y: source.y + (forward ? source.height : 0) };
-    const end = { x: target.x + target.width / 2, y: target.y + (forward ? 0 : target.height) };
-    const middle = (start.y + end.y) / 2;
-    return cubicRoute(start, { x: start.x, y: middle }, { x: end.x, y: middle }, end);
+  const sourceRow = edge.sourceField === undefined ? null : rowCenter(source, edge.sourceField);
+  const targetRow = edge.targetField === undefined ? null : rowCenter(target, edge.targetField);
+  const field = sourceRow !== null && targetRow !== null;
+  let start: Point;
+  let end: Point;
+  if (field) {
+    const offset = fraction * fieldRowHeight;
+    start = { x: source.x + (forward ? source.width : 0), y: source.y + sourceRow + offset };
+    end = { x: target.x + (forward ? 0 : target.width), y: target.y + targetRow + offset };
+    if (source.id === target.id) return columnSelfLoop(source, start, end, forward, edge.key);
+    if (source.rank === target.rank)
+      return sameLayerColumnCurve(source, target, start, end, direction, edge.key);
+  } else {
+    if (fraction !== 0) {
+      const port = (node: PlacedNode) =>
+        vertical
+          ? { ...node, x: node.x + node.width * fraction }
+          : { ...node, y: node.y + node.height * fraction };
+      source = port(source);
+      target = port(target);
+    }
+    if (source.id === target.id) return selfLoop(source, direction);
+    if (source.rank === target.rank) return sameLayerCurve(source, target, vertical, edge.key);
+    if (vertical) {
+      start = { x: source.x + source.width / 2, y: source.y + (forward ? source.height : 0) };
+      end = { x: target.x + target.width / 2, y: target.y + (forward ? 0 : target.height) };
+    } else {
+      start = { x: source.x + (forward ? source.width : 0), y: source.y + source.height / 2 };
+      end = { x: target.x + (forward ? 0 : target.width), y: target.y + target.height / 2 };
+    }
   }
-  const start = { x: source.x + (forward ? source.width : 0), y: source.y + source.height / 2 };
-  const end = { x: target.x + (forward ? 0 : target.width), y: target.y + target.height / 2 };
-  const middle = (start.x + end.x) / 2;
-  return cubicRoute(start, { x: middle, y: start.y }, { x: middle, y: end.y }, end);
-}
-
-function routeColumnEdge(
-  source: RenderNode,
-  target: RenderNode,
-  sourceField: string,
-  targetField: string,
-  direction: ResolvedLineageViewerOptions["direction"],
-  key: string,
-  offset: number,
-): RoutedEdge | null {
-  const sourceCenter = rowCenter(source, sourceField);
-  const targetCenter = rowCenter(target, targetField);
-  if (sourceCenter === null || targetCenter === null) return null;
-  const forward = direction === "LR" || direction === "TB";
-  const start = {
-    x: source.x + (forward ? source.width : 0),
-    y: source.y + sourceCenter + offset,
-  };
-  const end = {
-    x: target.x + (forward ? 0 : target.width),
-    y: target.y + targetCenter + offset,
-  };
-  if (source.id === target.id) return columnSelfLoop(source, start, end, forward, key);
-  if (source.rank === target.rank)
-    return sameLayerColumnCurve(source, target, start, end, direction, key);
-  if (direction === "TB" || direction === "BT") {
-    const middle = (start.y + end.y) / 2;
-    return cubicRoute(start, { x: start.x, y: middle }, { x: end.x, y: middle }, end);
-  }
+  if (target.rank > source.rank + 1 || vertical)
+    return crossLayer(source, target, start, end, field, lane);
   const middle = (start.x + end.x) / 2;
   return cubicRoute(start, { x: middle, y: start.y }, { x: middle, y: end.y }, end);
 }

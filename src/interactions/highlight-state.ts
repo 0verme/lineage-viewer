@@ -4,7 +4,14 @@ import {
   getUpstreamNodeIds,
   type NormalizedLineageGraph,
 } from "../graph/index.js";
-import { fieldReferenceKey, traverseFieldLineage, type FieldReference } from "./field-traversal.js";
+import {
+  fieldReferenceKey,
+  traceMode,
+  walkLineage,
+  traverseFieldLineage,
+  type FieldReference,
+  type FieldTraversalMode,
+} from "./field-traversal.js";
 
 export interface InteractionState {
   readonly selectedNodeId: string | null;
@@ -20,32 +27,50 @@ export interface InteractionState {
 export function calculateInteractionState(
   graph: NormalizedLineageGraph | null,
   selectedNodeId: string | null,
-  mode: "connected" | "both" | "upstream" | "downstream" | "none",
+  mode: FieldTraversalMode | "none",
   selectedField: FieldReference | null = null,
+  directedTrace = false,
 ): InteractionState {
   if (graph !== null && selectedField !== null)
-    return calculateFieldInteractionState(graph, selectedField, mode);
+    return calculateFieldInteractionState(
+      graph,
+      selectedField,
+      mode === "none" ? mode : traceMode(mode, directedTrace),
+    );
   if (graph === null || selectedNodeId === null || !graph.nodeById.has(selectedNodeId))
     return emptyState();
   if (mode === "none") return { ...emptyState(), selectedNodeId };
-  const related =
-    mode === "upstream"
-      ? getUpstreamNodeIds(graph, selectedNodeId)
-      : mode === "downstream"
-        ? getDownstreamNodeIds(graph, selectedNodeId)
-        : getConnectedNodeIds(graph, selectedNodeId);
-  const active = new Set([selectedNodeId, ...related]);
-  const highlightedNodeIds = new Set(related);
-  const highlightedEdgeKeys = new Set(
-    graph.edges
-      .filter((edge) => active.has(edge.source) && active.has(edge.target))
-      .map((edge) => edge.key),
-  );
+  const highlightedNodeIds = new Set<string>();
+  const highlightedEdgeKeys = new Set<string>();
+  // Historically, table selection includes any edge between the highlighted assets.
+  // With directed tracing, show only edges actually visited by the selected walk.
+  if (directedTrace) {
+    walkLineage(graph, selectedNodeId, mode, (edge, _from, to) => {
+      highlightedEdgeKeys.add(edge.key);
+      if (to !== selectedNodeId) highlightedNodeIds.add(to);
+    });
+  } else {
+    const related =
+      mode === "upstream"
+        ? getUpstreamNodeIds(graph, selectedNodeId)
+        : mode === "downstream"
+          ? getDownstreamNodeIds(graph, selectedNodeId)
+          : getConnectedNodeIds(graph, selectedNodeId);
+    for (const id of related) highlightedNodeIds.add(id);
+    const active = (id: string) => id === selectedNodeId || highlightedNodeIds.has(id);
+    for (const edge of graph.edges) {
+      if (active(edge.source) && active(edge.target)) highlightedEdgeKeys.add(edge.key);
+    }
+  }
   return {
     selectedNodeId,
     selectedFieldKey: null,
     highlightedNodeIds,
-    dimmedNodeIds: new Set(graph.nodes.map((node) => node.id).filter((id) => !active.has(id))),
+    dimmedNodeIds: new Set(
+      graph.nodes
+        .map((node) => node.id)
+        .filter((id) => id !== selectedNodeId && !highlightedNodeIds.has(id)),
+    ),
     highlightedFieldKeys: new Set(),
     dimmedFieldKeys: new Set(),
     highlightedEdgeKeys,
@@ -58,13 +83,13 @@ export function calculateInteractionState(
 function calculateFieldInteractionState(
   graph: NormalizedLineageGraph,
   selectedField: FieldReference,
-  mode: "connected" | "both" | "upstream" | "downstream" | "none",
+  mode: FieldTraversalMode | "none",
 ): InteractionState {
   const selectedFieldKey = fieldReferenceKey(selectedField);
   const traversal =
     mode === "none"
       ? { fieldKeys: new Set([selectedFieldKey]), edgeKeys: new Set<string>() }
-      : traverseFieldLineage(graph, selectedField, mode === "connected" ? "both" : mode);
+      : traverseFieldLineage(graph, selectedField, mode);
   if (traversal.fieldKeys.size === 0) return emptyState();
   if (mode === "none") return { ...emptyState(), selectedFieldKey };
 

@@ -66,7 +66,8 @@ Reading `options` returns a resolved snapshot. Setting it accepts a partial `Lin
 | `validationMode`           | `"strict" \| "lenient"`, `"lenient"`                                           | Controls validation recovery.                                                                          |
 | `nodeWidth` / `nodeHeight` | positive `number`, `180` / `72`                                                | Sets minimum node dimensions. Field rows can increase height.                                          |
 | `layerGap` / `nodeGap`     | positive `number`, `72` / `32`                                                 | Recalculates layout.                                                                                   |
-| `highlightMode`            | `"connected" \| "both" \| "upstream" \| "downstream" \| "none"`, `"connected"` | Controls recursive selection highlighting. `connected` is a compatibility alias for `both` for fields. |
+| `highlightMode`            | `"connected" \| "both" \| "upstream" \| "downstream" \| "none"`, `"connected"` | Controls recursive selection highlighting. By default, `connected` and `both` behave alike for fields. |
+| `directedTrace`            | `boolean`, `false`                                                             | Distinguishes upstream and downstream paths from all connected relationships.                          |
 | `viewMode`                 | `"table" \| "column" \| "mixed"`, `"mixed"`                                    | Chooses visible relation types.                                                                        |
 | `flowAnimation`            | `"off" \| "selection"`, `"off"`                                                | Opts in to finite traversal passes on selection or flow/highlight option changes.                      |
 | `flowAnimationStyle`       | `"particle" \| "flight"`, `"particle"`                                         | Selects classic circles or a magpie that carries a packet from hop to hop.                             |
@@ -76,6 +77,12 @@ Read-only properties:
 - `selectedNodeId: string | null`
 - `selectedField: { nodeId: string; fieldId: string } | null`
 - `searchResults: readonly LineageSearchResult[]`
+
+### Tracing in both directions
+
+Set `viewer.setOptions({ directedTrace: true, highlightMode: "both" })` to follow upstream and downstream paths independently for a field or table. The workbench and gallery enable this option. In `first_name → full_name ← last_name`, selecting `first_name` highlights the path to `full_name`. Switch to `"connected"` to include the other input, `last_name`. Both animations follow the highlighted paths. Local scope always follows its own direction and depth limits.
+
+With `directedTrace` omitted or false, existing hosts keep the 1.x behavior. For field selection, `"both"` and `"connected"` are aliases that follow the entire connected component.
 
 ## View modes
 

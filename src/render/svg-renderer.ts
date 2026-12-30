@@ -8,6 +8,8 @@ import { metadataString } from "./asset-icon.js";
 import { NodeRenderer } from "./node-renderer.js";
 import { FlowMotionController, type DirectedFlowEdge } from "./flow-motion.js";
 import { createSvgElement } from "./svg-dom.js";
+import { sceneWindow, windowThreshold, type WindowContents } from "./scene-window.js";
+import { drawDistantScene } from "./distant-scene.js";
 import type { RenderEdge, RenderNode, RenderScene } from "./types.js";
 
 interface EdgeElements {
@@ -37,6 +39,12 @@ export class SvgRenderer {
   private readonly motionLayer: SVGGElement;
   private readonly motionController: FlowMotionController;
   private readonly labelsGroup = createSvgElement("g");
+  private readonly distantGroup = createSvgElement("g");
+  private window: ReturnType<typeof sceneWindow> | null = null;
+  private distant: WindowContents | null = null;
+  private transform: ViewportTransform = { scale: 1, translateX: 0, translateY: 0 };
+  private showLabels = false;
+  private inspectedKey: string | null = null;
   private readonly nodesGroup: SVGGElement;
   private readonly edgeElements = new Map<string, EdgeElements>();
   private readonly nodeElements = new Map<string, NodeElement>();
@@ -50,7 +58,7 @@ export class SvgRenderer {
   private interactionDirty = true;
   private searchDirty = true;
   private destroyed = false;
-  constructor(host: ShadowRoot, onFlowStatus?: (status: FlowStatus) => void) {
+  constructor(host: DocumentFragment, onFlowStatus?: (status: FlowStatus) => void) {
     this.svg = createSvgElement("svg");
     this.svg.setAttribute("part", "svg");
     this.svg.setAttribute("width", "100%");
@@ -84,6 +92,7 @@ export class SvgRenderer {
     this.hitAreasGroup.addEventListener("pointermove", this.onHitAreaHover);
     this.hitAreasGroup.addEventListener("pointerout", this.onHitAreaHover);
     this.sceneGroup.append(
+      this.distantGroup,
       this.hitAreasGroup,
       this.edgesGroup,
       this.motionLayer,
@@ -105,6 +114,23 @@ export class SvgRenderer {
   };
   hitEdgeKey(event: MouseEvent): string | undefined {
     const target = event.target;
+    if (target === this.svg && this.distant && !this.distant.distant) {
+      // Fan-in/out can put thousands of wires, but only a few cards, in view.
+      // Pay for individual hit geometry only on click, in reverse paint order.
+      const matrix = this.distantGroup.getScreenCTM();
+      this.hitContext ??= document.createElement("canvas").getContext("2d");
+      if (!matrix || !this.hitContext) return;
+      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+      for (const tolerance of [2, 10]) {
+        this.hitContext.lineWidth = tolerance / this.transform.scale;
+        for (let i = this.distant.edges.length - 1; i >= 0; i--) {
+          const edge = this.distant.edges[i]!;
+          if (this.hitContext.isPointInStroke(new Path2D(edge.path), point.x, point.y))
+            return edge.key;
+        }
+      }
+      return;
+    }
     if (!(target instanceof SVGPathElement)) return undefined;
     const key = target.dataset["edgeKey"];
     if (key === undefined || !target.classList.contains("edge-hit-area")) return key;
@@ -148,6 +174,80 @@ export class SvgRenderer {
     this.hideTouchLabel();
     this.inspectEdge(null);
     this.svg.setAttribute("data-view-mode", options.viewMode);
+    this.showLabels = options.showEdgeLabels;
+    this.window = scene.nodes.length >= windowThreshold ? sceneWindow(scene) : null;
+    this.distant = null;
+    this.distantGroup.replaceChildren();
+    updateSelected(this.nodeElements, this.interactionState?.selectedNodeId ?? null, null);
+    updateSelected(this.fieldElements, this.interactionState?.selectedFieldKey ?? null, null);
+    this.interactionState = null;
+    this.searchState = null;
+    // setScene supplies the final transform synchronously, before the next paint.
+    if (!this.window) this.mount(scene);
+  }
+  get windowed() {
+    return this.window !== null;
+  }
+  get compactCards() {
+    return !!this.distant?.distant;
+  }
+  private updateWindow() {
+    const next = this.window?.(this.viewportWidth, this.viewportHeight, this.transform);
+    if (!next) return;
+    const batch = next.distant || next.edges.length > 768;
+    this.distant = null;
+    this.distantGroup.replaceChildren();
+    this.mount({ nodes: next.distant ? [] : next.nodes, edges: batch ? [] : next.edges });
+    if (this.interactionState) this.setInteractionState(this.interactionState);
+    if (this.searchState) this.setSearchState(this.searchState);
+    if (batch) {
+      this.distant = next;
+      this.drawOverview();
+    }
+    this.inspectEdge(this.inspectedKey);
+  }
+  private drawOverview() {
+    if (this.distant) {
+      drawDistantScene(
+        this.distantGroup,
+        this.distant.distant ? this.distant.nodes : [],
+        this.distant.edges,
+        this.interactionState,
+        this.searchState,
+      );
+      this.inspectBatchedEdge();
+    }
+  }
+  private inspectBatchedEdge() {
+    this.distantGroup.querySelectorAll("[data-inspected]").forEach((el) => el.remove());
+    if (!this.inspectedKey) return;
+    const item = this.distant?.edges.find((e) => e.key === this.inspectedKey);
+    if (!item) return;
+    const path = createSvgElement("path");
+    updateEdgePath(path, item, this.markerId);
+    path.setAttribute("vector-effect", "non-scaling-stroke");
+    setFlag(path, "inspected", true);
+    this.distantGroup.append(path);
+    if (this.showLabels && item.edge.label) {
+      const label = createEdgeLabel();
+      label.setAttribute("x", String(item.labelX));
+      label.setAttribute("y", String(item.labelY));
+      label.textContent = item.edge.label;
+      setFlag(label, "inspected", true);
+      this.distantGroup.append(label);
+    }
+  }
+  distantNode(event: MouseEvent) {
+    // A captured pointer click on a compound path can be retargeted to the root SVG.
+    if (!this.distant?.distant) return;
+    const matrix = this.distantGroup.getScreenCTM();
+    if (!matrix) return;
+    const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    return this.distant.nodes.find(
+      (n) => x >= n.x && x <= n.x + n.width && y >= n.y && y <= n.y + n.height,
+    )?.id;
+  }
+  private mount(scene: Pick<RenderScene, "nodes" | "edges">) {
     const activeEdgeKeys = new Set<string>();
     let lastPath: Element | null = null,
       lastHit: Element | null = null;
@@ -204,7 +304,7 @@ export class SvgRenderer {
     this.fieldElements = collectFieldElements(this.nodeElements);
     this.interactionDirty = true;
     this.searchDirty = true;
-    this.setEdgeLabels(options.showEdgeLabels);
+    this.setEdgeLabels(this.showLabels);
   }
   setFlowAnimation(edges: readonly DirectedFlowEdge[], style: FlowAnimationStyle): void {
     if (this.destroyed) return;
@@ -237,6 +337,8 @@ export class SvgRenderer {
     this.touchLabel = null;
   }
   inspectEdge(key: string | null): void {
+    this.inspectedKey = key;
+    if (this.distant) this.inspectBatchedEdge();
     const next = key === null ? null : (this.edgeElements.get(key) ?? null);
     if (this.inspectedEdge === next) return;
     setEdgeFlag(this.inspectedEdge, "inspected", false);
@@ -244,6 +346,9 @@ export class SvgRenderer {
     this.inspectedEdge = next;
   }
   clear(): void {
+    this.window = null;
+    this.distant = null;
+    this.distantGroup.replaceChildren();
     this.hideTouchLabel();
     this.inspectEdge(null);
     this.hitAreasGroup.replaceChildren();
@@ -261,6 +366,8 @@ export class SvgRenderer {
   }
   setEdgeLabels(show: boolean): void {
     if (this.destroyed) return;
+    this.showLabels = show;
+    if (this.distant) this.inspectBatchedEdge();
     for (const elements of this.edgeElements.values()) {
       const shouldShow = show && elements.item.edge.label !== "";
       if (!shouldShow) {
@@ -291,15 +398,25 @@ export class SvgRenderer {
       this.viewportWidth = width;
       this.viewportHeight = height;
       this.svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      if (this.interactionState) this.updateWindow();
     }
   }
   setViewportTransform(transform: ViewportTransform): void {
+    this.transform = transform;
     this.viewportGroup.setAttribute(
       "transform",
       `translate(${transform.translateX} ${transform.translateY}) scale(${transform.scale})`,
     );
+    this.updateWindow();
   }
   setInteractionState(state: InteractionState): void {
+    // A density change can replace the scene without moving the camera.
+    if (this.window && !this.interactionState) this.updateWindow();
+    const redraw =
+      this.interactionState?.selectedNodeId ||
+      this.interactionState?.selectedFieldKey ||
+      state.selectedNodeId ||
+      state.selectedFieldKey;
     const previous = this.interactionDirty ? null : this.interactionState;
     updateSelected(
       this.nodeElements,
@@ -334,8 +451,14 @@ export class SvgRenderer {
     updateFlags(this.fieldElements, "dimmed", previous?.dimmedFieldKeys, state.dimmedFieldKeys);
     this.interactionState = state;
     this.interactionDirty = false;
+    if (redraw) this.drawOverview();
   }
   setSearchState(state: SearchState): void {
+    const redraw =
+      this.searchState?.matchedNodeIds.size ||
+      this.searchState?.dimmedNodeIds.size ||
+      state.matchedNodeIds.size ||
+      state.dimmedNodeIds.size;
     const previous = this.searchDirty ? null : this.searchState;
     updateFlags(this.nodeElements, "search-match", previous?.matchedNodeIds, state.matchedNodeIds);
     updateFlags(this.nodeElements, "search-dimmed", previous?.dimmedNodeIds, state.dimmedNodeIds);
@@ -359,6 +482,33 @@ export class SvgRenderer {
     );
     this.searchState = state;
     this.searchDirty = false;
+    if (redraw) this.drawOverview();
+  }
+  /** Recreate the detailed scene for export without moving or expanding the live viewport. */
+  *exportBatches(scene: RenderScene) {
+    const copy = new SvgRenderer(document.createDocumentFragment());
+    copy.showLabels = this.showLabels;
+    const size = 300;
+    try {
+      // Keep the same painter's order as the live graph, even for crossing wires.
+      for (const selector of [".edge", ".edge-label", ".node"]) {
+        if (selector === ".edge-label" && !this.showLabels) continue;
+        const cards = selector === ".node";
+        const total = cards ? scene.nodes.length : scene.edges.length;
+        for (let i = 0; i < total; i += size) {
+          copy.mount({
+            nodes: cards ? scene.nodes.slice(i, i + size) : [],
+            edges: cards ? [] : scene.edges.slice(i, i + size),
+          });
+          if (this.interactionState) copy.setInteractionState(this.interactionState);
+          if (this.searchState) copy.setSearchState(this.searchState);
+          copy.inspectEdge(this.inspectedKey);
+          yield copy.svg.querySelectorAll<SVGGraphicsElement>(selector);
+        }
+      }
+    } finally {
+      copy.destroy();
+    }
   }
   destroy(): void {
     if (this.destroyed) return;

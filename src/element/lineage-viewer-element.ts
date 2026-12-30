@@ -175,10 +175,13 @@ export class LineageViewerElement extends ElementBase {
       previous.layerGap !== this.resolvedOptions.layerGap ||
       previous.nodeGap !== this.resolvedOptions.nodeGap;
     const viewModeChanged = previous.viewMode !== this.resolvedOptions.viewMode;
+    const traceChanged =
+      previous.highlightMode !== this.resolvedOptions.highlightMode ||
+      previous.directedTrace !== this.resolvedOptions.directedTrace;
     const flowOptionsChanged =
       previous.flowAnimation !== this.resolvedOptions.flowAnimation ||
       previous.flowAnimationStyle !== this.resolvedOptions.flowAnimationStyle ||
-      previous.highlightMode !== this.resolvedOptions.highlightMode;
+      traceChanged;
     const densityChanged = previous.fieldDensity !== this.resolvedOptions.fieldDensity;
     if (densityChanged) this.densities.clear();
     if (
@@ -192,11 +195,7 @@ export class LineageViewerElement extends ElementBase {
       this.applySelection(null, "api");
     if (normalizationChanged) this.process(true, flowOptionsChanged);
     else if ((layoutChanged || viewModeChanged) && this.initialized) this.renderCurrent(true);
-    else if (
-      densityChanged ||
-      (previous.highlightMode !== this.resolvedOptions.highlightMode && this.hasDensity())
-    )
-      this.renderCurrent(false);
+    else if (densityChanged || (traceChanged && this.hasDensity())) this.renderCurrent(false);
     else if (
       previous.fitOnLoad !== this.resolvedOptions.fitOnLoad &&
       this.resolvedOptions.fitOnLoad &&
@@ -224,7 +223,12 @@ export class LineageViewerElement extends ElementBase {
         this.viewport.getTransform(),
         this.scope !== null,
         options,
+        this.renderer.windowed ? this.resolvedOptions.showEdgeLabels : undefined,
       ),
+      batches:
+        this.renderer.windowed && options.scope && options.scope !== "viewport"
+          ? this.renderer.exportBatches(this.scene)
+          : undefined,
     };
   }
   getExportSize(options: PngExportOptions = {}): ExportSize {
@@ -232,12 +236,12 @@ export class LineageViewerElement extends ElementBase {
     return { width, height, withinPngBudget };
   }
   async exportSvg(options: SvgExportOptions = {}): Promise<Blob> {
-    const { svg, frame } = this.prepareExport({ ...options, scale: 1 });
-    return Promise.resolve(standaloneSvg(svg, frame, options.background));
+    const { svg, frame, batches } = this.prepareExport({ ...options, scale: 1 });
+    return Promise.resolve(standaloneSvg(svg, frame, options.background, batches));
   }
   async exportPng(options: PngExportOptions = {}): Promise<Blob> {
     if (this.pngPending) throw new LineageExportError("busy", "A PNG export is already running.");
-    const { svg, frame } = this.prepareExport(options);
+    const { svg, frame, batches } = this.prepareExport(options);
     if (!frame.withinPngBudget)
       throw new LineageExportError(
         "size",
@@ -245,7 +249,7 @@ export class LineageViewerElement extends ElementBase {
       );
     this.pngPending = true;
     try {
-      return await rasterize(standaloneSvg(svg, frame, options.background), frame);
+      return await rasterize(standaloneSvg(svg, frame, options.background, batches), frame);
     } finally {
       this.pngPending = false;
     }
@@ -328,7 +332,6 @@ export class LineageViewerElement extends ElementBase {
     else if (mode === "all" || mode === "related" || mode === "collapsed")
       this.densities.set(nodeId, mode);
     else return;
-    this.focusedField = null;
     this.renderCurrent(false, nodeId);
   }
   stopFlowAnimation(): void {
@@ -408,15 +411,21 @@ export class LineageViewerElement extends ElementBase {
     if (this.resolvedOptions.viewMode === "table") return this.focusNode(reference.nodeId);
     let node = this.findSceneNode(reference.nodeId);
     if (!node) return;
-    if (this.hasDensity() && fieldRowCenter(node.node, reference.fieldId) === null) {
-      this.focusedField = reference;
+    const previous = this.focusedField;
+    this.focusedField = reference;
+    if (
+      this.hasDensity() &&
+      (fieldRowCenter(node.node, reference.fieldId) === null ||
+        (previous &&
+          (previous.nodeId !== reference.nodeId || previous.fieldId !== reference.fieldId)))
+    ) {
       this.renderCurrent(false, reference.nodeId);
       node = this.findSceneNode(reference.nodeId);
       if (!node) return;
     }
     const row = fieldRowCenter(node.node, reference.fieldId);
     if (
-      this.resolvedOptions.semanticZoom &&
+      (this.resolvedOptions.semanticZoom || this.renderer?.compactCards) &&
       row !== null &&
       (this.viewport?.getTransform().scale ?? 1) < 1
     )
@@ -585,7 +594,7 @@ export class LineageViewerElement extends ElementBase {
   }
   private renderCurrent(
     newScene: boolean,
-    anchorId = this.selectedFieldRef?.nodeId ?? this.selectedId,
+    changedNodeId = this.selectedId,
     scopeViewport?: ScopeViewport | null,
   ): void {
     if (!this.initialized || this.renderer === null || this.state === "destroyed") return;
@@ -594,6 +603,8 @@ export class LineageViewerElement extends ElementBase {
     renderer.stopFlowAnimation();
     if (this.renderer !== renderer || this.graph !== graph) return;
     this.root.querySelector(".state")?.remove();
+    const field = this.focusedField ?? this.selectedFieldRef;
+    const anchorId = field?.nodeId ?? changedNodeId;
     const oldAnchor = anchorId ? this.sceneNodes.get(anchorId) : null;
     if (this.state === "rendered" && this.graph !== null) {
       this.viewGraph = createLineageViewGraph(
@@ -605,6 +616,7 @@ export class LineageViewerElement extends ElementBase {
         this.selectedId,
         this.resolvedOptions.highlightMode,
         this.selectedFieldRef,
+        this.resolvedOptions.directedTrace,
       );
       const display = this.hasDensity()
         ? projectFields(
@@ -667,9 +679,17 @@ export class LineageViewerElement extends ElementBase {
       else {
         this.viewport?.updateBounds(bounds(this.scene));
         const anchor = anchorId ? this.sceneNodes.get(anchorId) : null;
-        if (oldAnchor && anchor && (oldAnchor.x !== anchor.x || oldAnchor.y !== anchor.y)) {
-          const scale = this.viewport?.getTransform().scale ?? 1;
-          this.viewport?.pan((oldAnchor.x - anchor.x) * scale, (oldAnchor.y - anchor.y) * scale);
+        if (oldAnchor && anchor) {
+          // A density change can move both the card and the row within it.
+          const before = field && fieldRowCenter(oldAnchor.node, field.fieldId);
+          const after = field && fieldRowCenter(anchor.node, field.fieldId);
+          const dx = oldAnchor.x - anchor.x;
+          const dy =
+            oldAnchor.y - anchor.y + (before !== null && after !== null ? before - after : 0);
+          if (dx || dy) {
+            const scale = this.viewport?.getTransform().scale ?? 1;
+            this.viewport?.pan(dx * scale, dy * scale);
+          }
         }
       }
       this.renderer.setInteractionState(interaction);
@@ -716,6 +736,7 @@ export class LineageViewerElement extends ElementBase {
         this.selectedId,
         this.resolvedOptions.highlightMode,
         this.selectedFieldRef,
+        this.resolvedOptions.directedTrace,
       ),
     );
   }
@@ -733,6 +754,7 @@ export class LineageViewerElement extends ElementBase {
       this.selectedId,
       this.selectedFieldRef,
       this.resolvedOptions.highlightMode,
+      this.resolvedOptions.directedTrace,
     );
     this.renderer?.setFlowAnimation(edges, this.resolvedOptions.flowAnimationStyle);
   }
@@ -898,7 +920,7 @@ export class LineageViewerElement extends ElementBase {
       event.target instanceof Element ? event.target.closest<SVGGElement>(".field-row") : null;
     const target =
       event.target instanceof Element ? event.target.closest<SVGGElement>(".node") : null;
-    const id = target?.dataset["nodeId"];
+    const id = target?.dataset["nodeId"] ?? this.renderer?.distantNode(event);
     if (id && event.target instanceof Element && event.target.closest(".density-toggle")) {
       const n = this.sceneNodes.get(id);
       this.setNodeFieldDensity(id, n?.node.fields?.length === n?.totalFields ? "collapsed" : "all");
@@ -935,6 +957,7 @@ export class LineageViewerElement extends ElementBase {
         }),
       );
       this.applySelection({ nodeId: id }, "pointer");
+      if (!target) this.fitNodes([id], { maxScale: 1 });
       if (this.touchPress && target) this.renderer?.showTouchLabel(target);
     } else this.applySelection(null, "pointer");
   };

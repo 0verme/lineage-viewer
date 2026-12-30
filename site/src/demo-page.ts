@@ -1,10 +1,12 @@
 import { defineLineageViewer, type LineageViewerElement } from "lineage-viewer";
 import { createWorkbench } from "./workbench.js";
+import { foldThreshold } from "./workbench-folds.js";
 import { button, select, disclosure } from "./workbench-controls.js";
 import "./workbench.css";
 import {
   cloneGraph,
   getLocalizedDemoData,
+  makeLargeDemo,
   workbenchOptions,
   type LineageDemoDefinition,
 } from "./demo-registry.js";
@@ -20,8 +22,10 @@ const appRoot = app;
 const id = new URLSearchParams(location.search).get("id");
 const demos = getLocalizedDemoData(getLanguage());
 const demo =
-  demos.find((item) => item.id === (id === "basic" ? "simple-pipeline" : id)) ??
-  (!id ? demos[0] : null);
+  id === "warehouse-10k"
+    ? makeLargeDemo(getLanguage())
+    : (demos.find((item) => item.id === (id === "basic" ? "simple-pipeline" : id)) ??
+      (!id ? demos[0] : null));
 if (!demo) {
   const shell = element("main");
   shell.className = "shell not-found";
@@ -52,6 +56,7 @@ function render(current: LineageDemoDefinition): void {
     t("caseSwitch"),
     [
       ["", t("caseSwitch")],
+      ...(current.id === "warehouse-10k" ? [] : [["warehouse-10k", t("tenThousand")] as const]),
       ...demos.filter((d) => d !== current).map((d) => [d.id, d.title] as const),
     ],
     "",
@@ -68,17 +73,30 @@ function render(current: LineageDemoDefinition): void {
   const viewer = document.createElement("lineage-viewer") as LineageViewerElement;
   viewer.setOptions(workbenchOptions(viewer.options, current));
   viewer.data = cloneGraph(current.graph);
-  const wb = createWorkbench(viewer);
-  const json = JSON.stringify(current.graph, null, 2);
+  const wb = createWorkbench(viewer, current.graph);
+  if (current.id === "warehouse-10k")
+    switcher.after(
+      button(getLanguage() === "zh-CN" ? "追溯 paid_cents" : "Trace paid_cents", () =>
+        wb.reveal({ nodeId: "orders_0501", fieldId: "paid_cents" }),
+      ),
+    );
+  const json = () => JSON.stringify(current.graph, null, 2);
+  const pre = element("pre");
+  const data = disclosure(t("readOnlyJson"), pre);
+  if (current.graph.nodes.length < foldThreshold) pre.textContent = json();
+  else
+    data.ontoggle = () => {
+      if (data.open && !pre.textContent) pre.textContent = json();
+    };
   const tools = element("div");
   tools.className = "wb-aux";
   const notice = element("span");
   notice.className = "notice";
   tools.append(
-    disclosure(t("readOnlyJson"), element("pre", json)),
+    data,
     button(t("copyJson"), async () => {
       try {
-        await navigator.clipboard.writeText(json);
+        await navigator.clipboard.writeText(json());
         notice.textContent = t("copied");
       } catch {
         notice.textContent = t("copyFailed");
@@ -90,4 +108,5 @@ function render(current: LineageDemoDefinition): void {
   shell.append(header, heading, wb.root, tools, siteFooter());
   appRoot.append(shell);
   if (current.id === "lineage-flow") viewer.selectField("raw_orders", "amount");
+  if (current.id === "sql-running-balance") viewer.selectField("customer_balance", "running_net");
 }

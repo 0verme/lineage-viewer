@@ -429,7 +429,8 @@ test("PNG limits accept the pixel and side boundaries and reject the next pixel 
       await new Promise<void>((resolve) => {
         const obs = new ResizeObserver(() => {
           obs.disconnect();
-          resolve();
+          // A rejected export can immediately set the next size during observer delivery.
+          requestAnimationFrame(() => resolve());
         });
         obs.observe(v);
       });

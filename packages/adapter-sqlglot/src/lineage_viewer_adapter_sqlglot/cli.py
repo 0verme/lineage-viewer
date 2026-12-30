@@ -21,6 +21,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--dialect", help="Optional SQLGlot source dialect")
     parser.add_argument(
+        "--include-dependencies",
+        action="store_true",
+        help="Also draw filter, join, partition and order dependencies as field edges",
+    )
+    parser.add_argument(
         "--output", "-o", help="Output JSON file; defaults to standard output"
     )
     args = parser.parse_args(argv)
@@ -30,7 +35,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         else Path(args.input).read_text(encoding="utf-8")
     )
     try:
-        graph = sql_to_lineage(sql, target_table=args.target, dialect=args.dialect)
+        graph = sql_to_lineage(
+            sql,
+            target_table=args.target,
+            dialect=args.dialect,
+            include_dependencies=args.include_dependencies,
+        )
     except SqlGlotAdapterError as error:
         parser.exit(2, f"error: {error}\n")
     payload = json.dumps(graph, indent=2, ensure_ascii=False) + "\n"

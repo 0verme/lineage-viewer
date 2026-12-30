@@ -25,7 +25,7 @@ export function normalizeSearchOptions(
 }
 
 export function searchLineageGraph(
-  graph: NormalizedLineageGraph | null,
+  graph: Pick<NormalizedLineageGraph, "nodes"> | null,
   options: LineageSearchOptions | null,
 ): readonly LineageSearchResult[] {
   if (graph === null || options === null) return [];

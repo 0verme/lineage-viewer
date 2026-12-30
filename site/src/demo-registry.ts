@@ -1,4 +1,5 @@
-import { largeWarehouse, revenueWarehouse } from "./warehouse-fixtures.js";
+import runningBalance from "../../examples/sqlglot-adapter/advanced.json" with { type: "json" };
+import { largeWarehouse, revenueWarehouse, tenLayerWarehouse } from "./warehouse-fixtures.js";
 import type {
   LineageEdge,
   LineageGraphData,
@@ -27,6 +28,7 @@ export function workbenchOptions(
 ): LineageViewerOptions {
   return {
     ...defaults,
+    directedTrace: true,
     flowAnimationStyle: "flight",
     ...demo.viewerOptions,
     ...(matchMedia("(max-width:600px)").matches
@@ -505,6 +507,23 @@ export const demos: readonly LineageDemoDefinition[] = [
     graph: columnTransformGraph(),
   },
   {
+    id: "sql-running-balance",
+    title: "Running balance",
+    summary: "Trace the SQL behind a running total of paid orders and approved refunds.",
+    description:
+      "Select running_net to inspect the UNION ALL branches, row filters and window keys used to calculate each customer's balance.",
+    category: "fields",
+    tags: ["SQLGlot", "CTE", "UNION ALL", "window functions"],
+    viewerOptions: {
+      viewMode: "column",
+      highlightMode: "both",
+      showEdgeLabels: false,
+      layerGap: 160,
+      nodeWidth: 190,
+    },
+    graph: runningBalance as LineageGraphData,
+  },
+  {
     id: "lineage-flow",
     title: "Lineage Flow animation",
     summary: "Follow selected table and field lineage in either direction.",
@@ -688,6 +707,33 @@ export const demos: readonly LineageDemoDefinition[] = [
   },
 ];
 
+// Keep the stress fixture out of the gallery, which prepares every listed graph on load.
+export function makeLargeDemo(language: Language): LineageDemoDefinition {
+  const zh = language === "zh-CN";
+  return {
+    id: "warehouse-10k",
+    title: zh ? "万节点零售数仓" : "10,000-asset retail warehouse",
+    summary: zh
+      ? "从 1,000 家门店的订单追溯到年度营收报表，共十层、10,000 个资产。"
+      : "Trace orders from 1,000 stores through ten layers of sales reporting.",
+    description: zh
+      ? "搜索 paid_cents，查看门店 0501 的实付金额如何换算并汇总为每日营收。"
+      : "Search paid_cents to follow store 0501's payments from cents to daily revenue.",
+    category: "topology",
+    tags: zh
+      ? ["10,000 个资产", "分层总览", "字段血缘"]
+      : ["10,000 assets", "Layers", "Field lineage"],
+    graph: tenLayerWarehouse(language),
+    viewerOptions: {
+      viewMode: "mixed",
+      fieldDensity: "collapsed",
+      semanticZoom: true,
+      highlightMode: "downstream",
+      flowAnimation: "selection",
+    },
+  };
+}
+
 export function findDemo(id: string | null): LineageDemoDefinition | null {
   const canonicalId = id === "basic" ? "simple-pipeline" : id;
   return demos.find((demo) => demo.id === canonicalId) ?? null;
@@ -717,6 +763,13 @@ const chineseDemoText: Record<
     summary: "展示带表达式的重命名、转换和聚合映射。",
     description: "查看字段级转换类型、计算表达式和带标签的字段连线。",
     tags: ["字段血缘", "数据转换", "表达式"],
+  },
+  "sql-running-balance": {
+    title: "订单与退款累计净额",
+    summary: "按字段角色查看已支付订单和已批准退款如何计入客户累计净额。",
+    description:
+      "选择 running_net，查看 UNION ALL 两个分支的 SQL、行筛选条件以及窗口函数的分区和排序字段。",
+    tags: ["SQLGlot", "CTE", "UNION ALL", "窗口函数"],
   },
   "lineage-flow": {
     title: "Lineage Flow 动态追踪",
@@ -831,6 +884,7 @@ export function getLocalizedDemoData(language: Language): readonly LineageDemoDe
   return demos.map((demo) => ({
     ...demo,
     ...chineseDemoText[demo.id]!,
-    graph: localizedGraph(demo.graph),
+    // Keep physical table names identical to the adapter's SQL in both languages.
+    graph: demo.id === "sql-running-balance" ? cloneGraph(demo.graph) : localizedGraph(demo.graph),
   }));
 }

@@ -16,7 +16,13 @@ The demos and JSON Playground share a lineage workbench. Find an asset or field,
 
 ### Large graph analysis
 
-Find `net_revenue_30d` in the ten-layer, 240-asset warehouse. Choose related fields and a local downstream scope. The status line reports loaded and visible assets. Wide cards show visible, total and hidden fields. Expand a card or move the MiniMap viewport to inspect another table. [Large graph demo](https://lineage.overme.cn/demo.html?id=large-graph&lang=en) · [Revenue warehouse](https://lineage.overme.cn/demo.html?id=wide-revenue&lang=en) · [Benchmarks and recording](./docs/evidence/large-graph/README.md)
+At 80 assets, the workbench adds a layer overview with manual folding. At 1,000 assets, all layers start collapsed. Click a layer card on the canvas to reveal a batch of assets, or open the layer in the toolbar to search it or expand it in full. The overview groups assets by `node.layer` and puts missing labels under **Unassigned**. If no layer labels are present, it infers layers from dependencies.
+
+Run `npm run dev` and open `/site/demo.html?id=warehouse-10k&lang=en` or `/site/playground.html?demo=warehouse-10k&lang=en`. The 10,000-asset retail warehouse loads on demand through **Switch example** or the JSON Playground, separately from the 13 gallery examples. Search for `paid_cents` while the layers are folded. Select the field to follow store 0501's payments two hops downstream to daily revenue. **Return to full graph** restores the previous folds. The Playground accepts JSON files up to 16 MiB.
+
+Embedded viewers keep all assets expanded by default. On large graphs, a zoomed-out view draws nodes and connections in batches, omitting text and individual edge interactions. Zooming in mounts detailed elements in and around the viewport. Use `exportSvg({ scope: "scene" })` for a detailed export of the current scene, including offscreen assets. In the workbench, choose **Expand all** first to export each asset individually. [10,000-node benchmark](./docs/evidence/warehouse-10k/README.md)
+
+In the [240-asset warehouse](https://lineage.overme.cn/demo.html?id=large-graph&lang=en), search for `net_revenue_30d` to trace upstream, downstream or both. Switch between **1 hop** and **2 hops**. Expanding or collapsing a wide table keeps the focused field in place. [Revenue warehouse](https://lineage.overme.cn/demo.html?id=wide-revenue&lang=en) · [Benchmarks and recording](./docs/evidence/large-graph/README.md)
 
 ## Features
 
@@ -29,7 +35,7 @@ Column edges can carry `passthrough`, `rename`, `transform`, or `aggregate` meta
 
 ## Demo
 
-The gallery starts on the order amount. Play its trace through sales and refunds to dashboard revenue. All 12 examples have real graph previews and links to a live demo and JSON Playground. [Demo Gallery](https://lineage.overme.cn/?lang=en) · [Card design and host themes](./docs/design.md)
+The gallery starts on the order amount. Play its trace through sales and refunds to dashboard revenue. All 13 examples have real graph previews and links to a live demo and JSON Playground. [Demo Gallery](https://lineage.overme.cn/?lang=en) · [Card design and host themes](./docs/design.md)
 
 - [Table lineage](https://lineage.overme.cn/demo.html?id=simple-pipeline&lang=en)
 - [Column lineage](https://lineage.overme.cn/demo.html?id=column-basic&lang=en)
@@ -50,8 +56,17 @@ lineage-viewer is:
 
 It does not parse SQL, discover lineage, or store metadata. Those concerns can be added through independent adapters.
 
-The optional [SQLGlot Adapter](docs/sqlglot-adapter.md) converts `SELECT`, `JOIN`, aliases, and
-aggregates into Viewer JSON from Python without adding SQL parsing to the Web Component.
+The optional [SQLGlot Adapter](docs/sqlglot-adapter.md) traces physical columns through
+nonrecursive CTEs, positional unions and windows. By default, it draws value edges and stores
+indirect inputs in target field metadata. Set `include_dependencies=True` or pass
+`--include-dependencies` to draw filter, join, partition and order edges too. SQL parsing stays in Python.
+
+Run `npm run dev` and open `/site/demo.html?id=sql-running-balance&lang=en`. Choose **Filter** to
+see the two `WHERE` predicates in the [running balance query](examples/sqlglot-adapter/advanced.sql).
+Switch to **Value** and check **SQL evidence** for the CTE and `UNION ALL` branch that negates
+the refund amount. The JSON Playground also lets you explore indirect dependencies from field
+metadata without modifying the input JSON.
+
 The dependency-free [OpenLineage Adapter](docs/openlineage-adapter.md) converts RunEvent jobs,
 datasets, schemas, and column lineage facets into the same Viewer schema.
 
@@ -228,6 +243,8 @@ The component dispatches bubbling, composed `CustomEvent`s including `lineage-no
 
 Mouse-wheel zoom is anchored at the pointer; drag blank canvas to pan. Clicking a node or field selects it and emits events; clicking blank canvas clears selection. `highlightMode` accepts `connected`, `both`, `upstream`, `downstream`, or `none`.
 
+Use `viewer.setOptions({ directedTrace: true, highlightMode: "both" })` to trace upstream and downstream independently, as the workbench does. For `first_name → full_name ← last_name`, selecting `first_name` highlights only its path to `full_name`. Switch to `connected` to include the other input. Embedded viewers keep the 1.x behavior by default.
+
 ### Lineage Flow motion
 
 Motion is off by default. Set `{ flowAnimation: "selection", flowAnimationStyle: "flight" }` for a magpie carrying a packet along the selected lineage. Branches depart when the previous leg arrives, with up to three birds in flight. Existing hosts opting in with `flowAnimation` alone keep classic particles. Choose `upstream`, `downstream`, or `both` with `highlightMode`. Call `viewer.replayFlowAnimation()` to replay the current selection.
@@ -296,7 +313,7 @@ Core viewer phases 1–9 and the stable 1.x kernel are complete. Post-1.0 work f
 
 ## Known limitations
 
-Layout uses a fixed node width and field-row height and does not measure text, avoid obstacles, add dummy nodes for long edges, provide complete orthogonal routing, or guarantee minimum crossings. Cyclic SCCs use a deterministic same-layer mini-stack. `readonly` is currently stored but has no distinct interaction behavior. Internal Shadow DOM classes, SVG structure, and generated IDs are not compatibility guarantees.
+Layout uses a fixed node width and field-row height and does not measure text. Long edges avoid intervening cards. Wires and labels can still overlap in dense graphs. Cyclic SCCs use a deterministic same-layer mini-stack. `readonly` is currently stored but has no distinct interaction behavior. Internal Shadow DOM classes, SVG structure, and generated IDs are not compatibility guarantees.
 
 ## Contributing
 

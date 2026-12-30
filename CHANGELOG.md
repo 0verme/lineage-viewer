@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Trace physical source fields through nonrecursive CTEs, positional `UNION` and `UNION ALL`, window functions and predicates in the SQLGlot adapter. Inspect indirect inputs in field metadata or draw them with `include_dependencies=True` or `--include-dependencies`. The running balance example combines orders and refunds in a windowed sum.
+- Filter SQLGlot field connections by role in demos and the JSON Playground. Inspect SQL expressions, CTE steps and UNION branches on fields and connections. Explore indirect dependencies from metadata without changing the input JSON.
+- Fold layers in the workbench from 80 assets onward. At 1,000 assets, start with all layers folded. Reveal batches or whole layers, search hidden fields and return from a local trace to the previous folds.
+- Explore a 10,000-asset retail warehouse on demand in demos and the JSON Playground. The Playground now accepts JSON files up to 16 MiB.
+- Batch large SVG overviews and mount detailed elements near the viewport when zoomed in. Full-scene exports retain offscreen detail. [10,000-node benchmark](./docs/evidence/warehouse-10k/README.md)
+
+### Fixed
+
+- Keep the focused field in place when expanding or collapsing a wide table or changing field density.
+- Trace upstream and downstream independently in the workbench and gallery. Embedded viewers can opt in with `directedTrace: true` and `highlightMode: "both"`. Use `connected` to include shared inputs and sibling branches.
+- Route direct dependencies around intermediate cards in all four layout directions. Keep field ports, pointer targets, focus, animation and exported paths aligned.
+- Report unsupported SQL scopes, ambiguous or duplicate outputs and unsupported row counts through `SqlGlotAdapterError`. The CLI exits with status 2 and preserves the previous output file.
+- Avoid sorting the entire ready queue after each insertion when ranking wide graphs.
+
 ## [1.4.0] - 2026-12-02
 
 - Embed the Workbench MiniMap using `mountMiniMap` from `lineage-viewer/minimap`. Hosts control placement, disclosure, focus, translated labels and theme. The panel follows the current scene and camera and supports pointer and keyboard navigation. [#29](https://github.com/0verme/lineage-viewer/issues/29)

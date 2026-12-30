@@ -28,6 +28,7 @@ export function standaloneSvg(
   source: SVGSVGElement,
   frame: ExportFrame,
   background: ExportBackground = "theme",
+  batches?: Iterable<Iterable<SVGGraphicsElement>>,
 ) {
   const { bounds } = frame;
   const paint = new ExportPaint();
@@ -81,15 +82,6 @@ export function standaloneSvg(
       return "url(#" + id + ")";
     }
 
-    const layer = document.createDocumentFragment();
-    for (const el of source.querySelectorAll<SVGGraphicsElement>(".edge,.edge-label,.node")) {
-      if (frame.viewport && !overlaps(worldBounds(el), bounds, 5)) continue;
-      const copy = el.cloneNode(true) as SVGGraphicsElement;
-      for (const flag of ["data-hovered", "data-flowing", "data-flight-pending"])
-        copy.removeAttribute(flag);
-      layer.append(copy);
-    }
-    probe.append(layer);
     function convert(el: Element, crop: SceneBounds): SVGElement | null {
       const style = getComputedStyle(el);
       if (style.display === "none") return null;
@@ -126,6 +118,8 @@ export function standaloneSvg(
       out.setAttribute("fill", paint.color(style.fill));
       if (style.stroke !== "none") {
         out.setAttribute("stroke", paint.color(style.stroke));
+        if (el.hasAttribute("vector-effect"))
+          out.setAttribute("vector-effect", "non-scaling-stroke");
         if (el.classList.contains("edge") && style.strokeDasharray !== "none") {
           out.setAttribute("stroke-dasharray", style.strokeDasharray);
           out.setAttribute("stroke-dashoffset", style.strokeDashoffset);
@@ -143,16 +137,32 @@ export function standaloneSvg(
       }
       return out;
     }
-    for (const el of probe.children) {
-      const offset = el.classList.contains("node")
-        ? (el as SVGGElement).transform.baseVal.getItem(0).matrix
-        : null;
-      const converted = convert(el, {
-        ...bounds,
-        x: bounds.x - (offset?.e ?? 0),
-        y: bounds.y - (offset?.f ?? 0),
-      });
-      if (converted) output.append(converted);
+    const items = batches ?? [
+      source.querySelectorAll<SVGGraphicsElement>(
+        ".edge,.edge-label,.node,[data-distant-nodes],[data-distant-edges]",
+      ),
+    ];
+    for (const batch of items) {
+      const layer = document.createDocumentFragment();
+      for (const el of batch) {
+        if (frame.viewport && !overlaps(worldBounds(el), bounds, 5)) continue;
+        const copy = el.cloneNode(true) as SVGGraphicsElement;
+        for (const flag of ["data-hovered", "data-flowing", "data-flight-pending"])
+          copy.removeAttribute(flag);
+        layer.append(copy);
+      }
+      probe.replaceChildren(layer);
+      for (const el of probe.children) {
+        const offset = el.classList.contains("node")
+          ? (el as SVGGElement).transform.baseVal.getItem(0).matrix
+          : null;
+        const converted = convert(el, {
+          ...bounds,
+          x: bounds.x - (offset?.e ?? 0),
+          y: bounds.y - (offset?.f ?? 0),
+        });
+        if (converted) output.append(converted);
+      }
     }
     return new Blob([new XMLSerializer().serializeToString(output)], { type: "image/svg+xml" });
   } finally {

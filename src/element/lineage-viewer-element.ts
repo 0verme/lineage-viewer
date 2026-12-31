@@ -172,6 +172,7 @@ export class LineageViewerElement extends ElementBase {
       previous.showSelfLoops !== this.resolvedOptions.showSelfLoops;
     const layoutChanged =
       previous.direction !== this.resolvedOptions.direction ||
+      previous.edgeRouting !== this.resolvedOptions.edgeRouting ||
       previous.nodeAlignment !== this.resolvedOptions.nodeAlignment ||
       previous.nodeWidth !== this.resolvedOptions.nodeWidth ||
       previous.nodeHeight !== this.resolvedOptions.nodeHeight ||

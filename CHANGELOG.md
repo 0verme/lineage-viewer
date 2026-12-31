@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.6.0]
+
+### Added
+
+- Enable `edgeRouting: "orthogonal"` to separate incoming and outgoing table ports, route adjacent ranks through rounded lanes and reserve room for arrowheads in all four directions. The default curve layout is unchanged. [#37](https://github.com/0verme/lineage-viewer/issues/37)
+- Hover a card in orthogonal mode to see its direct connections. Leaving restores the existing trace and inspection. Export and selection remain independent of the hover preview.
+
 ## [1.5.0] - 2026-12-30
 
 ### Added

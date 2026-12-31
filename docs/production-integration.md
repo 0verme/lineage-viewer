@@ -8,7 +8,7 @@ subgraph APIs, pagination or truncation, routing, toolbars, and detail panels.
 Install the three aligned packages in the host application:
 
 ```sh
-npm install --save-exact lineage-viewer@1.5.0 @lineage-viewer/domain-adapter@1.5.0 @lineage-viewer/react@1.5.0
+npm install --save-exact lineage-viewer@1.6.0 @lineage-viewer/domain-adapter@1.6.0 @lineage-viewer/react@1.6.0
 ```
 
 The example's independent SVG download obtains the component via `canvas.current?.getElement()`. A server-truncated response can produce a complete picture of that response only. [Export scopes and code](./export.md)

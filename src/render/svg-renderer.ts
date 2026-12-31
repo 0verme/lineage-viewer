@@ -33,6 +33,7 @@ export class SvgRenderer {
   private viewportWidth = 0;
   private viewportHeight = 0;
   private readonly markerId = `lineage-viewer-arrow-${++rendererCount}`;
+  private readonly marker = createSvgElement("marker");
   private readonly nodeRenderer = new NodeRenderer();
   private readonly hitAreasGroup = createSvgElement("g");
   private readonly edgesGroup: SVGGElement;
@@ -52,27 +53,30 @@ export class SvgRenderer {
   private touchLabel: HTMLElement | null = null;
   private hitContext: CanvasRenderingContext2D | null = null;
   private hoveredPath: SVGPathElement | undefined;
+  private previewEnabled = false;
+  private previewedNode: string | undefined;
   private inspectedEdge: EdgeElements | null = null;
   private interactionState: InteractionState | null = null;
   private searchState: SearchState | null = null;
   private interactionDirty = true;
   private searchDirty = true;
   private destroyed = false;
-  constructor(host: DocumentFragment, onFlowStatus?: (status: FlowStatus) => void) {
+  constructor(
+    private readonly host: DocumentFragment,
+    onFlowStatus?: (status: FlowStatus) => void,
+  ) {
     this.svg = createSvgElement("svg");
     this.svg.setAttribute("part", "svg");
     this.svg.setAttribute("width", "100%");
     this.svg.setAttribute("height", "100%");
     this.svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
     const defs = createSvgElement("defs");
-    const marker = createSvgElement("marker");
+    const marker = this.marker;
     marker.setAttribute("id", this.markerId);
     marker.setAttribute("viewBox", "0 0 10 10");
     marker.setAttribute("markerUnits", "userSpaceOnUse");
     marker.setAttribute("refX", "15");
     marker.setAttribute("refY", "5");
-    marker.setAttribute("markerWidth", "7");
-    marker.setAttribute("markerHeight", "7");
     marker.setAttribute("orient", "auto-start-reverse");
     const arrow = createSvgElement("path");
     arrow.setAttribute("d", "M 1 1 L 9 5 L 1 9 z");
@@ -89,6 +93,12 @@ export class SvgRenderer {
     this.motionLayer.setAttribute("class", "motion-layer");
     this.nodesGroup = createSvgElement("g");
     this.nodesGroup.setAttribute("class", "nodes");
+    this.nodesGroup.addEventListener("pointerover", this.onNodePreview);
+    this.nodesGroup.addEventListener("pointermove", this.onNodePreview);
+    this.nodesGroup.addEventListener("pointerout", this.onNodePreview);
+    // Focus listeners on an SVG group would add a new tab stop in Chromium.
+    host.addEventListener("focusin", this.onNodePreview);
+    host.addEventListener("focusout", this.onNodePreview);
     this.hitAreasGroup.addEventListener("pointermove", this.onHitAreaHover);
     this.hitAreasGroup.addEventListener("pointerout", this.onHitAreaHover);
     this.sceneGroup.append(
@@ -103,6 +113,33 @@ export class SvgRenderer {
     this.viewportGroup.append(this.sceneGroup);
     this.svg.append(defs, this.viewportGroup);
     host.append(this.svg);
+  }
+  private readonly onNodePreview = (event: Event): void => {
+    if (!this.previewEnabled || !this.edgeElements.size) return;
+    // Moving the camera can invalidate a preview without firing a new pointerover.
+    if (event.type === "pointermove" && this.previewedNode !== undefined) return;
+    if (!(event instanceof MouseEvent || event instanceof FocusEvent)) return;
+    if ("pointerType" in event && event.pointerType === "touch") return;
+    const leaving = event.type === "pointerout" || event.type === "focusout";
+    const target = leaving ? event.relatedTarget : event.target;
+    const node = target instanceof Element ? target.closest<SVGGElement>(".node") : null;
+    if (event.type === "focusin" && target instanceof Element && !target.matches(":focus-visible"))
+      return;
+    this.previewNode(node && this.nodesGroup.contains(node) ? node.dataset["nodeId"] : undefined);
+  };
+  // Keep the preview separate from recursive selection, search and edge inspection.
+  // Moving between a card's title, icons and background must not repaint its wires.
+  private previewNode(id: string | undefined): void {
+    const previous = this.previewedNode;
+    if (id === previous) return;
+    this.previewedNode = id;
+    setFlag(this.sceneGroup, "preview", id !== undefined);
+    for (const elements of this.edgeElements.values()) {
+      const { source, target } = elements.item.edge;
+      const incident = source === id || target === id;
+      if (incident !== (source === previous || target === previous))
+        setEdgeFlag(elements, "incident", incident);
+    }
   }
   private readonly onHitAreaHover = (event: PointerEvent): void => {
     const key = event.type === "pointerout" ? undefined : this.hitEdgeKey(event);
@@ -176,6 +213,11 @@ export class SvgRenderer {
   ): void {
     if (this.destroyed) return;
     this.hideTouchLabel();
+    this.previewNode(undefined);
+    this.previewEnabled = options.edgeRouting === "orthogonal";
+    const arrowSize = this.previewEnabled ? "10" : "7";
+    this.marker.setAttribute("markerWidth", arrowSize);
+    this.marker.setAttribute("markerHeight", arrowSize);
     const inspected = preserveInspection ? this.inspectedKey : null;
     this.inspectEdge(null);
     this.svg.setAttribute("data-view-mode", options.viewMode);
@@ -357,6 +399,7 @@ export class SvgRenderer {
     this.inspectedEdge = next;
   }
   clear(): void {
+    this.previewNode(undefined);
     this.window = null;
     this.distant = null;
     this.distantGroup.replaceChildren();
@@ -391,7 +434,7 @@ export class SvgRenderer {
       label.setAttribute("y", String(elements.item.labelY));
       label.textContent = elements.item.edge.label;
       if (!elements.label) {
-        for (const state of ["highlighted", "dimmed", "search-dimmed", "inspected"])
+        for (const state of ["highlighted", "dimmed", "search-dimmed", "inspected", "incident"])
           setFlag(label, state, elements.path.hasAttribute(`data-${state}`));
       }
       elements.label = label;
@@ -413,6 +456,7 @@ export class SvgRenderer {
     }
   }
   setViewportTransform(transform: ViewportTransform): void {
+    this.previewNode(undefined);
     this.transform = transform;
     this.viewportGroup.setAttribute(
       "transform",
@@ -523,6 +567,8 @@ export class SvgRenderer {
   }
   destroy(): void {
     if (this.destroyed) return;
+    this.host.removeEventListener("focusin", this.onNodePreview);
+    this.host.removeEventListener("focusout", this.onNodePreview);
     this.clear();
     this.motionController.destroy();
     this.svg.remove();

@@ -65,7 +65,7 @@ lineage-viewer 专注于：
 宿主可以用 `metadata.styleToken` 和 CSS `::part()` 区分计划与实际依赖。[宿主集成](docs/production-integration.md) · [图谱导出](docs/export.md)
 
 ```sh
-npm install --save-exact lineage-viewer@1.5.0
+npm install --save-exact lineage-viewer@1.6.0
 ```
 
 ```html
@@ -81,6 +81,8 @@ import "lineage-viewer/define";
 在源码目录运行 `npm run dev` 后，打开开发服务器的 [门户示例](./examples/appearance/index.html) 路径 `/examples/appearance/`。可以切换默认和门户样式、查看字段级关系、调整布局方向并导出 SVG。
 
 使用 `nodeAlignment: "center"` 让同一连通块的各层居中，`portStyle: "circle"` 在表级连线端点显示圆形端口。`nodeRenderer` 返回图标、上下文、角标和强调色，`edgeStyle` 定义颜色、宽度和虚线。React 宿主通过 `LineageViewerCanvas` 的 `options` 传入同一配置。以上选项自 1.5.0 起可用，默认保留原有样式。[接口与接入示例](docs/public-api.md#card-and-edge-appearance)
+
+从 1.6.0 起，设置 `edgeRouting: "orthogonal"` 可让相邻层的表级连线使用独立端口和圆角折线。将鼠标移到卡片上可看清直接关联的线，移开后恢复原来的高亮。默认保留曲线。[布线规则](docs/public-api.md#orthogonal-routing)
 
 ## 项目状态
 
@@ -115,7 +117,7 @@ import "lineage-viewer/define";
 从 npm 安装：
 
 ```sh
-npm install --save-exact lineage-viewer@1.5.0
+npm install --save-exact lineage-viewer@1.6.0
 ```
 
 ```html

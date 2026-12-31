@@ -29,6 +29,8 @@ export interface LineageViewerOptions {
   showEdgeLabels?: boolean;
   validationMode?: ValidationMode;
   nodeAlignment?: NodeAlignment;
+  /** Route adjacent table connections through independent rounded lanes. */
+  edgeRouting?: "curve" | "orthogonal";
   portStyle?: PortStyle;
   nodeRenderer?: LineageNodeRenderer | null;
   edgeStyle?: LineageEdgeStyleResolver | null;
@@ -55,6 +57,7 @@ export interface ResolvedLineageViewerOptions {
   readonly showEdgeLabels: boolean;
   readonly validationMode: ValidationMode;
   readonly nodeAlignment: NodeAlignment;
+  readonly edgeRouting: "curve" | "orthogonal";
   readonly portStyle: PortStyle;
   readonly nodeRenderer: LineageNodeRenderer | null;
   readonly edgeStyle: LineageEdgeStyleResolver | null;
@@ -80,6 +83,7 @@ export const defaultLineageViewerOptions: ResolvedLineageViewerOptions = {
   showEdgeLabels: false,
   validationMode: "lenient",
   nodeAlignment: "start",
+  edgeRouting: "curve",
   portStyle: "none",
   nodeRenderer: null,
   edgeStyle: null,
@@ -101,6 +105,7 @@ export function resolveOptions(
   if (patch === null || typeof patch !== "object" || Array.isArray(patch)) return current;
   const values = patch as Record<string, unknown>;
   const alignment = values["nodeAlignment"];
+  const routing = values["edgeRouting"];
   const ports = values["portStyle"];
   const renderer = values["nodeRenderer"];
   const edgeStyle = values["edgeStyle"];
@@ -144,6 +149,7 @@ export function resolveOptions(
         : current.validationMode,
     nodeAlignment:
       alignment === "center" || alignment === "start" ? alignment : current.nodeAlignment,
+    edgeRouting: routing === "orthogonal" || routing === "curve" ? routing : current.edgeRouting,
     portStyle: ports === "circle" || ports === "none" ? ports : current.portStyle,
     nodeRenderer:
       renderer === null || typeof renderer === "function"

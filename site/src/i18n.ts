@@ -109,7 +109,7 @@ const locales = {
     languageSwitcher: "Language: Chinese | English",
     status: "Actively maintained",
     installStatus:
-      "Install the 1.5.0 core package from npm to center nodes within each layer, add badges to cards and style individual connections.",
+      "Install the 1.6.0 core package from npm to center nodes within each layer, add badges to cards and style individual connections.",
     homeTitle: "Data lineage gallery",
     homeLead: "Explore table dependencies and trace individual fields.",
     showcase: "Featured examples",
@@ -326,7 +326,7 @@ const locales = {
     languageSwitcher: "语言：中文 | English",
     status: "持续维护",
     installStatus:
-      "从 npm 安装 1.5.0 核心包，即可让各层节点居中、给卡片添加角标，并单独设置每条连线的样式。",
+      "从 npm 安装 1.6.0 核心包，即可让各层节点居中、给卡片添加角标，并单独设置每条连线的样式。",
     homeTitle: "数据血缘图谱",
     homeLead: "浏览表间依赖，沿字段追溯数据来源与去向。",
     showcase: "精选交互案例",

@@ -33,6 +33,10 @@ svg[data-panning] { cursor:grabbing; }
 .edge-label { pointer-events:none; fill:var(--secondary); font:10.5px var(--mono); paint-order:stroke; stroke:var(--canvas); stroke-width:3px; stroke-linejoin:round; }
 .edge[data-dimmed],.edge[data-search-dimmed],.edge-label[data-dimmed],.edge-label[data-search-dimmed] { opacity:var(--lineage-dimmed-opacity,.38); }
 .edge[data-highlighted] { stroke:var(--related); stroke-width:1.8; opacity:1; }
+/* Only the live scene has a preview. Export probes retain selection and search alone. */
+.scene[data-preview] :is(.edge,.edge-label):not([data-incident],[data-flowing],[data-flight-pending]) { opacity:.22; }
+:where(.scene[data-preview]) .edge[data-incident] { stroke:var(--related); stroke-width:max(2.4,var(--edge-width,1.25)); opacity:1; }
+:where(.scene[data-preview]) .edge-label[data-incident] { fill:var(--related); opacity:1; }
 .edge:hover,.edge[data-hovered],.edge[data-inspected] { stroke:var(--selected); stroke-width:2.4; opacity:1; }
 .edge-label[data-highlighted],.edge-label[data-inspected] { fill:var(--selected); opacity:1; }
 .edge[data-flowing] { stroke:var(--flow); stroke-width:2; stroke-dasharray:5 4; }

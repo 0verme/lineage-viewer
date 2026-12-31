@@ -1,5 +1,5 @@
 /** The current package version. */
-export const packageVersion = "1.5.0" as const;
+export const packageVersion = "1.6.0" as const;
 
 export { LineageViewerElement } from "./element/index.js";
 export { defineLineageViewer } from "./registration.js";

@@ -5,5 +5,5 @@ Mount the Workbench MiniMap beside a `LineageViewerCanvas` using its public ref.
 In a Vite React TypeScript app, install the matching core and React wrapper, then copy `main.tsx` and `style.css` into `src/`.
 
 ```sh
-npm install --save-exact lineage-viewer@1.5.0 @lineage-viewer/react@1.5.0
+npm install --save-exact lineage-viewer@1.6.0 @lineage-viewer/react@1.6.0
 ```

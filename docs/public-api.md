@@ -65,6 +65,7 @@ Reading `options` returns a resolved snapshot. Setting it accepts a partial `Lin
 | `showEdgeLabels`           | `boolean`, `false`                                                             | Renders edge labels.                                                                                   |
 | `validationMode`           | `"strict" \| "lenient"`, `"lenient"`                                           | Controls validation recovery.                                                                          |
 | `nodeAlignment`            | `"start" \| "center"`, `"start"`                                               | Aligns ranks within each connected component.                                                          |
+| `edgeRouting`              | `"curve" \| "orthogonal"`, `"curve"`                                           | Recalculates table ports, lanes and rank spacing. Available since 1.6.0.                               |
 | `portStyle`                | `"none" \| "circle"`, `"none"`                                                 | Adds routed table ports. Field anchors retain their row positions.                                     |
 | `nodeRenderer`             | `LineageNodeRenderer \| null`, `null`                                          | Supplies a declarative card header and emphasis.                                                       |
 | `edgeStyle`                | `LineageEdgeStyleResolver \| null`, `null`                                     | Supplies the resting color, width and dash pattern of each wire.                                       |
@@ -81,6 +82,18 @@ Read-only properties:
 - `selectedNodeId: string | null`
 - `selectedField: { nodeId: string; fieldId: string } | null`
 - `searchResults: readonly LineageSearchResult[]`
+
+### Orthogonal routing
+
+```ts
+viewer.setOptions({ edgeRouting: "orthogonal", portStyle: "circle", layerGap: 80 });
+```
+
+Incoming and outgoing table ports are ordered separately by the position of the other endpoint. Parallel edges retain their own IDs and ports. Adjacent ranks use straight lines where possible and rounded right angles elsewhere. The same paths drive pointer picking, focus, motion, and SVG and PNG export. In all four directions, `layerGap` is a minimum in this mode. Only occupied gaps expand. Automatic widening stops at 208 scene units and very dense fans use closer spacing. Hiding port circles leaves the routes intact.
+
+Long table edges keep obstacle-aware corridors. Field mappings stay attached to their rows and cycles and loops retain their existing curves. The routing option leaves ranks and within-rank ordering intact. Set `edgeRouting: "curve"` to restore the previous geometry.
+
+Hovering a card in the detailed SVG view previews only incident relationships. Moving away restores the current selection, inspection and search. Keyboard focus on a focusable card also previews its direct relationships. Touch gestures and the batched overview retain their existing interaction behavior.
 
 ### Tracing in both directions
 

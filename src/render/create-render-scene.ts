@@ -9,6 +9,7 @@ import {
   measureNodeHeight,
 } from "./node-metrics.js";
 import type { RenderEdge, RenderNode, RenderScene } from "./types.js";
+import { planOrthogonalRoutes } from "./orthogonal-route.js";
 import { createCrossLayerRouter } from "./cross-layer-route.js";
 
 type PlacedNode = RenderNode & PositionedLayoutNode;
@@ -36,7 +37,10 @@ export function createLayeredRenderScene(
       return [node.id, height];
     }),
   );
-  const layout = layoutLineageGraph(graph, { ...options, nodeHeightById });
+  const base = layoutLineageGraph(graph, { ...options, nodeHeightById });
+  const plan =
+    options.edgeRouting === "orthogonal" ? planOrthogonalRoutes(graph, base, options) : undefined;
+  const layout = plan?.layout ?? base;
   const nodes: PlacedNode[] = layout.nodes.map((position) => ({
     ...position,
     node: display?.get(position.id)?.node ?? graph.nodeById.get(position.id)!,
@@ -59,6 +63,7 @@ export function createLayeredRenderScene(
       fractions.ports.get(edge.key) ?? 0,
       fractions.lanes.get(edge.key) ?? 0,
       crossLayer,
+      plan?.route(edge.key, source, target),
     );
     edges.push({ key: edge.key, edge, path, labelX, labelY });
     if (ports && edge.sourceField === undefined && edge.targetField === undefined) {
@@ -152,6 +157,7 @@ function layoutCacheKey(options: ResolvedLineageViewerOptions): string {
   return JSON.stringify([
     options.direction,
     options.nodeAlignment,
+    options.edgeRouting,
     options.portStyle,
     options.nodeWidth,
     options.nodeHeight,
@@ -181,7 +187,13 @@ function routeEdge(
   fraction: number,
   lane: number,
   crossLayer: ReturnType<typeof createCrossLayerRouter>,
+  planned: ReturnType<ReturnType<typeof planOrthogonalRoutes>["route"]>,
 ): RoutedEdge {
+  if (planned) {
+    if (planned.path !== undefined) return planned;
+    const { start, end } = planned;
+    return { start, end, ...crossLayer(source, target, start, end, false, lane) };
+  }
   const vertical = direction === "TB" || direction === "BT";
   const forward = direction === "LR" || direction === "TB";
   const sourceRow = edge.sourceField === undefined ? null : rowCenter(source, edge.sourceField);

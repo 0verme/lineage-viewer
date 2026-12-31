@@ -1,6 +1,20 @@
 # Release readiness
 
-## Published v1.5.0 · 2026-12-30
+## Published v1.6.0 · 2026-12-31
+
+All three packages resolved to `latest=1.6.0` on the public npm Registry. Annotated tag `8c9dbea4e6d012df495965c03db2a26c7273d9bb` points to commit `e58479951f3612c75e73dd846f2dd18a72660363` from [PR #38](https://github.com/0verme/lineage-viewer/pull/38). The [GitHub Release](https://github.com/0verme/lineage-viewer/releases/tag/v1.6.0) notes match the tagged changelog. [Main CI](https://github.com/0verme/lineage-viewer/actions/runs/52892444562) · [Release workflow](https://github.com/0verme/lineage-viewer/actions/runs/52893127239)
+
+| Registry package                                                                                       | Verified SHA-512 integrity                                                                        |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| [lineage-viewer](https://www.npmjs.com/package/lineage-viewer/v/1.6.0)                                 | `sha512-WOte/9LVbKeyGE72o/HXARq7Xl59pmvwyPdmRlEEY7MJxcBtl9mJ+eF+0HUBerdD70g/Er72RUiO6mZWJeOe2Q==` |
+| [@lineage-viewer/domain-adapter](https://www.npmjs.com/package/@lineage-viewer/domain-adapter/v/1.6.0) | `sha512-Wm5IZj8GmN0W5ZBgGoRq2RTiWOTxPTs9cYMkTtajLCM0Nmm7dd5DvK5X+jFdEj7pB00uKQX0Lxe3+UfIx5czRw==` |
+| [@lineage-viewer/react](https://www.npmjs.com/package/@lineage-viewer/react/v/1.6.0)                   | `sha512-IjRiP/26T3sOxMRa5HR/sieZxrGD4latyQyUAfaH9C5ZIrBrnSgksJAXZ2sro6HM4N7wp7WllR/VduhIYamcSA==` |
+
+Registry reads initially lagged publication. A retry encountered an existing domain adapter version. Once the Registry returned all three matching digests, the coordinator skipped all three packages. After a cached HTTP 404 for the core tarball expired, the release job verified the signatures and SLSA provenance for the workflow, tag, commit and package digests.
+
+The public tarballs matched the preflight builds byte for byte. An empty-cache installation passed the npm signature audit. The Vanilla, Vite TypeScript, React with domain adapter, and Vue consumers passed against the published packages. [Host installation guide](./production-integration.md)
+
+## Historical v1.5.0 release · 2026-12-30
 
 All three packages resolved to `latest=1.5.0` on the public npm Registry. Annotated tag `bd3374fe6ce17a59054cc95c077943cadb004f74` points to main commit `20dab81ad87ceb17e8ac1978a78ca023f0fe2885` from [PR #35](https://github.com/0verme/lineage-viewer/pull/35). The stable GitHub Release notes match the tagged changelog. [Release](https://github.com/0verme/lineage-viewer/releases/tag/v1.5.0) · [Main CI](https://github.com/0verme/lineage-viewer/actions/runs/52680984339) · [Release workflow](https://github.com/0verme/lineage-viewer/actions/runs/52681509929)
 

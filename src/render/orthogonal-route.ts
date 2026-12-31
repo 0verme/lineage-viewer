@@ -130,28 +130,39 @@ export function planOrthogonalRoutes(
   for (const bands of blocks.values()) {
     for (const band of bands) {
       const starts = band.wires.map((w) => w.from).sort((a, b) => a - b);
-      const clear = (y: number) => {
+      const clear = (y: number, clearance = 8) => {
         let l = 0,
           r = starts.length;
         while (l < r) {
           const m = (l + r) >>> 1;
-          if (starts[m]! < y - 8) l = m + 1;
+          if (starts[m]! < y - clearance) l = m + 1;
           else r = m;
         }
-        return l === starts.length || starts[l]! >= y + 8;
+        return l === starts.length || starts[l]! >= y + clearance;
       };
+      // Short field headers may not fit a full stagger. Prefer the widest
+      // spacing that keeps the incoming ports ordered and inside the header.
+      const spacing = [
+        { shift: 9, separation: 12, clearance: 8 },
+        { shift: 5, separation: 8, clearance: 4 },
+        { shift: 3, separation: 5, clearance: 2 },
+      ];
       for (const w of band.wires) {
         if (w.from === w.to || clear(w.to)) continue;
         const { card, index } = targetPorts.get(w)!;
         const group = incoming.get(card)!;
-        const min = Math.max(across(card) + 6, (group[index - 1]?.to ?? -Infinity) + 12);
-        const max = Math.min(
-          across(card) + size(card) - 6,
-          (group[index + 1]?.to ?? Infinity) - 12,
-        );
-        const step = Math.sign(w.from - w.to) * 9;
-        for (const candidate of [w.to + step, w.to - step]) {
-          if (candidate >= min && candidate <= max && clear(candidate)) {
+        const start = across(card);
+        for (const { shift, separation, clearance } of spacing) {
+          const min = Math.max(start + 6, (group[index - 1]?.to ?? -Infinity) + separation);
+          const max = Math.min(
+            start + size(card) - 6,
+            (group[index + 1]?.to ?? Infinity) - separation,
+          );
+          const step = Math.sign(w.from - w.to) * shift;
+          const candidate = [w.to + step, w.to - step].find(
+            (y) => y >= min && y <= max && clear(y, clearance),
+          );
+          if (candidate !== undefined) {
             w.to = candidate;
             break;
           }

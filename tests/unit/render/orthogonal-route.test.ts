@@ -94,6 +94,16 @@ describe.each(["LR", "RL", "TB", "BT"] as const)("orthogonal %s", (direction) =>
         }
     },
   );
+  it("separates unrelated wire ends even in a crowded field header", () => {
+    const mixed = graph(["aw", "ax", "ay", "bw", "bx", "cx", "cy", "cz", "dw", "ax*"], true);
+    const s = createLayeredRenderScene(mixed, opts);
+    const table = s.edges.filter((e) => !e.edge.sourceField);
+    for (const a of table)
+      for (const b of table) {
+        if (a === b) continue;
+        expect(Math.abs(transverse(a.path)[0] - transverse(b.path)[1])).toBeGreaterThanOrEqual(3);
+      }
+  });
   it("keeps parallel edges, loops, shortcuts and cycles addressable", () => {
     const s = createLayeredRenderScene(graph(["ab", "ba", "bc", "bc", "cd", "ad", "ee"]), opts);
     expect(s.edges).toHaveLength(7);

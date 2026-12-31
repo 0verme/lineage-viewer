@@ -89,7 +89,7 @@ Read-only properties:
 viewer.setOptions({ edgeRouting: "orthogonal", portStyle: "circle", layerGap: 80 });
 ```
 
-Incoming and outgoing table ports are ordered separately by the position of the other endpoint. Parallel edges retain their own IDs and ports. Adjacent ranks use straight lines where possible and rounded right angles elsewhere. The same paths drive pointer picking, focus, motion, and SVG and PNG export. In all four directions, `layerGap` is a minimum in this mode. Only occupied gaps expand. Automatic widening stops at 208 scene units and very dense fans use closer spacing. Hiding port circles leaves the routes intact.
+Incoming and outgoing table ports are ordered separately by the position of the other endpoint. Parallel edges retain their own IDs and ports. Adjacent ranks use straight lines where possible and rounded right angles elsewhere. The same paths drive pointer picking, focus, motion, and SVG and PNG export. In all four directions, `layerGap` is a minimum in this mode. Only occupied gaps expand. Automatic widening stops at 208 scene units and very dense fans use closer spacing. In a crowded header, unrelated lines can still overlap. Hover or focus a card to check its direct connections. Hiding port circles leaves the routes intact.
 
 Long table edges keep obstacle-aware corridors. Field mappings stay attached to their rows and cycles and loops retain their existing curves. The routing option leaves ranks and within-rank ordering intact. Set `edgeRouting: "curve"` to restore the previous geometry.
 
